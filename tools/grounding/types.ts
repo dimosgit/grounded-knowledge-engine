@@ -205,7 +205,17 @@ export interface RetrieverStats {
 export interface KbRetriever {
   search(args?: SearchArgs): SearchResult;
   getDocuments(): IndexedDocument[];
+  /**
+   * Documents for the given paths, in path order. Optional: a backend that
+   * omits it is read through getDocuments(), so callers must still filter.
+   */
+  getDocumentsByPath?(paths: readonly string[]): IndexedDocument[];
   getDocument(pathOrRelPath: string): IndexedDocument | null;
+  /**
+   * Whether any indexed note contains the named term (for example
+   * "Nacre-Delta"), read with the index's own tokenizer. Optional.
+   */
+  containsTerm?(text: string): boolean;
   getStats(): RetrieverStats;
   meta: Record<string, unknown>;
 }

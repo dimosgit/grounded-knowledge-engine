@@ -104,6 +104,7 @@ a context graph. Try the [public demo](https://gke.dimouzunov.com) or read the
 [Copilot](docs/integrations/github-copilot.md) ·
 [Obsidian](docs/integrations/obsidian.md) ·
 [Agent workflows](docs/agent-workflows.md) ·
+[Scale case study](docs/scale-case-study.md) ·
 [Contributing](CONTRIBUTING.md)
 
 ## License

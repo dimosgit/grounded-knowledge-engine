@@ -453,7 +453,13 @@ export async function evaluateRetrieval(options: {
       {
         search: async (searchArgs) =>
           retriever.search({ ...searchArgs, disableCache: true, debug: false }),
-        listDocuments: async () => retriever.getDocuments(),
+        listDocuments: async (paths) =>
+          paths && retriever.getDocumentsByPath
+            ? retriever.getDocumentsByPath(paths)
+            : retriever.getDocuments(),
+        containsTerm: retriever.containsTerm
+          ? (text: string) => retriever.containsTerm!(text)
+          : undefined,
       },
     );
     const hits = primaryResult?.hits || [];

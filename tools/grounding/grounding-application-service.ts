@@ -71,9 +71,17 @@ export class GroundingApplicationService {
     const backend = this.resolveBackend(input.backend);
     const retriever = await this.getRetriever(backend);
     const allowedPaths = options.allowedPaths ? new Set(options.allowedPaths) : null;
-    const documents = allowedPaths
-      ? retriever.getDocuments().filter((document) => allowedPaths.has(document.relPath))
-      : retriever.getDocuments();
+    // Read documents only when the answer needs them, and only the cited ones
+    // when the backend can: listing every body per answer grows with the corpus.
+    const listDocuments = async (paths?: readonly string[]) => {
+      const documents =
+        paths && retriever.getDocumentsByPath
+          ? retriever.getDocumentsByPath(paths)
+          : retriever.getDocuments();
+      return allowedPaths
+        ? documents.filter((document) => allowedPaths.has(document.relPath))
+        : documents;
+    };
 
     return answerGrounded(input, {
       search: async (args) => {
@@ -86,7 +94,10 @@ export class GroundingApplicationService {
           backend,
         };
       },
-      listDocuments: async () => documents,
+      listDocuments,
+      containsTerm: retriever.containsTerm
+        ? (text: string) => retriever.containsTerm!(text)
+        : undefined,
       domain: this.context.workspace?.domain,
       now: options.now,
     });

@@ -2,6 +2,24 @@
 
 All notable changes to Grounded Knowledge Engine are documented here.
 
+## Unreleased
+
+### Search at scale
+
+- The SQLite compound-word lookup reads a trigram index of long words instead
+  of scanning the whole vocabulary on every query (index version 6, rebuilt
+  automatically). Search p50 at 100k chunks drops from 425 ms to about 20 ms;
+  results are unchanged, checked word by word.
+- Grounded answers read only the documents they cite instead of every
+  document body, so answer cost no longer grows with the corpus.
+- Strict answers decline when the question names a term, such as a code or a
+  mixed-case name, that no local note contains. On the synthetic scale set,
+  abstention accuracy rises from 0.20 to 1.0 with no positive question
+  declined.
+- New `npm run bench:corpus` and `npm run bench:scale`: a deterministic
+  synthetic corpus with its own eval set, and a latency, memory and quality
+  benchmark. Results in [docs/scale-case-study.md](docs/scale-case-study.md).
+
 ## 0.2.4 — 2026-11-25
 
 ### Search

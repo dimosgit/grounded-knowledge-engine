@@ -431,6 +431,17 @@ function createRetriever(indexed: RetrieverIndex, options: ResolvedRetrieverOpti
   const getTermIndex = (): TermIndex => (termIndex ??= buildTermIndex(postings.keys()));
   let queryCacheHits = 0;
   let queryCacheMisses = 0;
+  // Titles and paths are searchable in SQLite but not in this index's chunks.
+  let titleTerms: Set<string> | null = null;
+
+  function containsTerm(text: string): boolean {
+    const tokens = tokenizeQuery(text, options.domain);
+    if (!tokens.length) return true;
+    titleTerms ??= new Set(
+      docs.flatMap((doc) => tokenizeForIndex(`${doc.title} ${doc.relPath}`, options.domain)),
+    );
+    return tokens.every((token) => docFreq.has(token) || titleTerms!.has(token));
+  }
 
   function search(args: SearchArgs = {}): SearchResult {
     const startedAt = Date.now();
@@ -735,6 +746,7 @@ function createRetriever(indexed: RetrieverIndex, options: ResolvedRetrieverOpti
     search,
     getDocuments,
     getDocument,
+    containsTerm,
     getStats,
     meta: {
       scanRoots: options.scanRoots,

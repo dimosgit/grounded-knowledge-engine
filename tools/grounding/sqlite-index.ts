@@ -47,7 +47,7 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const INDEX_VERSION = 5;
+const INDEX_VERSION = 6;
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
 const DEFAULT_SQLITE_INDEX_FILE = ".cache/kb-retriever.sqlite";
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;
@@ -369,6 +369,7 @@ async function rebuildDatabase(
     DROP TABLE IF EXISTS query_log;
     DROP TABLE IF EXISTS embeddings;
     DROP TABLE IF EXISTS fts_chunks;
+    DROP TABLE IF EXISTS vocab_trigram;
 
     CREATE TABLE metadata (
       key TEXT PRIMARY KEY,
@@ -559,6 +560,7 @@ async function rebuildDatabase(
       docId += 1;
     }
 
+    buildCompoundVocabulary(db);
     setMeta.run("index_version", String(INDEX_VERSION));
     setMeta.run("manifest_hash", manifestHash);
     setMeta.run("scan_roots", scanRoots.join(","));
@@ -738,41 +740,66 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
     return result;
   }
 
+  const DOCUMENT_COLUMNS = `
+      id,
+      path AS relPath,
+      title,
+      track,
+      module,
+      source_kind AS sourceKind,
+      status,
+      type,
+      updated,
+      body,
+      frontmatter_json,
+      body_line_offset AS bodyLineOffset,
+      is_archive AS isArchive`;
+
+  function toIndexedDocument(row: Record<string, unknown>): IndexedDocument {
+    return {
+      id: Number(row.id || 0),
+      relPath: `${row.relPath || ""}`,
+      title: `${row.title || ""}`,
+      track: `${row.track || ""}`,
+      module: `${row.module || ""}`,
+      sourceKind: `${row.sourceKind || ""}`,
+      frontmatter: JSON.parse(String(row.frontmatter_json || "{}")),
+      body: String(row.body || ""),
+      bodyLineOffset: Number(row.bodyLineOffset || 0),
+      isArchive: Boolean(row.isArchive),
+    };
+  }
+
   function getDocuments(): IndexedDocument[] {
     return db
-      .prepare(
-        `
-      SELECT
-        id,
-        path AS relPath,
-        title,
-        track,
-        module,
-        source_kind AS sourceKind,
-        status,
-        type,
-        updated,
-        body,
-        frontmatter_json,
-        body_line_offset AS bodyLineOffset,
-        is_archive AS isArchive
-      FROM documents
-      ORDER BY path
-    `,
-      )
+      .prepare(`SELECT ${DOCUMENT_COLUMNS} FROM documents ORDER BY path`)
       .all()
-      .map((row) => ({
-        id: Number(row.id || 0),
-        relPath: `${row.relPath || ""}`,
-        title: `${row.title || ""}`,
-        track: `${row.track || ""}`,
-        module: `${row.module || ""}`,
-        sourceKind: `${row.sourceKind || ""}`,
-        frontmatter: JSON.parse(String(row.frontmatter_json || "{}")),
-        body: String(row.body || ""),
-        bodyLineOffset: Number(row.bodyLineOffset || 0),
-        isArchive: Boolean(row.isArchive),
-      }));
+      .map(toIndexedDocument);
+  }
+
+  function getDocumentsByPath(paths: readonly string[]): IndexedDocument[] {
+    if (!paths.length) return [];
+    return db
+      .prepare(
+        `SELECT ${DOCUMENT_COLUMNS} FROM documents WHERE path IN (SELECT value FROM json_each(?)) ORDER BY path`,
+      )
+      .all(JSON.stringify([...new Set(paths)]))
+      .map(toIndexedDocument);
+  }
+
+  let phraseLookup: ReturnType<DatabaseSync["prepare"]> | null = null;
+  function containsTerm(text: string): boolean {
+    const phrase = `${text || ""}`.replace(/"/g, " ").trim();
+    if (!/[\p{L}\p{N}]{2,}/u.test(phrase)) return true;
+    try {
+      phraseLookup ??= db.prepare(
+        "SELECT 1 AS found FROM fts_chunks WHERE fts_chunks MATCH ? LIMIT 1",
+      );
+      return Boolean(phraseLookup.get(`"${phrase}"`));
+    } catch {
+      // Never abstain because the check itself failed.
+      return true;
+    }
   }
 
   function getStats() {
@@ -815,7 +842,9 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
   return {
     search,
     getDocuments,
+    getDocumentsByPath,
     getDocument,
+    containsTerm,
     getStats,
     meta: {
       backend: "sqlite",
@@ -1079,28 +1108,47 @@ function countBy(db: DatabaseSync, column: string): Record<string, number> {
  * "scheine"), read from SQLite's own vocabulary of the full-text index.
  * FTS5 prefix queries cannot reach inside compound words.
  */
-function compoundTerms(db: DatabaseSync, tokens: string[]): string[] {
+/**
+ * Compound lookup finds indexed words that contain a query word after their
+ * first letter ("approv" -> "preapproval"). Only words of at least
+ * COMPOUND_MIN_TERM_LENGTH letters can qualify, so the build stores just
+ * those in a trigram index; the lookup then reads the matching words instead
+ * of scanning the whole vocabulary on every query.
+ */
+const COMPOUND_MIN_PART_LENGTH = 6;
+const COMPOUND_MIN_TERM_LENGTH = COMPOUND_MIN_PART_LENGTH + 3;
+
+function buildCompoundVocabulary(db: DatabaseSync): void {
+  db.exec(`
+    CREATE VIRTUAL TABLE vocab_trigram USING fts5(term, tokenize='trigram');
+    CREATE VIRTUAL TABLE temp.fts_vocab_build USING fts5vocab(main, fts_chunks, row);
+    INSERT INTO vocab_trigram(term)
+      SELECT term FROM temp.fts_vocab_build WHERE length(term) >= ${COMPOUND_MIN_TERM_LENGTH};
+    DROP TABLE temp.fts_vocab_build;
+  `);
+}
+
+export function compoundTerms(db: DatabaseSync, tokens: string[]): string[] {
   const parts = [
     ...new Set(
       tokens
-        .filter((token) => token.length >= 6 && /^[a-z0-9_]+$/.test(token))
+        .filter((token) => token.length >= COMPOUND_MIN_PART_LENGTH && /^[a-z0-9_]+$/.test(token))
         .map((token) => {
           const stem = wordStem(token);
-          return stem.length >= 6 ? stem : token;
+          return stem.length >= COMPOUND_MIN_PART_LENGTH ? stem : token;
         }),
     ),
   ].slice(0, 8);
   if (!parts.length) return [];
   try {
-    db.exec(
-      "CREATE VIRTUAL TABLE IF NOT EXISTS temp.fts_vocab USING fts5vocab(main, fts_chunks, row);",
-    );
     const lookup = db.prepare(
-      "SELECT term FROM temp.fts_vocab WHERE instr(term, ?) > 1 AND length(term) > ? ORDER BY length(term), term LIMIT 10",
+      "SELECT term FROM vocab_trigram WHERE vocab_trigram MATCH ? AND instr(term, ?) > 1 AND length(term) > ? ORDER BY length(term), term LIMIT 10",
     );
     const out = new Set<string>();
     for (const part of parts) {
-      for (const row of lookup.all(part, part.length + 2) as Array<{ term: string }>) {
+      for (const row of lookup.all(`"${part}"`, part, part.length + 2) as Array<{
+        term: string;
+      }>) {
         if (/^[a-z0-9_]+$/.test(row.term)) out.add(row.term);
       }
     }
