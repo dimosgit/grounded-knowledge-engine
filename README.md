@@ -23,6 +23,9 @@ https://github.com/user-attachments/assets/d00c977b-9538-4835-94d5-26350136eb34
 - **Project resume** as a cited briefing: focus, decisions, blockers, next steps.
 - **Document ingestion** for PDF, DOCX, XLSX, PPTX, HTML, and more.
 - **One local MCP server** for Claude Code, Codex, Gemini CLI, and Copilot.
+- **BM25 search on SQLite FTS5**, measured through MCP up to 823k chunks
+  (19 ms median search); an in-memory BM25 engine remains available
+  ([scale case study](docs/scale-case-study.md)).
 - **Obsidian vaults** as workspaces: wiki-links, embeds, aliases, and list
   properties are read and written safely
   ([two-minute demo](docs/integrations/obsidian.md)).
@@ -31,7 +34,7 @@ It is not a hosted chat memory, team wiki, or document-management platform.
 
 ## Quick start
 
-GKE requires **Node 22.5 or newer**; Node 24 is recommended.
+GKE requires **Node 22.13 or newer**; Node 24 is recommended.
 
 Install the current release:
 
@@ -104,6 +107,7 @@ a context graph. Try the [public demo](https://gke.dimouzunov.com) or read the
 [Copilot](docs/integrations/github-copilot.md) ·
 [Obsidian](docs/integrations/obsidian.md) ·
 [Agent workflows](docs/agent-workflows.md) ·
+[Scale case study](docs/scale-case-study.md) ·
 [Contributing](CONTRIBUTING.md)
 
 ## License

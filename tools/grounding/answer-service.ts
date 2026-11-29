@@ -127,7 +127,10 @@ type GroundedAnswerWithoutTokenUsage = Omit<GroundedAnswerResult, "tokenUsage">;
 
 export interface GroundedAnswerDependencies {
   search: (args: SearchArgs & { backend?: unknown }) => Promise<SearchResult>;
-  listDocuments: () => Promise<IndexedDocument[]>;
+  /** All documents, or with `paths` at least those paths (callers still filter). */
+  listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>;
+  /** Whether any indexed note contains a named term; enables the named-term gate. */
+  containsTerm?: (text: string) => boolean | Promise<boolean>;
   now?: () => number;
   domain?: DomainProfile;
 }
@@ -225,7 +228,24 @@ export async function answerGrounded(
     line: hit.lineNumber,
     score: hit.score,
   }));
-  const { confidence, gate } = assessGrounding(searchResult);
+  const assessed = assessGrounding(searchResult);
+  const { gate } = assessed;
+  let { confidence } = assessed;
+  const missingTerms =
+    strict && dependencies.containsTerm
+      ? await findMissingNamedTerms(question, dependencies.containsTerm)
+      : [];
+  if (missingTerms.length) {
+    gate.pass = false;
+    gate.reasons.push(
+      `no local note contains ${missingTerms.map((term) => `"${term}"`).join(", ")}`,
+    );
+    confidence = {
+      label: "low",
+      score: Math.min(confidence.score, 0.3),
+      rationale: "The question names a term that no local note contains",
+    };
+  }
   const evidenceBullets = bestEvidence
     .slice(0, 4)
     .map((hit) => `${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
@@ -295,7 +315,7 @@ export async function answerGrounded(
 async function extractDirectAnswerLines(
   question: string,
   evidence: SearchHit[],
-  listDocuments: () => Promise<IndexedDocument[]>,
+  listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>,
 ): Promise<string[]> {
   try {
     const sourcePaths = [...new Set(evidence.map((hit) => hit.path))];
@@ -308,7 +328,7 @@ async function extractDirectAnswerLines(
     }
     const topScore = Math.max(0, ...bestScores.values());
     const queryTokens = new Set(tokenizeForSimilarity(question));
-    const documents = (await listDocuments())
+    const documents = (await listDocuments(sourcePaths))
       .map(toAnswerDocument)
       .filter((document) => sourceRanks.has(document.relPath))
       .filter((document) =>
@@ -521,7 +541,7 @@ async function tryBuildFastAnswer({
   responseMode: AnswerResponseMode;
   strict: boolean;
   domain: DomainProfile;
-  listDocuments: () => Promise<IndexedDocument[]>;
+  listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>;
   now: () => number;
   startedAt: number;
 }): Promise<GroundedAnswerResult | null> {
@@ -873,6 +893,33 @@ function extractFastTopicSummary(document: AnswerDocument): string {
   return bullets.length ? bullets.join(" ") : paragraphs.join(" ");
 }
 
+/**
+ * Words that name something specific: a letter plus a digit ("TKT-4821",
+ * "S4"), or a capital letter after the first character ("LumenKey",
+ * "Nacre-Delta", "ACME"). Plain capitalised words ("Paris") are not counted.
+ */
+export function extractNamedTerms(question: string): string[] {
+  const terms: string[] = [];
+  for (const match of `${question || ""}`.matchAll(/[\p{L}\p{N}]+(?:[-_./][\p{L}\p{N}]+)*/gu)) {
+    const word = match[0];
+    if (!/\p{L}/u.test(word)) continue;
+    if (!/\p{N}/u.test(word) && !/^.+\p{Lu}/su.test(word)) continue;
+    if (!terms.includes(word)) terms.push(word);
+  }
+  return terms;
+}
+
+async function findMissingNamedTerms(
+  question: string,
+  containsTerm: (text: string) => boolean | Promise<boolean>,
+): Promise<string[]> {
+  const missing: string[] = [];
+  for (const term of extractNamedTerms(question)) {
+    if (!(await containsTerm(term))) missing.push(term);
+  }
+  return missing;
+}
+
 function assessGrounding(searchResult: SearchResult): {
   confidence: GroundingConfidence;
   gate: GroundingGate;
@@ -899,6 +946,12 @@ function assessGrounding(searchResult: SearchResult): {
   const thresholds = focusedCanonicalHit
     ? buildFocusedCanonicalGateThresholds()
     : buildGateThresholds();
+  // Score thresholds are in BM25-backend units; other backends report their scale.
+  const scoreScale =
+    Number.isFinite(signals?.scoreScale) && Number(signals?.scoreScale) > 0
+      ? Number(signals.scoreScale)
+      : 1;
+  const minTopScore = thresholds.minTopScore * scoreScale;
   const reasons: string[] = [];
   if (hitCount < thresholds.minHits)
     reasons.push(`evidence hits ${hitCount} < ${thresholds.minHits}`);
@@ -906,14 +959,13 @@ function assessGrounding(searchResult: SearchResult): {
     reasons.push(`unique sources ${uniqueSources} < ${thresholds.minUniqueSources}`);
   if (tokenCoverage < thresholds.minTokenCoverage)
     reasons.push(`token coverage ${tokenCoverage} < ${thresholds.minTokenCoverage}`);
-  if (topScore < thresholds.minTopScore)
-    reasons.push(`top score ${topScore} < ${thresholds.minTopScore}`);
+  if (topScore < minTopScore) reasons.push(`top score ${topScore} < ${minTopScore}`);
   if (dominantSourceShare > thresholds.maxDominantSourceShare)
     reasons.push(`source dominance ${dominantSourceShare} > ${thresholds.maxDominantSourceShare}`);
 
   const score = Number(
     (
-      0.45 * Math.min(1, topScore / 18) +
+      0.45 * Math.min(1, topScore / (18 * scoreScale)) +
       0.3 * (queryTokens.length ? Math.min(1, tokenCoverage) : 0.5) +
       0.25 * Math.min(1, uniqueSources / 3)
     ).toFixed(2),

@@ -2,6 +2,58 @@
 
 All notable changes to Grounded Knowledge Engine are documented here.
 
+## Unreleased
+
+### Default retrieval backend is now SQLite
+
+- The MCP server, CLI and evaluator default to the `sqlite` backend: BM25
+  ranking over a SQLite FTS5 index on disk. Set
+  `KB_MCP_RETRIEVAL_BACKEND=bm25` to keep the in-memory BM25 backend. Through
+  MCP at 82k chunks SQLite answers in 4 ms instead of 21 ms (p50) with a
+  seventh of the memory; at 823k chunks the in-memory backend runs out of
+  heap and SQLite serves it at 19 ms p50.
+- SQLite query expansions count as weighted terms, as in BM25, instead of as
+  full query words. Demo top-1 on SQLite rises from 0.75 to 1.00, equal to
+  BM25; the demo questions are now a gate on both backends (`npm run
+eval:demo`).
+- SQLite rerank adjustments use the same scale as its FTS5 scores, and the
+  strict gate's minimum top score applies in each backend's own units.
+  Before, SQLite almost never declined on weak evidence: on a synthetic 8k
+  corpus it answered 59 of 60 questions made only of common words, where
+  BM25 declined all 60. It now declines 59 of 60, with no answerable
+  question declined.
+- `kb.refresh` rebuilds only the backend the server answers from.
+- Node 22.13 or newer is required: `node:sqlite` needs no flag from that
+  release. Before, the stated minimum of 22.5 needed `--experimental-sqlite`.
+
+### Search at scale
+
+- SQLite search ranks over the full-text index first and reads chunk rows only
+  for the result window; filters use a narrow covering index. Before, every
+  matching chunk row was read, text included. Search p50 at 823k chunks drops
+  from 3.8 s to 16 ms (p99 from 7.8 s to 97 ms); results are identical,
+  checked row for row on 1,196 result windows.
+- The compound-word lookup reads a trigram index of long words instead of
+  scanning the whole vocabulary on every query; results unchanged.
+- Grounded answers read only the documents they cite instead of every
+  document body.
+- Strict answers decline when the question names a term, such as a code or a
+  mixed-case name, that no local note contains. On the synthetic scale set,
+  declined negatives rise from 13–25% to 100%, with no positive question
+  declined.
+- The index re-check stats a folder's files concurrently: at 40k files the
+  walk takes 162–175 ms instead of 429–545 ms, with the same file list.
+- A long-running server keeps its open index when the 15-second re-check
+  finds no changed file. Before, BM25 re-read its whole JSON index file and
+  SQLite reopened its database, losing the query cache. Through MCP at 82k
+  chunks, BM25's slowest search drops from 930 ms to 102 ms. An outside edit
+  still shows on the first call after the window.
+- Index version 7: existing SQLite indexes rebuild once on first use.
+- New `npm run bench:corpus`, `npm run bench:scale` and `npm run bench:mcp`:
+  a deterministic synthetic corpus with its own eval set, and a latency,
+  memory and quality benchmark, in-process or through the MCP server. Results
+  in [docs/scale-case-study.md](docs/scale-case-study.md).
+
 ## 0.2.4 — 2026-11-25
 
 ### Search

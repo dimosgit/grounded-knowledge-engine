@@ -230,7 +230,9 @@ writes even if `KB_MCP_ENABLE_WRITES=true`.
 - `KB_MCP_ENABLE_WRITES`: `true|false`. Defaults to `false`.
 - `KB_MCP_REQUIRE_CAPTURE`: `true|false`. Defaults to `true`.
 - `KB_MCP_RESPONSE_FORMAT`: `compact|full`. Defaults to `compact`.
-- `KB_MCP_RETRIEVAL_BACKEND`: `bm25|sqlite`. Defaults to `bm25`.
+- `KB_MCP_RETRIEVAL_BACKEND`: `sqlite|bm25`. Defaults to `sqlite` (BM25
+  ranking over a SQLite FTS5 index on disk); `bm25` keeps the whole index in
+  memory and suits small workspaces.
 - `KB_MCP_SQLITE_PATH`: SQLite index path. Defaults to
   `.cache/kb-retriever.sqlite`.
 - `KB_MCP_CACHE_TTL_MS`: in-memory index cache TTL. Defaults to `15000`.

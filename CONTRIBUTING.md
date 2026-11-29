@@ -15,7 +15,7 @@ to review and safe to merge.
 
 ## Development setup
 
-Requires **Node ≥ 22.5** (Node 24 recommended) for the built-in `node:sqlite`.
+Requires **Node ≥ 22.13** (Node 24 recommended) for the built-in `node:sqlite`.
 
 ```bash
 npm install

@@ -92,7 +92,7 @@ the repository, outside the worker's assigned directory.
 
 ### Prepare and evaluate
 
-Run from the repository root with Node 22.5 or later:
+Run from the repository root with Node 22.13 or later:
 
 ```bash
 node scripts/workflow-pilot/prepare.mjs adapters

@@ -14,7 +14,7 @@ your real project files.
 
 ## Before you start
 
-- Install Node 22.5 or newer. Node 24 is recommended.
+- Install Node 22.13 or newer. Node 24 is recommended.
 - Open a terminal in a directory where GKE may create `gke-demo/`.
 - Have Codex or Claude available locally.
 

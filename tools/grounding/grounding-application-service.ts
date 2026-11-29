@@ -71,9 +71,17 @@ export class GroundingApplicationService {
     const backend = this.resolveBackend(input.backend);
     const retriever = await this.getRetriever(backend);
     const allowedPaths = options.allowedPaths ? new Set(options.allowedPaths) : null;
-    const documents = allowedPaths
-      ? retriever.getDocuments().filter((document) => allowedPaths.has(document.relPath))
-      : retriever.getDocuments();
+    // Read documents only when the answer needs them, and only the cited ones
+    // when the backend can: listing every body per answer grows with the corpus.
+    const listDocuments = async (paths?: readonly string[]) => {
+      const documents =
+        paths && retriever.getDocumentsByPath
+          ? retriever.getDocumentsByPath(paths)
+          : retriever.getDocuments();
+      return allowedPaths
+        ? documents.filter((document) => allowedPaths.has(document.relPath))
+        : documents;
+    };
 
     return answerGrounded(input, {
       search: async (args) => {
@@ -86,7 +94,10 @@ export class GroundingApplicationService {
           backend,
         };
       },
-      listDocuments: async () => documents,
+      listDocuments,
+      containsTerm: retriever.containsTerm
+        ? (text: string) => retriever.containsTerm!(text)
+        : undefined,
       domain: this.context.workspace?.domain,
       now: options.now,
     });
@@ -155,8 +166,16 @@ export function createGroundingApplicationService(
   return new GroundingApplicationService(options);
 }
 
+/**
+ * SQLite FTS5 keeps the index on disk and serves a million chunks; the in-memory
+ * BM25 backend stays available with `bm25`. Both rank with BM25.
+ */
+export const DEFAULT_RETRIEVAL_BACKEND: RetrievalBackend = "sqlite";
+
+/** `bm25` or `sqlite`; an empty or unknown value means the default backend. */
 export function normalizeRetrievalBackend(value: unknown): RetrievalBackend {
-  return `${value || ""}`.trim().toLowerCase() === "sqlite" ? "sqlite" : "bm25";
+  const backend = `${value || ""}`.trim().toLowerCase();
+  return backend === "bm25" || backend === "sqlite" ? backend : DEFAULT_RETRIEVAL_BACKEND;
 }
 
 function cloneScanRoots(scanRoots: RetrieverOptions["scanRoots"]): RetrieverOptions["scanRoots"] {
