@@ -4,6 +4,10 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { answerGrounded } from "./answer-service.js";
+import {
+  DEFAULT_RETRIEVAL_BACKEND,
+  normalizeRetrievalBackend,
+} from "./grounding-application-service.js";
 import { getKbRetriever } from "./retriever.js";
 import { loadWorkspaceContext } from "../workspaces/config.js";
 import type { WorkspaceContext } from "../workspaces/types.js";
@@ -199,7 +203,7 @@ export function parseEvalArgs(argv: string[], cwd = process.cwd()): EvalArgs {
     limit: 8,
     context: 1,
     runs: 1,
-    backend: "bm25",
+    backend: DEFAULT_RETRIEVAL_BACKEND,
     refresh: false,
     json: false,
     noCache: false,
@@ -255,7 +259,7 @@ export function parseEvalArgs(argv: string[], cwd = process.cwd()): EvalArgs {
     } else if (arg.startsWith("--runs=")) {
       args.runs = Number.parseInt(arg.slice("--runs=".length), 10);
     } else if (arg === "--backend") {
-      args.backend = normalizeBackend(next || "bm25");
+      args.backend = normalizeBackend(next);
       index += 1;
     } else if (arg.startsWith("--backend=")) {
       args.backend = normalizeBackend(arg.slice("--backend=".length));
@@ -299,7 +303,7 @@ Options:
   --limit <n>              Search hit limit per query (default: 8)
   --context <n>            Context radius for search (default: 1)
   --runs <n>               Number of runs per query for latency sampling (default: 1)
-  --backend <bm25|sqlite>  Retrieval backend (default: bm25)
+  --backend <bm25|sqlite>  Retrieval backend (default: sqlite)
   --refresh                Force index rebuild before evaluation
   --no-cache               Disable query-result cache during eval
   --traces                 Include top candidate traces in case output
@@ -795,7 +799,7 @@ function normalizeString(value: unknown): string {
 }
 
 function normalizeBackend(value: unknown): RetrievalBackend {
-  return `${value || ""}`.trim().toLowerCase() === "sqlite" ? "sqlite" : "bm25";
+  return normalizeRetrievalBackend(value);
 }
 
 function normalizeScanRoot(value: string): string {

@@ -8,15 +8,23 @@
  * content. The same seed and size always produce the same bytes.
  *
  * Usage: tsx tools/grounding/bench/generate-corpus.ts --chunks 100000 [--out DIR] [--seed N]
+ *          [--no-stopwords]
  */
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { STOPWORDS } from "../sqlite-index.js";
 
 export interface CorpusOptions {
   out: string;
   chunks: number;
   seed: number;
+  /**
+   * Give the most frequent ranks to GKE's stopwords, as in natural text where
+   * function words lead the frequency list. False keeps invented words at
+   * every rank: a harsher case where the commonest words are never dropped.
+   */
+  stopwords?: boolean;
 }
 
 export interface CorpusManifest {
@@ -28,6 +36,7 @@ export interface CorpusManifest {
   cases: number;
   queries: number;
   vocabulary: number;
+  stopwords: boolean;
 }
 
 /**
@@ -182,7 +191,15 @@ function spread(count: number, total: number, offset: number): number[] {
 
 export async function generateCorpus(options: CorpusOptions): Promise<CorpusManifest> {
   const random = createRandom(options.seed);
-  const vocabulary = buildVocabulary(random, vocabularySizeFor(options.chunks));
+  const stopwords = options.stopwords !== false;
+  const size = vocabularySizeFor(options.chunks);
+  const invented = buildVocabulary(random, size, STOPWORDS);
+  const vocabulary = stopwords
+    ? [...STOPWORDS, ...invented.slice(0, size - STOPWORDS.size)]
+    : invented;
+  // Planted and query words are drawn by rank among content words only.
+  const offset = stopwords ? STOPWORDS.size : 0;
+  const content = (rank: number) => vocabulary[offset + rank];
   const vocabSet = new Set(vocabulary);
   // Codes and unseen codes use words that never occur in filler text.
   const codeWords = buildVocabulary(random, EXACT_CASES + NEGATIVE_CASES, vocabSet);
@@ -197,7 +214,7 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
   // Planted facts: positions depend only on the document count.
   const exact: ExactNeedle[] = spread(EXACT_CASES, documents, 1).map((target, i) => ({
     code: `${codeWords[i]}-${String(1000 + i * 37).padStart(4, "0")}`,
-    subject: vocabulary[intBetween(random, 300, 1500)],
+    subject: content(intBetween(random, 300, 1500)),
     value: intBetween(random, 10, 990),
     target,
   }));
@@ -205,7 +222,7 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
   const vague: VagueNeedle[] = spread(VAGUE_CASES, documents, 0.5).map((target, i) => {
     const words: string[] = [];
     while (words.length < 4) {
-      const word = vocabulary[intBetween(random, MID_BAND[0], MID_BAND[1])];
+      const word = content(intBetween(random, MID_BAND[0], MID_BAND[1]));
       if (usedVague.has(word)) continue;
       usedVague.add(word);
       words.push(word);
@@ -307,7 +324,7 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
     cases.push({
       id: `partial-${i}`,
       category: "partial",
-      query: `${needle.words.slice(0, 3).join(" ")} ${vocabulary[intBetween(random, 50, 400)]}`,
+      query: `${needle.words.slice(0, 3).join(" ")} ${content(intBetween(random, 50, 400))}`,
       mode: "generic",
       expectedPathPatterns: [docPath(needle.target)],
       forbiddenPathPatterns: [],
@@ -319,7 +336,7 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
     cases.push({
       id: `negative-${unseen}`,
       category: "negative",
-      query: `exact limit for ${unseen} ${vocabulary[intBetween(random, 100, 900)]}`,
+      query: `exact limit for ${unseen} ${content(intBetween(random, 100, 900))}`,
       mode: "generic",
       expectedPathPatterns: [],
       forbiddenPathPatterns: [],
@@ -329,7 +346,7 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
 
   // Floors are the requirement, set before any measurement.
   const evalFile = {
-    description: `Synthetic scale set: ${documents} notes, seed ${options.seed}.`,
+    description: `Synthetic scale set: ${documents} notes, seed ${options.seed}, ${stopwords ? "stopwords at the top ranks" : "no stopwords"}.`,
     floors: {
       overall: { recallAtK: 0.95, top1Accuracy: 0.85, abstentionAccuracy: 0.9 },
       categories: {
@@ -350,7 +367,11 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
     if (roll < 0.5) {
       const count = intBetween(random, 2, 3);
       const words: string[] = [];
-      for (let w = 0; w < count; w += 1) words.push(vocabulary[Math.min(sample(), 4_999)]);
+      for (let w = 0; w < count; w += 1) {
+        let rank = sample();
+        while (rank < offset) rank = sample();
+        words.push(vocabulary[Math.min(rank, offset + 4_999)]);
+      }
       queries.push(words.join(" "));
     } else {
       queries.push(caseQueries[Math.floor(random() * caseQueries.length)]);
@@ -374,6 +395,7 @@ export async function generateCorpus(options: CorpusOptions): Promise<CorpusMani
     cases: cases.length,
     queries: queries.length,
     vocabulary: vocabulary.length,
+    stopwords,
   };
   await fs.writeFile(
     path.join(options.out, "manifest.json"),
@@ -386,6 +408,7 @@ function parseArgs(argv: string[]): CorpusOptions {
   let chunks = 10_000;
   let seed = 20261128;
   let out = "";
+  let stopwords = true;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const next = () => {
@@ -397,6 +420,7 @@ function parseArgs(argv: string[]): CorpusOptions {
     if (arg === "--chunks") chunks = Number(next());
     else if (arg === "--seed") seed = Number(next());
     else if (arg === "--out") out = next();
+    else if (arg === "--no-stopwords") stopwords = false;
     else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!Number.isInteger(chunks) || chunks < 1_000)
@@ -405,7 +429,10 @@ function parseArgs(argv: string[]): CorpusOptions {
   return {
     chunks,
     seed,
-    out: path.resolve(out || path.join(".cache", "scale-bench", String(chunks))),
+    stopwords,
+    out: path.resolve(
+      out || path.join(".cache", "scale-bench", `${chunks}${stopwords ? "" : "-nostop"}`),
+    ),
   };
 }
 

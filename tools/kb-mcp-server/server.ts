@@ -18,7 +18,10 @@ import {
 import { startJsonRpcStdioTransport } from "./transport.js";
 import { normalizeScalar, parsePositiveInt } from "../grounding/document-core.js";
 import type { GroundedTokenUsage } from "../grounding/answer-service.js";
-import { createGroundingApplicationService } from "../grounding/grounding-application-service.js";
+import {
+  createGroundingApplicationService,
+  normalizeRetrievalBackend,
+} from "../grounding/grounding-application-service.js";
 import {
   createProjectApplicationService,
   listProjectRecordsForWorkspace,
@@ -82,9 +85,7 @@ const DEFAULT_REQUIRE_CAPTURE = parseBooleanEnv(process.env.KB_MCP_REQUIRE_CAPTU
 const DEFAULT_ENABLE_WRITES =
   !workspace.readOnly && parseBooleanEnv(process.env.KB_MCP_ENABLE_WRITES, false);
 const DEFAULT_MCP_PROFILE = normalizeMcpProfile(process.env.KB_MCP_PROFILE);
-const DEFAULT_RETRIEVAL_BACKEND = normalizeRetrievalBackend(
-  process.env.KB_MCP_RETRIEVAL_BACKEND || "bm25",
-);
+const DEFAULT_RETRIEVAL_BACKEND = normalizeRetrievalBackend(process.env.KB_MCP_RETRIEVAL_BACKEND);
 const DEFAULT_RESPONSE_FORMAT = normalizeResponseFormatValue(
   process.env.KB_MCP_RESPONSE_FORMAT || "compact",
 );
@@ -1022,13 +1023,15 @@ function formatTokenUsage(usage: GroundedTokenUsage | null | undefined): string 
 }
 
 async function handleKbRefresh() {
-  const allStats =
-    DEFAULT_RETRIEVAL_BACKEND === "sqlite" ? await groundingService.refreshAll() : null;
-  const stats = allStats?.bm25 ?? (await groundingService.refresh("bm25"));
-  const sqliteStats = allStats?.sqlite ?? null;
+  // Rebuild only the index this server answers from. Building the other backend
+  // too doubled the work and, for BM25, held the whole corpus in memory. A call
+  // that asks for the other backend still sees changed files: its index is
+  // rebuilt at its next re-check.
+  const stats = await groundingService.refresh(DEFAULT_RETRIEVAL_BACKEND);
+  const sqliteStats = DEFAULT_RETRIEVAL_BACKEND === "sqlite" ? stats : null;
   return {
-    contentText: `Refreshed KB index. Documents: ${stats.documents}, chunks: ${stats.chunks}, tracks: ${Object.keys(stats.byTrack).length}, sources: ${Object.keys(stats.bySourceKind).length}${sqliteStats ? `, sqliteChunks: ${sqliteStats.chunks}` : ""}`,
-    structured: { refreshed: true, stats, sqliteStats },
+    contentText: `Refreshed KB index (${DEFAULT_RETRIEVAL_BACKEND}). Documents: ${stats.documents}, chunks: ${stats.chunks}, tracks: ${Object.keys(stats.byTrack).length}, sources: ${Object.keys(stats.bySourceKind).length}`,
+    structured: { refreshed: true, backend: DEFAULT_RETRIEVAL_BACKEND, stats, sqliteStats },
   };
 }
 
@@ -1601,12 +1604,6 @@ function parseBooleanEnv(raw: unknown, fallback: boolean): boolean {
   if (normalized === "0" || normalized === "false" || normalized === "no" || normalized === "off")
     return false;
   return fallback;
-}
-
-function normalizeRetrievalBackend(value: unknown): "bm25" | "sqlite" {
-  const backend = normalizeScalar(value).toLowerCase();
-  if (backend === "sqlite") return "sqlite";
-  return "bm25";
 }
 
 function normalizeResponseFormat(value: unknown): ResponseFormat {

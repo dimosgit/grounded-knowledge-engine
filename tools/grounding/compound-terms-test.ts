@@ -90,3 +90,14 @@ try {
 } finally {
   await fs.rm(root, { recursive: true, force: true });
 }
+
+// Expansion words join only the broad query, never the main one: FTS5 cannot
+// weight one term, so in the main query they would count as full query words.
+{
+  const { buildFtsQuery } = await import("./sqlite-index.js");
+  const { exact, broad } = buildFtsQuery(["mcp", "tools"], [], ["context", "protocol", "tools"]);
+  assert.equal(exact, '"mcp" OR "tools"');
+  assert.ok(broad.includes('"context"') && broad.includes('"protocol"'), broad);
+  assert.ok(!exact.includes("context"), exact);
+  console.log("expansion-terms check passed");
+}

@@ -3,7 +3,7 @@
     "repo": "grounded-knowledge-engine",
     "visibility": "public once release gate is green",
     "license": "MIT",
-    "node": ">=22.5",
+    "node": ">=22.13",
     "demoSourceProject": "MIT-licensed Model Context Protocol docs plus synthetic project records",
     "uiPlacement": "apps/cockpit",
     "liveDemoHost": "https://gke.dimouzunov.com",

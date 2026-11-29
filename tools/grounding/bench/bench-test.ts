@@ -48,6 +48,22 @@ try {
   assert.equal(await digest(a), await digest(b), "deterministic corpus");
   assert.notEqual(await digest(a), await digest(c), "seed changes the corpus");
 
+  // Stopwords lead the frequency ranks by default; --no-stopwords removes them.
+  const harsh = path.join(root, "harsh");
+  const harshManifest = await generateCorpus({
+    out: harsh,
+    chunks: 2_000,
+    seed: 7,
+    stopwords: false,
+  });
+  assert.equal(manifest.stopwords, true);
+  assert.equal(harshManifest.stopwords, false);
+  const firstNote = (dir: string) =>
+    fs.readFile(path.join(dir, "kb", "notes", "s0000", "note-0000000.md"), "utf8");
+  const words = (text: string) => new Set(text.toLowerCase().split(/[^a-z]+/));
+  assert.ok(words(await firstNote(a)).has("and"), "stopwords appear in realistic text");
+  assert.ok(!words(await firstNote(harsh)).has("and"), "no stopwords in harsh text");
+
   const evalFile = JSON.parse(await fs.readFile(path.join(a, "cases.json"), "utf8"));
   assert.equal(evalFile.cases.length, manifest.cases);
   const counts: Record<string, number> = {};

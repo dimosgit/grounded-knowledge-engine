@@ -216,24 +216,35 @@ async function walk(
   workspace?: WorkspaceContext,
 ): Promise<void> {
   const entries = await fs.readdir(dir, { withFileTypes: true });
+  const directories: string[] = [];
+  const files: Array<{ absPath: string; relPath: string }> = [];
   for (const entry of entries) {
     const absPath = path.join(dir, entry.name);
     const relPath = toPosix(path.relative(repoRoot, absPath));
     if (isOperationalStatePath(relPath)) continue;
     if (entry.isDirectory()) {
-      if (SKIP_DIRECTORIES.has(entry.name)) continue;
+      if (!SKIP_DIRECTORIES.has(entry.name)) directories.push(absPath);
+      continue;
+    }
+    if (entry.isFile() && isSearchableTextFile(relPath)) files.push({ absPath, relPath });
+  }
+  // Stat a folder's files concurrently: one await per file made the periodic
+  // index re-check grow with the file count. Callers sort the result.
+  const stated = await Promise.all(
+    files.map(async ({ absPath, relPath }): Promise<CandidateFile | null> => {
+      let stat;
+      try {
+        stat = await fs.stat(absPath);
+      } catch {
+        return null;
+      }
       if (workspace) await authorizeWorkspaceRead(workspace, absPath);
-      await walk(absPath, repoRoot, out, workspace);
-      continue;
-    }
-    if (!entry.isFile() || !isSearchableTextFile(relPath)) continue;
-    let stat;
-    try {
-      stat = await fs.stat(absPath);
-    } catch {
-      continue;
-    }
+      return { absPath, relPath, size: stat.size, mtimeMs: stat.mtimeMs };
+    }),
+  );
+  for (const file of stated) if (file) out.push(file);
+  for (const absPath of directories) {
     if (workspace) await authorizeWorkspaceRead(workspace, absPath);
-    out.push({ absPath, relPath, size: stat.size, mtimeMs: stat.mtimeMs });
+    await walk(absPath, repoRoot, out, workspace);
   }
 }

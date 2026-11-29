@@ -1,5 +1,12 @@
 {
   "description": "Demo retrieval eval set grounded in demo-kb (MCP source notes + project board). Replaces the private SAP eval set. Extend per knowledge base.",
+  "floors": {
+    "overall": {
+      "recallAtK": 1,
+      "top1Accuracy": 1,
+      "mrrAtK": 1
+    }
+  },
   "cases": [
     {
       "id": "tools-model-controlled",

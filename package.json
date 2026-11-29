@@ -23,7 +23,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -46,7 +46,8 @@
     "test:compound-terms": "tsx tools/grounding/compound-terms-test.ts",
     "test:answer-document-paths": "tsx tools/grounding/answer-document-paths-test.ts",
     "test:named-term-gate": "tsx tools/grounding/named-term-gate-test.ts",
-    "test:retrieval": "npm run test:word-match && npm run test:compound-terms && npm run test:bench && npm run test:answer-document-paths && npm run test:named-term-gate && npm run test:evaluator && npm run eval:workspace -- --backend bm25 && npm run eval:workspace -- --backend sqlite",
+    "test:fts-window": "tsx tools/grounding/fts-window-test.ts",
+    "test:retrieval": "npm run test:word-match && npm run test:compound-terms && npm run test:bench && npm run test:answer-document-paths && npm run test:named-term-gate && npm run test:fts-window && npm run test:index-reuse && npm run test:evaluator && npm run eval:workspace -- --backend bm25 && npm run eval:workspace -- --backend sqlite && npm run eval:demo -- --backend bm25 && npm run eval:demo -- --backend sqlite",
     "smoke:mcp": "tsx tools/kb-mcp-server/smoke-test.ts",
     "test:mcp:catalog": "tsx tools/kb-mcp-server/schema-budget-test.ts",
     "test:mcp:setup": "node scripts/configure-mcp-test.mjs",
@@ -90,7 +91,10 @@
     "export:workspace": "tsx tools/projects/export-workspace.ts",
     "test:workspace-export": "tsx tools/projects/export-workspace-test.ts",
     "test:contracts:integration": "tsx tools/projects/contract-integration-test.ts",
-    "test:document-snapshot": "tsx tools/grounding/document-snapshot-test.ts && tsx tools/grounding/document-snapshot-test.ts --sqlite"
+    "test:document-snapshot": "tsx tools/grounding/document-snapshot-test.ts && tsx tools/grounding/document-snapshot-test.ts --sqlite",
+    "test:index-reuse": "tsx tools/grounding/index-reuse-test.ts",
+    "bench:mcp": "tsx tools/grounding/bench/scale-bench.ts --transport mcp",
+    "eval:demo": "tsx tools/grounding/evaluate-retrieval.ts --file tools/grounding/eval/qa-set.json --scan-root demo-kb --refresh --deterministic"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

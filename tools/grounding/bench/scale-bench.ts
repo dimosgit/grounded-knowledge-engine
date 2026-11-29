@@ -7,13 +7,22 @@
  * search latency, grounded-answer latency, and retrieval quality against the
  * corpus's own eval file. Writes `<corpus>/results-<backend>.json`.
  *
+ * With `--transport mcp` it instead starts the real MCP server (stdio) on the
+ * corpus and times `kb.search` and `kb.answer_and_capture` end to end, as an
+ * agent sees them, and scores the eval cases through the server. Writes
+ * `<corpus>/results-mcp-<backend>.json`.
+ *
  * Usage: tsx tools/grounding/bench/scale-bench.ts --corpus DIR [--backend sqlite|bm25]
- *          [--searches N] [--answers N] [--skip-eval] [--skip-build]
+ *          [--transport inprocess|mcp] [--searches N] [--answers N] [--skip-eval]
+ *          [--skip-build] [--cache-ttl-ms N]
  */
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { performance } from "node:perf_hooks";
+import { promisify } from "node:util";
+import { spawnKbServer } from "../../kb-mcp-server/mcp-client.js";
 import { GroundingApplicationService } from "../grounding-application-service.js";
 import {
   evaluateRetrieval,
@@ -32,6 +41,9 @@ interface BenchArgs {
   answers: number;
   skipEval: boolean;
   skipBuild: boolean;
+  transport: "inprocess" | "mcp";
+  /** MCP only: the server's index re-check interval; unset keeps the server default. */
+  cacheTtlMs: number | null;
 }
 
 export interface LatencySummary {
@@ -71,6 +83,8 @@ function parseArgs(argv: string[]): BenchArgs {
     answers: 60,
     skipEval: false,
     skipBuild: false,
+    transport: "inprocess",
+    cacheTtlMs: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -86,6 +100,8 @@ function parseArgs(argv: string[]): BenchArgs {
     else if (arg === "--answers") args.answers = Number(next());
     else if (arg === "--skip-eval") args.skipEval = true;
     else if (arg === "--skip-build") args.skipBuild = true;
+    else if (arg === "--transport") args.transport = next() === "mcp" ? "mcp" : "inprocess";
+    else if (arg === "--cache-ttl-ms") args.cacheTtlMs = Number(next());
     else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!args.corpus) throw new Error("--corpus is required");
@@ -105,12 +121,219 @@ async function fileSizeMb(file: string): Promise<number | null> {
   }
 }
 
+interface EvalCase {
+  id: string;
+  category: string;
+  query: string;
+  mode?: string;
+  expectedPathPatterns: string[];
+  expectAbstention: boolean;
+}
+
+const execFileAsync = promisify(execFile);
+
+/** Resident memory of another process in MB, or null once it has exited. */
+async function processRssMb(pid: number): Promise<number | null> {
+  try {
+    const { stdout } = await execFileAsync("ps", ["-o", "rss=", "-p", String(pid)]);
+    const kilobytes = Number(stdout.trim());
+    return Number.isFinite(kilobytes) && kilobytes > 0 ? Math.round(kilobytes / 1024) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * End to end through the MCP server, as an agent calls it. The client times
+ * each tools/call round trip; the server's index re-check runs on its own
+ * schedule (KB_MCP_CACHE_TTL_MS, 15 s by default), so its cost shows in the
+ * tail just as it would for an agent.
+ */
+async function runMcp(
+  args: BenchArgs,
+  queries: string[],
+  result: Record<string, unknown>,
+  log: (message: string) => void,
+): Promise<void> {
+  const env: Record<string, string> = {
+    KB_MCP_REPO_ROOT: args.corpus,
+    KB_MCP_SCAN_ROOTS: "kb",
+    KB_MCP_RETRIEVAL_BACKEND: args.backend,
+    KB_MCP_ENABLE_WRITES: "false",
+    KB_MCP_LOG_LEVEL: "error",
+  };
+  if (args.cacheTtlMs) env.KB_MCP_CACHE_TTL_MS = String(args.cacheTtlMs);
+  result.serverCacheTtlMs = args.cacheTtlMs ?? "server default";
+  const { child, client } = spawnKbServer(env);
+  const pid = child.pid!;
+  let peakServerRssMb = 0;
+  const sampleRss = async () => {
+    const rss = await processRssMb(pid);
+    if (rss) peakServerRssMb = Math.max(peakServerRssMb, rss);
+    return rss;
+  };
+  const sampler = setInterval(() => void sampleRss(), 250);
+  const call = async (name: string, toolArgs: Record<string, unknown>, timeoutMs = 120_000) => {
+    const response = await client.request("tools/call", { name, arguments: toolArgs }, timeoutMs);
+    if (response?.isError) {
+      throw new Error(`${name} failed: ${JSON.stringify(response.content?.[0]?.text ?? response)}`);
+    }
+    return response.structuredContent;
+  };
+  const answerArgs = (question: string, mode?: string) => ({
+    question,
+    ...(mode ? { mode } : {}),
+    responseMode: "auto",
+    responseFormat: "compact",
+    captureStrategy: "auto",
+  });
+
+  try {
+    let startedAt = performance.now();
+    await client.initialize("scale-bench");
+    result.initializeMs = Math.round(performance.now() - startedAt);
+
+    // The first tool call opens the index: build it, or load and re-check it.
+    // A server that cannot open the index (out of memory) is a result too.
+    startedAt = performance.now();
+    try {
+      await call("kb.search", { query: queries[0], limit: 8, disableCache: true }, 60 * 60 * 1000);
+    } catch (error) {
+      result.firstCall = {
+        failed: error instanceof Error ? error.message : String(error),
+        milliseconds: Math.round(performance.now() - startedAt),
+        serverExitCode: child.exitCode,
+        serverSignal: child.signalCode,
+      };
+      log(`first call ${JSON.stringify(result.firstCall)}`);
+      return;
+    }
+    result.firstCall = {
+      milliseconds: Math.round(performance.now() - startedAt),
+      serverRssMb: await sampleRss(),
+    };
+    log(`first call ${JSON.stringify(result.firstCall)}`);
+
+    const searchLatencies: number[] = [];
+    for (const query of queries.slice(0, args.searches)) {
+      startedAt = performance.now();
+      await call("kb.search", { query, limit: 8, disableCache: true });
+      searchLatencies.push(performance.now() - startedAt);
+    }
+    result.search = summarizeLatencies(searchLatencies);
+    log(`search ${JSON.stringify(result.search)}`);
+
+    // Answers before the repeated searches: those would leave these questions
+    // in the query cache, which the answer's own search shares.
+    const answerLatencies: number[] = [];
+    const serverLatencies: number[] = [];
+    let abstained = 0;
+    for (const question of queries.slice(0, args.answers)) {
+      startedAt = performance.now();
+      const structured = await call("kb.answer_and_capture", answerArgs(question));
+      answerLatencies.push(performance.now() - startedAt);
+      serverLatencies.push(Number(structured?.timings?.totalMs) || 0);
+      if (structured?.answer?.abstained) abstained += 1;
+    }
+    result.answer = {
+      ...summarizeLatencies(answerLatencies),
+      serverTotal: summarizeLatencies(serverLatencies),
+      abstained,
+    };
+    log(`answer ${JSON.stringify(result.answer)}`);
+
+    // An agent repeating a question within the query-cache window.
+    const repeated = queries.slice(0, Math.min(100, args.searches));
+    for (const query of repeated) await call("kb.search", { query, limit: 8 });
+    const cachedLatencies: number[] = [];
+    for (const query of repeated) {
+      startedAt = performance.now();
+      await call("kb.search", { query, limit: 8 });
+      cachedLatencies.push(performance.now() - startedAt);
+    }
+    result.searchRepeated = summarizeLatencies(cachedLatencies);
+    log(`search repeated ${JSON.stringify(result.searchRepeated)}`);
+
+    if (!args.skipEval) {
+      // The eval cases through kb.answer_and_capture: positives must be
+      // answered and cite the expected note, negatives must be declined.
+      const cases = (
+        JSON.parse(await fs.readFile(path.join(args.corpus, "cases.json"), "utf8")) as {
+          cases: EvalCase[];
+        }
+      ).cases;
+      const categories: Record<
+        string,
+        { cases: number; answered: number; citedAtTop: number; cited: number; declined: number }
+      > = {};
+      const misses: string[] = [];
+      startedAt = performance.now();
+      for (const item of cases) {
+        const structured = await call("kb.answer_and_capture", answerArgs(item.query, item.mode));
+        const answer = structured?.answer || {};
+        const cited = (Array.isArray(answer.citations) ? answer.citations : []).map(
+          (citation: { path?: string }) => String(citation?.path || ""),
+        );
+        const expected = new Set(item.expectedPathPatterns);
+        const bucket = (categories[item.category] ||= {
+          cases: 0,
+          answered: 0,
+          citedAtTop: 0,
+          cited: 0,
+          declined: 0,
+        });
+        bucket.cases += 1;
+        if (answer.abstained) bucket.declined += 1;
+        else bucket.answered += 1;
+        if (!answer.abstained && cited.length && expected.has(cited[0])) bucket.citedAtTop += 1;
+        if (!answer.abstained && cited.some((citedPath: string) => expected.has(citedPath))) {
+          bucket.cited += 1;
+        }
+        const correct = item.expectAbstention
+          ? Boolean(answer.abstained)
+          : !answer.abstained && cited.some((citedPath: string) => expected.has(citedPath));
+        if (!correct) misses.push(item.id);
+      }
+      result.quality = {
+        seconds: Math.round(performance.now() - startedAt) / 1000,
+        cases: cases.length,
+        correct: cases.length - misses.length,
+        misses: misses.slice(0, 20),
+        categories,
+      };
+      log(`quality correct=${cases.length - misses.length}/${cases.length}`);
+    }
+  } finally {
+    clearInterval(sampler);
+    await sampleRss();
+    child.kill();
+    result.peakServerRssMb = peakServerRssMb;
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const manifest = JSON.parse(await fs.readFile(path.join(args.corpus, "manifest.json"), "utf8"));
   const queries = JSON.parse(
     await fs.readFile(path.join(args.corpus, "queries.json"), "utf8"),
   ) as string[];
+  if (args.transport === "mcp") {
+    const result: Record<string, unknown> = {
+      transport: "mcp",
+      backend: args.backend,
+      corpus: manifest,
+      node: process.version,
+      startedAt: new Date().toISOString(),
+    };
+    await runMcp(args, queries, result, (message) =>
+      console.error(`[scale-bench mcp ${args.backend}] ${message}`),
+    );
+    result.finishedAt = new Date().toISOString();
+    const out = path.join(args.corpus, `results-mcp-${args.backend}.json`);
+    await fs.writeFile(out, `${JSON.stringify(result, null, 2)}\n`);
+    console.log(out);
+    return;
+  }
   const cachePath =
     args.backend === "sqlite"
       ? path.join(args.corpus, ".cache", "kb-retriever.sqlite")

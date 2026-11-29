@@ -32,6 +32,7 @@ import {
   parsePositiveInt,
 } from "./document-core.js";
 import type {
+  CandidateFile,
   DocumentSnapshotEntry,
   IndexedDocument,
   KbRetriever,
@@ -47,7 +48,7 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const INDEX_VERSION = 6;
+const INDEX_VERSION = 7;
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
 const DEFAULT_SQLITE_INDEX_FILE = ".cache/kb-retriever.sqlite";
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;
@@ -60,7 +61,7 @@ const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 30;
 const MAX_CONTEXT = 3;
 
-const STOPWORDS = new Set([
+export const STOPWORDS = new Set([
   "a",
   "an",
   "and",
@@ -142,6 +143,8 @@ const STOPWORDS = new Set([
 let runtimeCache = {
   loadedAt: 0,
   cacheKey: "",
+  /** The file set the open database was checked against; unchanged files reuse it. */
+  manifestHash: "",
   retriever: null as KbRetriever | null,
 };
 
@@ -196,6 +199,8 @@ interface RerankAdjustment {
 
 interface RunFtsArgs {
   allowedPaths: string[] | null;
+  /** False when the index holds no archived chunks, so the archive filter is a no-op. */
+  hasArchivedChunks: boolean;
   ftsQuery?: string;
   /** Word families, longer words and compounds; their hits rank below exact hits. */
   broadFtsQuery?: string;
@@ -232,11 +237,29 @@ export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Prom
     return runtimeCache.retriever;
   }
 
-  const db = await loadOrBuildDatabase(resolved);
+  // The re-check always walks and hashes the files, so an outside edit shows
+  // on the first call after expiry. When nothing changed, the open database
+  // is still current: keep it, and its query cache, rather than reopening it.
+  const files =
+    resolved.snapshot?.files ??
+    (await gatherCandidateFiles(resolved.repoRoot, resolved.scanRoots, resolved.workspace));
+  const manifestHash = `${buildManifestHash(files)}::${domainFingerprint(resolved.domain)}`;
+  if (
+    !resolved.forceRefresh &&
+    runtimeCache.retriever &&
+    runtimeCache.cacheKey === resolved.cacheKey &&
+    runtimeCache.manifestHash === manifestHash
+  ) {
+    runtimeCache.loadedAt = Date.now();
+    return runtimeCache.retriever;
+  }
+
+  const db = await loadOrBuildDatabase(resolved, files, manifestHash);
   const retriever = createSqliteRetriever(db, resolved);
   runtimeCache = {
     loadedAt: Date.now(),
     cacheKey: resolved.cacheKey,
+    manifestHash,
     retriever,
   };
   return retriever;
@@ -294,11 +317,11 @@ function resolveOptions(options: RetrieverOptions): ResolvedRetrieverOptions {
   };
 }
 
-async function loadOrBuildDatabase(options: ResolvedRetrieverOptions): Promise<DatabaseSync> {
-  const files =
-    options.snapshot?.files ??
-    (await gatherCandidateFiles(options.repoRoot, options.scanRoots, options.workspace));
-  const manifestHash = `${buildManifestHash(files)}::${domainFingerprint(options.domain)}`;
+async function loadOrBuildDatabase(
+  options: ResolvedRetrieverOptions,
+  files: CandidateFile[],
+  manifestHash: string,
+): Promise<DatabaseSync> {
   if (options.workspace) {
     await authorizeWorkspaceRuntimePath(options.workspace, options.cachePath);
   }
@@ -485,6 +508,7 @@ async function rebuildDatabase(
   try {
     let docId = 0;
     let chunkId = 0;
+    let archivedChunks = 0;
     for (const { file, raw, document } of entries) {
       const { body, frontmatter, title, sourceKind, track, module } = document;
       // Aliases are alternative names, searchable through the FTS title column.
@@ -553,6 +577,7 @@ async function rebuildDatabase(
           isArchive,
         );
         insertFts.run(chunkId, piece.text, searchTitle, file.relPath);
+        archivedChunks += isArchive;
         chunkId += 1;
         chunkIndex += 1;
       }
@@ -561,6 +586,10 @@ async function rebuildDatabase(
     }
 
     buildCompoundVocabulary(db);
+    // Narrow covering index: filters read it instead of the chunk rows, whose
+    // text makes every matched row a random page read on a large corpus.
+    db.exec("CREATE INDEX idx_chunks_filter ON chunks(id, is_archive, track, module, path);");
+    setMeta.run("archived_chunks", String(archivedChunks));
     setMeta.run("index_version", String(INDEX_VERSION));
     setMeta.run("manifest_hash", manifestHash);
     setMeta.run("scan_roots", scanRoots.join(","));
@@ -574,6 +603,10 @@ async function rebuildDatabase(
 
 function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptions): KbRetriever {
   const queryCache = new Map<string, { createdAt: number; value: SearchResult }>();
+  const hasArchivedChunks =
+    Number(
+      db.prepare("SELECT value FROM metadata WHERE key = 'archived_chunks'").get()?.value ?? 1,
+    ) > 0;
   let queryCacheHits = 0;
   let queryCacheMisses = 0;
 
@@ -631,12 +664,24 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
     }
 
     const tokenWeights = buildWeightedQueryTokens(query, options.domain);
+    // Expansion words ("model context protocol" for "mcp") weigh less than the
+    // words asked. FTS5 cannot weight one term of a query, so they join only the
+    // broad query: they still find notes that use them, without counting as
+    // full query words in the main ranking.
+    const queryTokens = [...tokenWeights]
+      .filter(([, weight]) => weight >= MIN_EXACT_QUERY_WEIGHT)
+      .map(([token]) => token);
+    const expansionTokens = [...tokenWeights]
+      .filter(([, weight]) => weight < MIN_EXACT_QUERY_WEIGHT)
+      .map(([token]) => token);
     const { exact: ftsQuery, broad: broadFtsQuery } = buildFtsQuery(
-      [...tokenWeights.keys()],
-      compoundTerms(db, [...tokenWeights.keys()]),
+      queryTokens,
+      compoundTerms(db, queryTokens),
+      expansionTokens,
     );
     const sqlRows = runFtsQuery(db, {
       allowedPaths,
+      hasArchivedChunks,
       ftsQuery,
       broadFtsQuery,
       query,
@@ -857,8 +902,17 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
 
 /** A hit found only through a related word ranks at this share of its FTS score. */
 const BROAD_MATCH_RANK_FACTOR = 0.7;
+/**
+ * SQLite scores are FTS5 bm25() times this factor, and every rerank adjustment
+ * shared with the BM25 backend is scaled with it, so a score means the same as
+ * a BM25-backend score times 100. Workspace scoring rules for the sqlite
+ * backend and the domain project penalty are written in these units already.
+ */
+const SQLITE_SCORE_SCALE = 100;
+/** Query words weighted below this (expansions) join only the broad FTS query. */
+const MIN_EXACT_QUERY_WEIGHT = 0.85;
 
-function runFtsQuery(
+export function runFtsQuery(
   db: DatabaseSync,
   {
     ftsQuery,
@@ -870,13 +924,35 @@ function runFtsQuery(
     includeArchive,
     windowSize,
     allowedPaths,
+    hasArchivedChunks,
   }: RunFtsArgs,
 ): SqliteChunkRow[] {
   const rows: SqliteChunkRow[] = [];
+  // Rank first, over the FTS index and the narrow filter index only; then
+  // read full rows for the window alone. Joining every matched chunk row
+  // before ORDER BY ... LIMIT read hundreds of thousands of rows per query.
+  const fetchRows = db.prepare(
+    `
+      SELECT
+        c.id,
+        c.path,
+        c.title,
+        c.source_kind AS sourceKind,
+        c.module,
+        c.track,
+        c.start_line AS startLine,
+        c.end_line AS endLine,
+        c.text,
+        c.token_count AS tokenCount,
+        c.is_archive AS isArchive
+      FROM chunks c
+      WHERE c.id IN (SELECT value FROM json_each(?))
+    `,
+  );
   const match = (expression: string): SqliteChunkRow[] => {
     const filters: string[] = [];
     const params: string[] = [expression];
-    if (!includeArchive) filters.push("c.is_archive = 0");
+    if (!includeArchive && hasArchivedChunks) filters.push("c.is_archive = 0");
     if (track) {
       filters.push("c.track = ?");
       params.push(track);
@@ -889,31 +965,41 @@ function runFtsQuery(
       filters.push("c.path IN (SELECT value FROM json_each(?))");
       params.push(JSON.stringify(allowedPaths));
     }
-    const where = filters.length ? `AND ${filters.join(" AND ")}` : "";
-    return db
-      .prepare(
-        `
-      SELECT
-        c.id,
-        c.path,
-        c.title,
-        c.source_kind AS sourceKind,
-        c.module,
-        c.track,
-        c.start_line AS startLine,
-        c.end_line AS endLine,
-        c.text,
-        c.token_count AS tokenCount,
-        c.is_archive AS isArchive,
-        bm25(fts_chunks) AS rank
+    const limit = Math.max(1, Math.min(500, windowSize));
+    const ranked = (
+      filters.length
+        ? db.prepare(
+            `
+      SELECT fts_chunks.rowid AS id, bm25(fts_chunks) AS rank
       FROM fts_chunks
-      JOIN chunks c ON c.id = fts_chunks.rowid
-      WHERE fts_chunks MATCH ? ${where}
+      JOIN chunks c INDEXED BY idx_chunks_filter ON c.id = fts_chunks.rowid
+      WHERE fts_chunks MATCH ? AND ${filters.join(" AND ")}
       ORDER BY rank
-      LIMIT ${Math.max(1, Math.min(500, windowSize))}
+      LIMIT ${limit}
     `,
-      )
-      .all(...params) as unknown as SqliteChunkRow[];
+          )
+        : db.prepare(
+            `
+      SELECT rowid AS id, bm25(fts_chunks) AS rank
+      FROM fts_chunks
+      WHERE fts_chunks MATCH ?
+      ORDER BY rank
+      LIMIT ${limit}
+    `,
+          )
+    ).all(...params) as Array<{ id: number; rank: number }>;
+    if (!ranked.length) return [];
+    const byId = new Map(
+      (
+        fetchRows.all(JSON.stringify(ranked.map((row) => row.id))) as unknown as Array<
+          Omit<SqliteChunkRow, "rank">
+        >
+      ).map((row) => [Number(row.id), row]),
+    );
+    return ranked.flatMap((row) => {
+      const chunk = byId.get(Number(row.id));
+      return chunk ? [{ ...chunk, rank: row.rank }] : [];
+    });
   };
   if (ftsQuery) rows.push(...match(ftsQuery));
   if (broadFtsQuery) {
@@ -933,6 +1019,7 @@ function runFtsQuery(
     includeArchive,
     windowSize,
     allowedPaths,
+    hasArchivedChunks,
   });
 }
 
@@ -996,13 +1083,14 @@ function rerankRow({
   const titleLower = foldText(`${row.title || ""}`);
   const queryLower = foldText(query);
   const matchedTerms: string[] = [];
-  let score = Math.max(0, -Number(row.rank || 0) * 100);
+  const scale = SQLITE_SCORE_SCALE;
+  let score = Math.max(0, -Number(row.rank || 0) * scale);
   const baseScore = score;
   const adjustments: RerankAdjustment[] = [];
 
   if (queryLower.length >= 5 && textLower.includes(queryLower)) {
-    score += 5;
-    if (debug) adjustments.push({ reason: "exact_query_match", delta: 5 });
+    score += 5 * scale;
+    if (debug) adjustments.push({ reason: "exact_query_match", delta: 5 * scale });
   }
 
   for (const [token, weight] of tokenWeights.entries()) {
@@ -1010,19 +1098,19 @@ function rerankRow({
     // A word-family match ("approver" for "approves") counts a little less than the word itself.
     const inText = textHasWordOrFamily(textLower, token);
     if (inText) {
-      score += (inText === "exact" ? 0.9 : 0.75) * weight;
+      score += (inText === "exact" ? 0.9 : 0.75) * weight * scale;
       matched = true;
     }
     const inPath = textHasWordOrFamily(pathLower, token);
     if (inPath) {
-      const delta = (inPath === "exact" ? 0.35 : 0.3) * weight;
+      const delta = (inPath === "exact" ? 0.35 : 0.3) * weight * scale;
       score += delta;
       matched = true;
       if (debug) adjustments.push({ reason: `path_token:${token}`, delta: round(delta) });
     }
     const inTitle = textHasWordOrFamily(titleLower, token);
     if (inTitle) {
-      const delta = (inTitle === "exact" ? 0.55 : 0.45) * weight;
+      const delta = (inTitle === "exact" ? 0.55 : 0.45) * weight * scale;
       score += delta;
       matched = true;
       if (debug) adjustments.push({ reason: `title_token:${token}`, delta: round(delta) });
@@ -1030,19 +1118,19 @@ function rerankRow({
     if (matched) matchedTerms.push(token);
   }
 
-  const tokenMatchBoost = Math.min(3.2, matchedTerms.length * 0.45);
+  const tokenMatchBoost = Math.min(3.2, matchedTerms.length * 0.45) * scale;
   score += tokenMatchBoost;
   if (debug && tokenMatchBoost)
     adjustments.push({ reason: "matched_token_count", delta: round(tokenMatchBoost) });
 
   if (mode === "domain") {
     if (row.sourceKind === "reference-source") {
-      score += 2.4;
-      if (debug) adjustments.push({ reason: "mode_domain_source_preference", delta: 2.4 });
+      score += 2.4 * scale;
+      if (debug) adjustments.push({ reason: "mode_domain_source_preference", delta: 2.4 * scale });
     }
     if (row.track === domain.defaultTrack) {
-      score += 1.1;
-      if (debug) adjustments.push({ reason: "mode_domain_track_preference", delta: 1.1 });
+      score += 1.1 * scale;
+      if (debug) adjustments.push({ reason: "mode_domain_track_preference", delta: 1.1 * scale });
     }
     if (row.sourceKind === "project" && !domain.projectQueryPattern.test(query)) {
       score -= 420;
@@ -1050,8 +1138,8 @@ function rerankRow({
     }
   } else if (mode === "project") {
     if (row.sourceKind === "project") {
-      score += 2.8;
-      if (debug) adjustments.push({ reason: "mode_project_source_preference", delta: 2.8 });
+      score += 2.8 * scale;
+      if (debug) adjustments.push({ reason: "mode_project_source_preference", delta: 2.8 * scale });
     }
   }
 
@@ -1068,16 +1156,16 @@ function rerankRow({
   }
 
   if (row.isArchive) {
-    score -= 2;
-    if (debug) adjustments.push({ reason: "archive_penalty", delta: -2 });
+    score -= 2 * scale;
+    if (debug) adjustments.push({ reason: "archive_penalty", delta: -2 * scale });
   }
   if (/<\?xml\b/i.test(row.text) || /xmlns:/i.test(row.text)) {
-    score -= 8;
-    if (debug) adjustments.push({ reason: "xml_noise_penalty", delta: -8 });
+    score -= 8 * scale;
+    if (debug) adjustments.push({ reason: "xml_noise_penalty", delta: -8 * scale });
   }
   if ((row.text.match(/</g) || []).length >= 8) {
-    score -= 4;
-    if (debug) adjustments.push({ reason: "markup_density_penalty", delta: -4 });
+    score -= 4 * scale;
+    if (debug) adjustments.push({ reason: "markup_density_penalty", delta: -4 * scale });
   }
 
   return {
@@ -1164,15 +1252,20 @@ export function compoundTerms(db: DatabaseSync, tokens: string[]): string[] {
  * every word starting with the word's stem ("approv"*) and compounds that
  * contain it; its hits rank lower.
  */
-function buildFtsQuery(
+export function buildFtsQuery(
   tokens: string[],
   compounds: string[] = [],
+  expansions: string[] = [],
 ): { exact: string; broad: string } {
   const cleaned = tokens
     .map((token) => token.replace(/"/g, ""))
     .filter((token) => /^[a-z0-9_/-]{2,}$/i.test(token))
     .slice(0, 16);
   if (!cleaned.length) return { exact: "", broad: "" };
+  const cleanedExpansions = expansions
+    .map((token) => token.replace(/"/g, ""))
+    .filter((token) => /^[a-z0-9_/-]{2,}$/i.test(token) && !cleaned.includes(token))
+    .slice(0, 16);
   const exact = new Set<string>();
   const broad = new Set<string>();
   for (const token of cleaned) {
@@ -1184,6 +1277,7 @@ function buildFtsQuery(
     }
   }
   for (const term of compounds) broad.add(`"${term}"`);
+  for (const term of cleanedExpansions) broad.add(`"${term}"`);
   return { exact: [...exact].join(" OR "), broad: [...broad].join(" OR ") };
 }
 
@@ -1206,6 +1300,7 @@ function buildEvidenceSignals(hits: SearchHit[], queryTokens: string[]) {
     tokenCoverage: round(tokenCoverage),
     dominantSourceShare: round(dominantSourceShare),
     hitCount: hits.length,
+    scoreScale: SQLITE_SCORE_SCALE,
   };
 }
 

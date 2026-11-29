@@ -30,6 +30,7 @@ import {
   parsePositiveInt,
 } from "./document-core.js";
 import type {
+  CandidateFile,
   DocumentSnapshotEntry,
   CachedRetrieverIndex,
   IndexedChunk,
@@ -149,6 +150,8 @@ const STOPWORDS = new Set([
 let runtimeCache = {
   loadedAt: 0,
   cacheKey: "",
+  /** The file set the open index was built from; unchanged files reuse it. */
+  manifestHash: "",
   retriever: null as KbRetriever | null,
 };
 
@@ -242,12 +245,30 @@ export async function getKbRetriever(options: RetrieverOptions = {}): Promise<Kb
     return runtimeCache.retriever;
   }
 
-  const indexed = await loadOrBuildIndex(resolved);
+  // The re-check always walks and hashes the files, so an outside edit shows
+  // on the first call after expiry. When nothing changed, the open index is
+  // still current: keep it rather than re-reading the cache file from disk.
+  const files =
+    resolved.snapshot?.files ??
+    (await gatherCandidateFiles(resolved.repoRoot, resolved.scanRoots, resolved.workspace));
+  const manifestHash = `${buildManifestHash(files)}::${domainFingerprint(resolved.domain)}`;
+  if (
+    !resolved.forceRefresh &&
+    runtimeCache.retriever &&
+    runtimeCache.cacheKey === resolved.cacheKey &&
+    runtimeCache.manifestHash === manifestHash
+  ) {
+    runtimeCache.loadedAt = now;
+    return runtimeCache.retriever;
+  }
+
+  const indexed = await loadOrBuildIndex(resolved, files, manifestHash);
   const retriever = createRetriever(indexed, resolved);
 
   runtimeCache = {
     loadedAt: now,
     cacheKey: resolved.cacheKey,
+    manifestHash,
     retriever,
   };
 
@@ -305,11 +326,11 @@ function resolveOptions(options: RetrieverOptions): ResolvedRetrieverOptions {
   };
 }
 
-async function loadOrBuildIndex(options: ResolvedRetrieverOptions): Promise<RetrieverIndex> {
-  const files =
-    options.snapshot?.files ??
-    (await gatherCandidateFiles(options.repoRoot, options.scanRoots, options.workspace));
-  const manifestHash = `${buildManifestHash(files)}::${domainFingerprint(options.domain)}`;
+async function loadOrBuildIndex(
+  options: ResolvedRetrieverOptions,
+  files: CandidateFile[],
+  manifestHash: string,
+): Promise<RetrieverIndex> {
   if (options.workspace) {
     await authorizeWorkspaceRuntimePath(options.workspace, options.cachePath);
   }

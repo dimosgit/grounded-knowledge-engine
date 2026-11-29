@@ -166,8 +166,16 @@ export function createGroundingApplicationService(
   return new GroundingApplicationService(options);
 }
 
+/**
+ * SQLite FTS5 keeps the index on disk and serves a million chunks; the in-memory
+ * BM25 backend stays available with `bm25`. Both rank with BM25.
+ */
+export const DEFAULT_RETRIEVAL_BACKEND: RetrievalBackend = "sqlite";
+
+/** `bm25` or `sqlite`; an empty or unknown value means the default backend. */
 export function normalizeRetrievalBackend(value: unknown): RetrievalBackend {
-  return `${value || ""}`.trim().toLowerCase() === "sqlite" ? "sqlite" : "bm25";
+  const backend = `${value || ""}`.trim().toLowerCase();
+  return backend === "bm25" || backend === "sqlite" ? backend : DEFAULT_RETRIEVAL_BACKEND;
 }
 
 function cloneScanRoots(scanRoots: RetrieverOptions["scanRoots"]): RetrieverOptions["scanRoots"] {

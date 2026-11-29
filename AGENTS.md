@@ -69,7 +69,7 @@ identity.
 
 The engine (repo root) and the Cockpit (`apps/cockpit`) have separate
 `package.json`, lockfiles, installs, and CI jobs. Run commands in the right
-tree. Node ≥ 22.5 is required (built-in `node:sqlite`); CI tests Node 22 and 24.
+tree. Node ≥ 22.13 is required (built-in `node:sqlite` without a flag); CI tests Node 22 and 24.
 
 ## Commands — engine (repo root)
 

@@ -3,6 +3,7 @@ import { loadWorkspaceContext } from "../workspaces/config.js";
 import type { WorkspaceContext } from "../workspaces/types.js";
 import {
   createGroundingApplicationService,
+  DEFAULT_RETRIEVAL_BACKEND,
   normalizeRetrievalBackend,
 } from "./grounding-application-service.js";
 import type { RetrievalBackend, SearchHit, SearchMode } from "./types.js";
@@ -76,7 +77,7 @@ function parseArgs(argv: string[]): SearchCliArgs {
     limit: DEFAULT_LIMIT,
     context: DEFAULT_CONTEXT,
     includeArchive: false,
-    backend: "bm25",
+    backend: DEFAULT_RETRIEVAL_BACKEND,
     maxPerPath: 0,
     disableCache: false,
     debug: false,
@@ -155,7 +156,7 @@ function parseArgs(argv: string[]): SearchCliArgs {
       continue;
     }
     if (arg === "--backend") {
-      args.backend = normalizeRetrievalBackend(next || "bm25");
+      args.backend = normalizeRetrievalBackend(next);
       i += 1;
       continue;
     }

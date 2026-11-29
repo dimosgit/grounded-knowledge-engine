@@ -131,6 +131,8 @@ export interface EvidenceSignals {
   uniqueSources: number;
   topScore: number;
   dominantSourceShare: number;
+  /** Score units relative to the BM25 backend (1 when absent; SQLite reports 100). */
+  scoreScale?: number;
 }
 
 export interface SearchMetrics {
