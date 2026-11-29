@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import {
   buildTermIndex,
   foldText,
+  relatedWordKind,
   textHasWordOrFamily,
   umlautAlternates,
   wordStem,
@@ -68,6 +69,61 @@ assert.deepEqual(terms("api"), [], "short words get no variants");
 assert.ok(!terms("approver").includes("approver"), "never returns the word itself");
 assert.equal(index.variantsFor("approves")[0]?.kind, "family");
 assert.ok(index.variantsFor("approves").every((variant) => variant.factor < 1));
+
+// The per-word check gives the same answer as the index lookup.
+const vocabulary = [
+  "approver",
+  "approval",
+  "approve",
+  "quote",
+  "quotation",
+  "lieferschein",
+  "lieferscheinen",
+  "warehouse",
+  "warehouses",
+  "planet",
+  "planning",
+  "plan",
+  "approximate",
+  "pruefung",
+  "s4hana",
+  "port",
+  "portal",
+  "ports",
+  "portfolio",
+  "zebra",
+  "zebrafinch",
+  "zebranmulbua",
+  "project",
+  "projects",
+];
+const vocabIndex = buildTermIndex(vocabulary);
+for (const query of [
+  "approves",
+  "quotes",
+  "warehou",
+  "schein",
+  "plan",
+  "pruefungen",
+  "api",
+  "port",
+  "zebra",
+  "project",
+]) {
+  const folded = foldText(query);
+  const viaIndex = new Map(
+    vocabIndex.variantsFor(folded).map((variant) => [variant.term, variant.kind]),
+  );
+  for (const term of vocabulary) {
+    const kind = relatedWordKind(folded, term);
+    const expected = term === folded ? "exact" : (viaIndex.get(term) ?? null);
+    assert.equal(kind, expected, `${query} -> ${term}`);
+  }
+}
+assert.equal(relatedWordKind("port", "portfolio"), null, "portfolio is not port");
+assert.equal(relatedWordKind("port", "portal"), "family", "portal is in the port family");
+assert.equal(relatedWordKind("zebra", "zebranmulbua"), null, "seven extra letters are too many");
+assert.equal(relatedWordKind("zebra", "zebrafinch"), "prefix");
 
 // Text checks used by rerankers
 assert.equal(

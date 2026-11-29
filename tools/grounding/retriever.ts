@@ -838,6 +838,7 @@ function buildEvidenceSignals(hits: SearchHit[], queryTokens: string[]) {
     tokenCoverage: round(tokenCoverage),
     dominantSourceShare: round(dominantSourceShare),
     hitCount: hits.length,
+    backend: "bm25" as const,
   };
 }
 

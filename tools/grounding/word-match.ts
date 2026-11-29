@@ -177,6 +177,37 @@ export function buildTermIndex(terms: Iterable<string>): TermIndex {
   };
 }
 
+/**
+ * How an indexed word relates to a folded query word, under the same rules
+ * as `variantsFor`: the word itself, its family (same stem), a longer word it
+ * starts with at most six extra letters (query from five letters), or a
+ * compound that contains it (query from six letters). Null otherwise, so
+ * "portfolio" is not "port" and "zebranmulbua" is not "zebra".
+ */
+export function relatedWordKind(
+  query: string,
+  term: string,
+  queryStem: string = wordStem(query),
+  termStem: string = wordStem(term),
+): "exact" | VariantKind | null {
+  if (term === query) return "exact";
+  if (query.length < MIN_STEM_LENGTH || /^\d+$/.test(query)) return null;
+  if (termStem === queryStem) return "family";
+  if (query.length >= MIN_PREFIX_QUERY_LENGTH) {
+    const base = queryStem.length >= MIN_PREFIX_QUERY_LENGTH ? queryStem : query;
+    if (term.startsWith(base) && term.length - base.length <= MAX_PREFIX_EXTRA_LETTERS) {
+      return "prefix";
+    }
+  }
+  if (query.length >= MIN_COMPOUND_QUERY_LENGTH) {
+    const part = queryStem.length >= MIN_COMPOUND_QUERY_LENGTH ? queryStem : query;
+    if (term.length > part.length + 2 && !term.startsWith(part) && term.includes(part)) {
+      return "compound";
+    }
+  }
+  return null;
+}
+
 /** True when the folded text contains the word, or (from four letters) its stem. */
 export function textHasWordOrFamily(foldedText: string, word: string): "exact" | "family" | null {
   if (foldedText.includes(word)) return "exact";

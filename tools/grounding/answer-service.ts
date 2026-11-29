@@ -946,12 +946,7 @@ function assessGrounding(searchResult: SearchResult): {
   const thresholds = focusedCanonicalHit
     ? buildFocusedCanonicalGateThresholds()
     : buildGateThresholds();
-  // Score thresholds are in BM25-backend units; other backends report their scale.
-  const scoreScale =
-    Number.isFinite(signals?.scoreScale) && Number(signals?.scoreScale) > 0
-      ? Number(signals.scoreScale)
-      : 1;
-  const minTopScore = thresholds.minTopScore * scoreScale;
+  const minTopScore = thresholds.minTopScore;
   const reasons: string[] = [];
   if (hitCount < thresholds.minHits)
     reasons.push(`evidence hits ${hitCount} < ${thresholds.minHits}`);
@@ -965,7 +960,7 @@ function assessGrounding(searchResult: SearchResult): {
 
   const score = Number(
     (
-      0.45 * Math.min(1, topScore / (18 * scoreScale)) +
+      0.45 * Math.min(1, topScore / 18) +
       0.3 * (queryTokens.length ? Math.min(1, tokenCoverage) : 0.5) +
       0.25 * Math.min(1, uniqueSources / 3)
     ).toFixed(2),

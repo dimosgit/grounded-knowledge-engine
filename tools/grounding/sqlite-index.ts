@@ -15,11 +15,14 @@ import {
   resolveModeAlias,
 } from "../workspaces/domain-profile.js";
 import {
+  VARIANT_FACTORS,
   foldText,
   foldWithMap,
+  relatedWordKind,
   textHasWordOrFamily,
   umlautAlternates,
   wordStem,
+  type VariantKind,
 } from "./word-match.js";
 import type { DomainProfile, WorkspaceContext } from "../workspaces/types.js";
 import { DEFAULT_SCAN_ROOTS } from "./retriever.js";
@@ -219,6 +222,7 @@ interface RerankRowArgs {
   tokenWeights: QueryWeights;
   debug: boolean;
   domain: DomainProfile;
+  matchWord: WordMatcher;
 }
 
 interface AnchorLine {
@@ -692,13 +696,17 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
       windowSize: Math.max(limit * 14, 90),
     });
 
-    const ranked: RankedSqliteRow[] = sqlRows
-      .map((row: SqliteChunkRow) =>
-        rerankRow({ row, query, mode, tokenWeights, debug, domain: options.domain }),
-      )
-      .sort(
-        (a, b) => b.score - a.score || a.path.localeCompare(b.path) || a.startLine - b.startLine,
-      );
+    const matchWord = createWordMatcher();
+    const reranked: RankedSqliteRow[] = sqlRows.map((row: SqliteChunkRow) =>
+      rerankRow({ row, query, mode, tokenWeights, debug, domain: options.domain, matchWord }),
+    );
+    // Like the BM25 backend, a chunk none of whose words match a query word
+    // (found only through its path, title or a longer word) is left out,
+    // unless no chunk matches at all.
+    const withWords = reranked.filter((row) => row.matchedTerms.length > 0);
+    const ranked: RankedSqliteRow[] = (withWords.length ? withWords : reranked).sort(
+      (a, b) => b.score - a.score || a.path.localeCompare(b.path) || a.startLine - b.startLine,
+    );
 
     const hits: SearchHit[] = [];
     const seenHitKeys = new Set<string>();
@@ -903,10 +911,11 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
 /** A hit found only through a related word ranks at this share of its FTS score. */
 const BROAD_MATCH_RANK_FACTOR = 0.7;
 /**
- * SQLite scores are FTS5 bm25() times this factor, and every rerank adjustment
- * shared with the BM25 backend is scaled with it, so a score means the same as
- * a BM25-backend score times 100. Workspace scoring rules for the sqlite
- * backend and the domain project penalty are written in these units already.
+ * The reranker works on FTS5 bm25() times this factor, and every rerank
+ * adjustment shared with the BM25 backend is scaled with it. Workspace scoring
+ * rules for the sqlite backend and the domain project penalty are written in
+ * these units. Reported scores are divided back, so hit scores and signals
+ * read like BM25-backend scores.
  */
 const SQLITE_SCORE_SCALE = 100;
 /** Query words weighted below this (expansions) join only the broad FTS query. */
@@ -1077,6 +1086,7 @@ function rerankRow({
   tokenWeights,
   debug,
   domain,
+  matchWord,
 }: RerankRowArgs): RankedSqliteRow {
   const textLower = foldText(`${row.text || ""}`);
   const pathLower = foldText(`${row.path || ""}`);
@@ -1093,29 +1103,29 @@ function rerankRow({
     if (debug) adjustments.push({ reason: "exact_query_match", delta: 5 * scale });
   }
 
+  // A query word is matched only by a word of the text under the rules the
+  // BM25 backend uses (the word, its family, a short prefix or a compound),
+  // never by the path, the title column, or a longer word the broad FTS query
+  // found ("portfolio" for "port"). Path and title still add to the score.
   for (const [token, weight] of tokenWeights.entries()) {
-    let matched = false;
-    // A word-family match ("approver" for "approves") counts a little less than the word itself.
-    const inText = textHasWordOrFamily(textLower, token);
+    const inText = matchWord(token, textLower);
     if (inText) {
-      score += (inText === "exact" ? 0.9 : 0.75) * weight * scale;
-      matched = true;
+      // A related word counts less than the word itself.
+      score += (inText === "exact" ? 0.9 : 0.9 * VARIANT_FACTORS[inText]) * weight * scale;
+      matchedTerms.push(token);
     }
     const inPath = textHasWordOrFamily(pathLower, token);
     if (inPath) {
       const delta = (inPath === "exact" ? 0.35 : 0.3) * weight * scale;
       score += delta;
-      matched = true;
       if (debug) adjustments.push({ reason: `path_token:${token}`, delta: round(delta) });
     }
     const inTitle = textHasWordOrFamily(titleLower, token);
     if (inTitle) {
       const delta = (inTitle === "exact" ? 0.55 : 0.45) * weight * scale;
       score += delta;
-      matched = true;
       if (debug) adjustments.push({ reason: `title_token:${token}`, delta: round(delta) });
     }
-    if (matched) matchedTerms.push(token);
   }
 
   const tokenMatchBoost = Math.min(3.2, matchedTerms.length * 0.45) * scale;
@@ -1168,12 +1178,92 @@ function rerankRow({
     if (debug) adjustments.push({ reason: "markup_density_penalty", delta: -4 * scale });
   }
 
+  // Ranking works in FTS units; results are reported in BM25-backend units.
   return {
     ...row,
-    score,
-    baseScore,
+    score: score / scale,
+    baseScore: baseScore / scale,
     matchedTerms: [...new Set(matchedTerms)],
-    rerankAdjustments: debug ? adjustments : undefined,
+    rerankAdjustments: debug
+      ? adjustments.map((item) => ({ ...item, delta: round(item.delta / scale) }))
+      : undefined,
+  };
+}
+
+type WordMatcher = (token: string, foldedText: string) => "exact" | VariantKind | null;
+
+const VARIANT_RANK: Record<VariantKind, number> = { family: 0, prefix: 1, compound: 2 };
+
+function isWordCode(code: number): boolean {
+  return (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code === 95;
+}
+
+/** The whole words of a folded text that contain `needle`. */
+function wordsContaining(foldedText: string, needle: string): Set<string> {
+  const words = new Set<string>();
+  let from = 0;
+  for (;;) {
+    const at = foldedText.indexOf(needle, from);
+    if (at < 0) return words;
+    let start = at;
+    while (start > 0 && isWordCode(foldedText.charCodeAt(start - 1))) start -= 1;
+    let end = at + needle.length;
+    while (end < foldedText.length && isWordCode(foldedText.charCodeAt(end))) end += 1;
+    words.add(foldedText.slice(start, end));
+    from = end;
+  }
+}
+
+/**
+ * The best relation between a query word and the words of one chunk. Every
+ * related word contains the query word's stem, less an "ate" or "y" the stem
+ * may have gained ("relational" → "relate", "categories" → "category"), so
+ * only words holding that piece are checked. Answers per word pair are kept
+ * for the whole search, since chunks in one result window share most words.
+ */
+function createWordMatcher(): WordMatcher {
+  const stems = new Map<string, string>();
+  const stemOf = (word: string): string => {
+    let stem = stems.get(word);
+    if (stem === undefined) {
+      stem = wordStem(word);
+      stems.set(word, stem);
+    }
+    return stem;
+  };
+  const memo = new Map<string, Map<string, VariantKind | null>>();
+  return (token, foldedText) => {
+    const variants = token.length >= 4 && !/^\d+$/.test(token);
+    const tokenStem = variants ? stemOf(token) : token;
+    const needle = !variants
+      ? token
+      : tokenStem.endsWith("ate")
+        ? tokenStem.slice(0, -3)
+        : tokenStem.endsWith("y")
+          ? tokenStem.slice(0, -1)
+          : tokenStem;
+    const words = wordsContaining(foldedText, needle || token);
+    if (words.has(token)) return "exact";
+    if (!variants) return null;
+    let known = memo.get(token);
+    if (!known) {
+      known = new Map();
+      memo.set(token, known);
+    }
+    let best: VariantKind | null = null;
+    for (const word of words) {
+      let kind = known.get(word);
+      if (kind === undefined) {
+        const found = relatedWordKind(token, word, tokenStem, stemOf(word));
+        kind = found === "exact" ? null : found;
+        known.set(word, kind);
+      }
+      if (kind && (!best || VARIANT_RANK[kind] < VARIANT_RANK[best])) {
+        best = kind;
+        if (kind === "family") break;
+      }
+    }
+    return best;
   };
 }
 
@@ -1300,7 +1390,7 @@ function buildEvidenceSignals(hits: SearchHit[], queryTokens: string[]) {
     tokenCoverage: round(tokenCoverage),
     dominantSourceShare: round(dominantSourceShare),
     hitCount: hits.length,
-    scoreScale: SQLITE_SCORE_SCALE,
+    backend: "sqlite" as const,
   };
 }
 

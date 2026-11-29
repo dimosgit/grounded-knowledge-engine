@@ -17,12 +17,24 @@ All notable changes to Grounded Knowledge Engine are documented here.
   BM25; the demo questions are now a gate on both backends (`npm run
 eval:demo`).
 - SQLite rerank adjustments use the same scale as its FTS5 scores, and the
-  strict gate's minimum top score applies in each backend's own units.
+  strict gate's minimum top score now means the same on both backends.
   Before, SQLite almost never declined on weak evidence: on a synthetic 8k
   corpus it answered 59 of 60 questions made only of common words, where
   BM25 declined all 60. It now declines 59 of 60, with no answerable
   question declined.
 - `kb.refresh` rebuilds only the backend the server answers from.
+- SQLite reports matches as BM25 does. A query word counts as matched only
+  when the chunk's text holds it or a related word under the shared rules
+  (its family, a prefix of at most six extra letters, a compound), so a word
+  in a note's path or tags no longer counts ("project" for
+  `projects/pilot.md`), and neither does a longer word the broad query found
+  ("portfolio" for "port", "zebranmulbua" for "zebra"). Chunks with no
+  matched word are left out, as on BM25, unless nothing matches. At 82k
+  chunks quality is unchanged and search p50 drops from about 4.7 to 3.8 ms.
+- SQLite hit scores and evidence signals are in BM25-backend units (single
+  digits, not hundreds), so a client threshold on `topScore` means the same
+  on both backends. Signals name the `backend`; the interim `scoreScale`
+  field is gone.
 - Node 22.13 or newer is required: `node:sqlite` needs no flag from that
   release. Before, the stated minimum of 22.5 needed `--experimental-sqlite`.
 
