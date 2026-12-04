@@ -4,6 +4,15 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Opt-in OpenTelemetry tracing for the MCP server
+
+- Set `GKE_OTEL=1` and an OTLP endpoint to export traces to any OTLP/HTTP
+  backend. Each MCP request is a span; `kb.answer_and_capture` adds answer
+  and capture child spans with retrieval counts, confidence and stage timings.
+- Spans carry no knowledge content: no questions, answers, note text, paths
+  or error messages. Without the opt-in the SDK is never loaded.
+  `npm run test:telemetry` covers both rules.
+
 ### Default retrieval backend is now SQLite
 
 - The MCP server, CLI and evaluator default to the `sqlite` backend: BM25

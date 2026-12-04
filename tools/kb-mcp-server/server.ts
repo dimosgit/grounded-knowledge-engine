@@ -16,6 +16,15 @@ import {
   type ResourceDependencies,
 } from "./resources.js";
 import { startJsonRpcStdioTransport } from "./transport.js";
+import {
+  SpanKind,
+  annotateActiveSpan,
+  markActiveSpanError,
+  safeAttributes,
+  shutdownTelemetry,
+  startTelemetry,
+  withSpan,
+} from "../telemetry/otel.js";
 import { normalizeScalar, parsePositiveInt } from "../grounding/document-core.js";
 import type { GroundedTokenUsage } from "../grounding/answer-service.js";
 import {
@@ -380,6 +389,11 @@ function resourceDependencies(): ResourceDependencies {
 }
 
 async function main() {
+  await startTelemetry({
+    serviceName: "gke-mcp",
+    serviceVersion: SERVER_INFO.version,
+    log: (message) => log("info", message),
+  });
   startJsonRpcStdioTransport({
     input: process.stdin,
     output: process.stdout,
@@ -388,7 +402,9 @@ async function main() {
     errorCode: toJsonRpcErrorCode,
     errorMessage: safeErrorMessage,
     log: (message) => log("debug", message),
-    onEnd: () => process.exit(0),
+    onEnd: () => {
+      void shutdownTelemetry().finally(() => process.exit(0));
+    },
   });
 }
 
@@ -398,7 +414,43 @@ async function handleNotification(method: string, _params: JsonObject = {}): Pro
   log("debug", `ignored notification: ${method}`);
 }
 
+// Known MCP methods; any other method name is recorded as "other" so a client
+// cannot put arbitrary text into telemetry.
+const TRACED_METHODS = [
+  "initialize",
+  "ping",
+  "tools/list",
+  "tools/call",
+  "resources/list",
+  "resources/templates/list",
+  "resources/read",
+  "prompts/list",
+] as const;
+
 async function handleRequest(method: string, params: JsonObject): Promise<any> {
+  const tracedMethod = (TRACED_METHODS as readonly string[]).includes(method) ? method : "other";
+  const toolName =
+    method === "tools/call" && advertisedToolNames.has(params?.name) ? String(params.name) : "";
+  const attributes = safeAttributes(
+    {
+      "mcp.method.name": tracedMethod,
+      "gen_ai.operation.name": toolName ? "execute_tool" : "",
+      "gen_ai.tool.name": toolName,
+      "gke.mcp.profile": DEFAULT_MCP_PROFILE,
+      "gke.writes_enabled": DEFAULT_ENABLE_WRITES,
+    },
+    {
+      "mcp.method.name": [...TRACED_METHODS, "other"],
+      "gen_ai.operation.name": ["execute_tool"],
+      "gen_ai.tool.name": [...advertisedToolNames],
+      "gke.mcp.profile": ["core", "full"],
+    },
+  );
+  const spanName = toolName ? `tools/call ${toolName}` : tracedMethod;
+  return withSpan(spanName, attributes, () => dispatchRequest(method, params), SpanKind.SERVER);
+}
+
+async function dispatchRequest(method: string, params: JsonObject): Promise<any> {
   switch (method) {
     case "initialize":
       return {
@@ -436,13 +488,72 @@ async function handleToolCall(params: JsonObject): Promise<any> {
 
   try {
     const payload = await handler(args);
+    annotateActiveSpan(summarizeForTelemetry(payload.structured));
     return {
       content: [{ type: "text", text: payload.contentText }],
       structuredContent: payload.structured,
     };
   } catch (error) {
+    markActiveSpanError("tool_error");
     return jsonRpcToolError(`Tool '${toolName}' failed: ${safeErrorMessage(error)}`);
   }
+}
+
+/**
+ * Content-free summary of a tool result for the tool-call span: counts,
+ * scores, enums, and stage timings. No question, answer, path, or snippet.
+ */
+function summarizeForTelemetry(structured: any) {
+  const result = structured && typeof structured === "object" ? structured : {};
+  const answer = result.answer && typeof result.answer === "object" ? result.answer : result;
+  const signals = answer?.search?.signals || result?.signals || {};
+  const timings = result?.timings || answer?.timings || {};
+  return safeAttributes(
+    {
+      "gke.retrieval.backend": signals.backend ?? result.backend,
+      "gke.retrieval.hit_count": signals.hitCount ?? result.hitCount,
+      "gke.retrieval.top_score": signals.topScore,
+      "gke.retrieval.unique_sources": signals.uniqueSources,
+      "gke.retrieval.token_coverage": signals.tokenCoverage,
+      "gke.answer.confidence": answer?.confidence?.label,
+      "gke.answer.confidence_score": answer?.confidence?.score,
+      "gke.answer.abstained": answer?.abstained,
+      "gke.answer.gate_pass": answer?.gate?.pass,
+      "gke.answer.fast_path": answer?.fastPath?.used,
+      "gke.answer.citation_count": Array.isArray(answer?.citations)
+        ? answer.citations.length
+        : undefined,
+      "gke.answer.estimated_tokens": answer?.tokenUsage?.totalTokens,
+      "gke.capture.strategy": result?.strategy,
+      "gke.capture.action": result?.capture?.action,
+      "gke.timing.retrieval_ms": timings.retrievalMs,
+      "gke.timing.synthesis_ms": timings.synthesisMs,
+      "gke.timing.capture_ms": timings.captureMs,
+      "gke.slo.threshold_ms": result?.slo?.thresholdMs,
+      "gke.slo.breached": result?.slo?.breached,
+    },
+    {
+      "gke.retrieval.backend": ["bm25", "sqlite"],
+      "gke.answer.confidence": ["high", "medium", "low"],
+      "gke.capture.strategy": ["auto", "note", "open_question", "none"],
+      "gke.capture.action": [
+        "create",
+        "created",
+        "append",
+        "appended",
+        "replace",
+        "replaced",
+        "delete",
+        "deleted",
+        "updated",
+        "unchanged",
+        "skipped",
+        "proposed",
+        "failed",
+        "open_question",
+      ],
+    },
+  );
 }
 
 async function handleKbSearch(args: JsonObject): Promise<ToolPayload> {
@@ -708,7 +819,7 @@ async function handleKbAnswerAndCapture(args: JsonObject): Promise<ToolPayload> 
   const dryRun = Boolean(args?.dryRun);
   const sloThresholdMs = resolveSloThreshold(args?.sloMs);
   const answerStartedAt = performance.now();
-  const answerPayload = await buildGroundedAnswerPayload(args);
+  const answerPayload = await withSpan("gke.answer", {}, () => buildGroundedAnswerPayload(args));
   const answerStageMs = roundMs(performance.now() - answerStartedAt);
   const answer = answerPayload.structured || {};
 
@@ -716,6 +827,77 @@ async function handleKbAnswerAndCapture(args: JsonObject): Promise<ToolPayload> 
   const responseMode = normalizeResponseMode(args?.responseMode);
   const strategy = captureStrategyRaw;
   const fastPathSkipEligible = Boolean(answer?.fastPath?.used && answer?.fastPath?.alreadyCaptured);
+  const { capture, captureMs } = await withSpan(
+    "gke.capture",
+    safeAttributes(
+      { "gke.capture.strategy": strategy, "gke.dry_run": dryRun },
+      { "gke.capture.strategy": ["auto", "note", "open_question", "none"] },
+    ),
+    () => runCaptureStage(args, answer, strategy, captureStrategyRaw, dryRun, fastPathSkipEligible),
+  );
+
+  const lines: string[] = [];
+  lines.push(`# kb.answer_and_capture`);
+  lines.push(`Question: ${normalizeScalar(args?.question)}`);
+  lines.push(`Answer abstained: ${Boolean(answer.abstained)}`);
+  lines.push(`Response mode: ${responseMode}`);
+  lines.push(`Capture strategy: ${strategy}`);
+  lines.push(`Capture action: ${capture.action}${dryRun ? " (dry-run)" : ""}`);
+  lines.push(`Capture file: ${capture.path}`);
+  if (capture.reason) lines.push(`Capture reason: ${capture.reason}`);
+  if (capture.proposal?.proposalId) {
+    lines.push(`Capture proposal: ${capture.proposal.proposalId}`);
+  }
+  const answerTimings = answer?.timings || {};
+  const timings = {
+    retrievalMs: Number.isFinite(answerTimings?.retrievalMs) ? answerTimings.retrievalMs : null,
+    synthesisMs: Number.isFinite(answerTimings?.synthesisMs) ? answerTimings.synthesisMs : null,
+    answerMs: answerStageMs,
+    captureMs,
+    totalMs: roundMs(performance.now() - startedAt),
+  };
+  const slo = buildSloGuard(timings.totalMs, sloThresholdMs);
+  lines.push(
+    `Timings (ms): retrieval=${timings.retrievalMs ?? "n/a"}, synthesis=${timings.synthesisMs ?? "n/a"}, capture=${timings.captureMs}, total=${timings.totalMs}`,
+  );
+  lines.push(
+    `SLO guard: ${slo.status.toUpperCase()} (threshold=${slo.thresholdMs} ms, total=${slo.totalMs} ms${slo.breached ? `, over=${slo.overByMs} ms` : ""})`,
+  );
+  lines.push(formatTokenUsage(answer.tokenUsage));
+  lines.push("");
+  lines.push(answer.answer || "");
+
+  const warnings: string[] = [];
+  if (slo.breached) {
+    warnings.push(
+      `SLO breach: total ${slo.totalMs} ms exceeds threshold ${slo.thresholdMs} ms by ${slo.overByMs} ms.`,
+    );
+  }
+
+  return {
+    contentText: lines.join("\n"),
+    structured: {
+      question: normalizeScalar(args?.question),
+      strategy,
+      responseMode,
+      answer,
+      capture,
+      timings,
+      slo,
+      warnings,
+      dryRun,
+    },
+  };
+}
+
+async function runCaptureStage(
+  args: JsonObject,
+  answer: any,
+  strategy: string,
+  captureStrategyRaw: string,
+  dryRun: boolean,
+  fastPathSkipEligible: boolean,
+): Promise<{ capture: any; captureMs: number }> {
   let capture: any;
   let captureMs = 0;
   if (strategy === "auto") {
@@ -810,59 +992,7 @@ async function handleKbAnswerAndCapture(args: JsonObject): Promise<ToolPayload> 
       `Unsupported captureStrategy '${captureStrategyRaw}'. Use auto, note, open_question, or none.`,
     );
   }
-
-  const lines: string[] = [];
-  lines.push(`# kb.answer_and_capture`);
-  lines.push(`Question: ${normalizeScalar(args?.question)}`);
-  lines.push(`Answer abstained: ${Boolean(answer.abstained)}`);
-  lines.push(`Response mode: ${responseMode}`);
-  lines.push(`Capture strategy: ${strategy}`);
-  lines.push(`Capture action: ${capture.action}${dryRun ? " (dry-run)" : ""}`);
-  lines.push(`Capture file: ${capture.path}`);
-  if (capture.reason) lines.push(`Capture reason: ${capture.reason}`);
-  if (capture.proposal?.proposalId) {
-    lines.push(`Capture proposal: ${capture.proposal.proposalId}`);
-  }
-  const answerTimings = answer?.timings || {};
-  const timings = {
-    retrievalMs: Number.isFinite(answerTimings?.retrievalMs) ? answerTimings.retrievalMs : null,
-    synthesisMs: Number.isFinite(answerTimings?.synthesisMs) ? answerTimings.synthesisMs : null,
-    answerMs: answerStageMs,
-    captureMs,
-    totalMs: roundMs(performance.now() - startedAt),
-  };
-  const slo = buildSloGuard(timings.totalMs, sloThresholdMs);
-  lines.push(
-    `Timings (ms): retrieval=${timings.retrievalMs ?? "n/a"}, synthesis=${timings.synthesisMs ?? "n/a"}, capture=${timings.captureMs}, total=${timings.totalMs}`,
-  );
-  lines.push(
-    `SLO guard: ${slo.status.toUpperCase()} (threshold=${slo.thresholdMs} ms, total=${slo.totalMs} ms${slo.breached ? `, over=${slo.overByMs} ms` : ""})`,
-  );
-  lines.push(formatTokenUsage(answer.tokenUsage));
-  lines.push("");
-  lines.push(answer.answer || "");
-
-  const warnings: string[] = [];
-  if (slo.breached) {
-    warnings.push(
-      `SLO breach: total ${slo.totalMs} ms exceeds threshold ${slo.thresholdMs} ms by ${slo.overByMs} ms.`,
-    );
-  }
-
-  return {
-    contentText: lines.join("\n"),
-    structured: {
-      question: normalizeScalar(args?.question),
-      strategy,
-      responseMode,
-      answer,
-      capture,
-      timings,
-      slo,
-      warnings,
-      dryRun,
-    },
-  };
+  return { capture, captureMs };
 }
 
 /**
