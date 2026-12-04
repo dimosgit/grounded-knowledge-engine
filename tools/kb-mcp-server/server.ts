@@ -20,6 +20,7 @@ import {
   SpanKind,
   annotateActiveSpan,
   markActiveSpanError,
+  recordToolMetrics,
   safeAttributes,
   shutdownTelemetry,
   startTelemetry,
@@ -488,7 +489,9 @@ async function handleToolCall(params: JsonObject): Promise<any> {
 
   try {
     const payload = await handler(args);
-    annotateActiveSpan(summarizeForTelemetry(payload.structured));
+    const summary = summarizeForTelemetry(payload.structured);
+    annotateActiveSpan(summary);
+    recordToolMetrics(summary);
     return {
       content: [{ type: "text", text: payload.contentText }],
       structuredContent: payload.structured,

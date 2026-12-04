@@ -4,6 +4,17 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Opt-in OpenTelemetry metrics, retrieval spans and eval traces
+
+- With `GKE_OTEL=1`, the server also exports OTLP metrics: answers by
+  confidence and abstention, captures by action, SLO breaches, stage
+  durations and retrieval hits. Retrieval and index rebuilds get their own
+  spans (`gke.retrieve`, `gke.index.refresh`).
+- `npm run eval` exports a run span with recall, MRR and floor result, one
+  span per case and a `gke.eval.cases` counter, so eval quality can be
+  charted next to latency. Case ids only with `GKE_OTEL_EVAL_CASE_IDS=1`;
+  queries never.
+
 ### Opt-in OpenTelemetry tracing for the MCP server
 
 - Set `GKE_OTEL=1` and an OTLP endpoint to export traces to any OTLP/HTTP

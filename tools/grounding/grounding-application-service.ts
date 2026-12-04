@@ -7,6 +7,7 @@ import {
 } from "./answer-service.js";
 import { loadDocumentSnapshot, normalizeScanRoots } from "./document-core.js";
 import { getKbRetriever, DEFAULT_SCAN_ROOTS } from "./retriever.js";
+import { annotateActiveSpan, safeAttributes, withSpan } from "../telemetry/otel.js";
 import type {
   DocumentSnapshot,
   IndexedDocument,
@@ -84,16 +85,19 @@ export class GroundingApplicationService {
     };
 
     return answerGrounded(input, {
-      search: async (args) => {
-        const { backend: _backend, ...searchArgs } = args;
-        return {
-          ...retriever.search({
-            ...searchArgs,
-            ...(allowedPaths ? { allowedPaths: [...allowedPaths] } : {}),
-          }),
-          backend,
-        };
-      },
+      search: async (args) =>
+        withSpan("gke.retrieve", { "gke.retrieval.backend": backend }, async () => {
+          const { backend: _backend, ...searchArgs } = args;
+          const result = {
+            ...retriever.search({
+              ...searchArgs,
+              ...(allowedPaths ? { allowedPaths: [...allowedPaths] } : {}),
+            }),
+            backend,
+          };
+          annotateActiveSpan(retrievalAttributes(result));
+          return result;
+        }),
       listDocuments,
       containsTerm: retriever.containsTerm
         ? (text: string) => retriever.containsTerm!(text)
@@ -113,10 +117,19 @@ export class GroundingApplicationService {
 
   async refresh(backend?: unknown): Promise<RetrieverStats> {
     const resolvedBackend = this.resolveBackend(backend);
-    return {
-      ...(await this.getRetriever(resolvedBackend, true)).getStats(),
-      backend: resolvedBackend,
-    };
+    return withSpan("gke.index.refresh", { "gke.retrieval.backend": resolvedBackend }, async () => {
+      const stats = {
+        ...(await this.getRetriever(resolvedBackend, true)).getStats(),
+        backend: resolvedBackend,
+      };
+      annotateActiveSpan(
+        safeAttributes({
+          "gke.index.documents": stats.documents,
+          "gke.index.chunks": stats.chunks,
+        }),
+      );
+      return stats;
+    });
   }
 
   /** Rebuild both backends from the same document bytes with one filesystem read pass. */
@@ -180,4 +193,15 @@ export function normalizeRetrievalBackend(value: unknown): RetrievalBackend {
 
 function cloneScanRoots(scanRoots: RetrieverOptions["scanRoots"]): RetrieverOptions["scanRoots"] {
   return Array.isArray(scanRoots) ? [...scanRoots] : scanRoots;
+}
+
+/** Content-free retrieval span attributes: counts, scores, cache use and latency. */
+function retrievalAttributes(result: SearchResult) {
+  return safeAttributes({
+    "gke.retrieval.hit_count": result.hitCount,
+    "gke.retrieval.top_score": result.signals?.topScore,
+    "gke.retrieval.unique_sources": result.signals?.uniqueSources,
+    "gke.retrieval.cache_hit": result.metrics?.cache?.hit,
+    "gke.retrieval.latency_ms": result.metrics?.latencyMs,
+  });
 }

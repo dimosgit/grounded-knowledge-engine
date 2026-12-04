@@ -273,6 +273,26 @@ Each MCP request becomes a server span named after its method
 scores, confidence, abstention, capture action, stage timings and the SLO
 result.
 
+Metrics go to the same endpoint (or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`)
+every `OTEL_METRIC_EXPORT_INTERVAL` ms (default 60000) and on shutdown:
+
+| Metric               | Type          | Attributes                                  |
+| -------------------- | ------------- | ------------------------------------------- |
+| `gke.answers`        | counter       | backend, confidence, abstained              |
+| `gke.captures`       | counter       | strategy, action                            |
+| `gke.slo.breaches`   | counter       | none                                        |
+| `gke.stage.duration` | histogram, ms | `gke.stage` (retrieval, synthesis, capture) |
+| `gke.retrieval.hits` | histogram     | backend                                     |
+| `gke.eval.cases`     | counter       | suite, backend, passed                      |
+
+Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
+latency) and index rebuilds in `gke.index.refresh` (document and chunk
+counts). With `GKE_OTEL=1` set, `npm run eval` also exports a `gke.eval.run`
+span with recall, top-1, MRR, pass rate and floor result, plus one
+`gke.eval.case` span per case (pass, rank, abstention). Case ids can name
+private topics, so they are attached only with `GKE_OTEL_EVAL_CASE_IDS=1`;
+queries are never exported.
+
 Spans never carry questions, answers, note text, snippets, paths, project ids,
 resource URIs or error messages. Attributes pass an allow-list that keeps only
 numbers, booleans and known enum values, and errors record only their type.

@@ -3,6 +3,15 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import {
+  annotateActiveSpan,
+  recordChildSpan,
+  recordEvalCase,
+  safeAttributes,
+  shutdownTelemetry,
+  startTelemetry,
+  withSpan,
+} from "../telemetry/otel.js";
 import { answerGrounded } from "./answer-service.js";
 import {
   DEFAULT_RETRIEVAL_BACKEND,
@@ -783,7 +792,21 @@ async function runCli(): Promise<void> {
     args.backend === "sqlite"
       ? await getSqliteRetriever(retrieverOptions)
       : await getKbRetriever(retrieverOptions);
-  const summary = await evaluateRetrieval({ args, loaded, retriever });
+  await startTelemetry({
+    serviceName: "gke-eval",
+    serviceVersion: "eval",
+    log: (message) => console.error(message),
+  });
+  const summary = await withSpan(
+    "gke.eval.run",
+    { "gke.eval.suite": "retrieval", "gke.retrieval.backend": args.backend },
+    async () => {
+      const result = await evaluateRetrieval({ args, loaded, retriever });
+      traceEvaluation(result, args.backend);
+      return result;
+    },
+  );
+  await shutdownTelemetry();
   if (args.json) console.log(JSON.stringify(summary, null, 2));
   else process.stdout.write(formatEvaluationReport(summary, args.k));
   process.exitCode = evaluationExitCode(summary);
@@ -949,4 +972,48 @@ if (isMain) {
     console.error(error);
     process.exitCode = 1;
   });
+}
+
+/**
+ * Eval results as telemetry (only when GKE_OTEL is on): run-level metrics on
+ * the run span, one child span and one counter per case. Case ids can name
+ * private topics, so they are attached only with GKE_OTEL_EVAL_CASE_IDS=1.
+ */
+function traceEvaluation(summary: EvaluationSummary, backend: string): void {
+  const m = summary.metrics;
+  annotateActiveSpan(
+    safeAttributes({
+      "gke.eval.cases": summary.totalCases,
+      "gke.eval.recall_at_k": m.recallAtK,
+      "gke.eval.top1_accuracy": m.top1Accuracy,
+      "gke.eval.mrr_at_k": m.mrrAtK,
+      "gke.eval.pass_rate_at_k": m.passRateAtK,
+      "gke.eval.forbidden_hit_rate_at_k": m.forbiddenHitRateAtK,
+      "gke.eval.floors_passed": summary.floorsPassed,
+    }),
+  );
+  const includeIds = ["1", "true", "yes", "on"].includes(
+    String(process.env.GKE_OTEL_EVAL_CASE_IDS || "").toLowerCase(),
+  );
+  const ids = summary.cases.map((item) => item.id);
+  for (const item of summary.cases) {
+    const attributes = safeAttributes(
+      {
+        "gke.eval.suite": "retrieval",
+        "gke.retrieval.backend": backend,
+        "gke.eval.passed": item.passAtK,
+        "gke.eval.rank": item.rank ?? undefined,
+        "gke.eval.abstained": item.abstained,
+        ...(includeIds ? { "gke.eval.case_id": item.id } : {}),
+      },
+      {
+        "gke.eval.suite": ["retrieval"],
+        "gke.retrieval.backend": ["bm25", "sqlite"],
+        "gke.eval.case_id": includeIds ? ids : [],
+      },
+    );
+    recordChildSpan("gke.eval.case", attributes);
+    const { "gke.eval.rank": _rank, "gke.eval.case_id": _id, ...counterAttributes } = attributes;
+    recordEvalCase(counterAttributes);
+  }
 }
