@@ -26,8 +26,10 @@ import {
   type Span,
 } from "@opentelemetry/api";
 
-export type TelemetryValue = string | number | boolean;
-export type TelemetryAttributes = Record<string, TelemetryValue>;
+import { safeAttributes, type TelemetryAttributes, type TelemetryHooks } from "./attributes.js";
+
+export { safeAttributes };
+export type { TelemetryAttributes, TelemetryValue } from "./attributes.js";
 
 const TRACER_NAME = "gke.kb-mcp-server";
 const SHUTDOWN_TIMEOUT_MS = 5000;
@@ -126,20 +128,6 @@ export async function shutdownTelemetry(): Promise<void> {
     hook().catch(() => undefined),
     new Promise<void>((resolve) => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS).unref()),
   ]);
-}
-
-/** Keep only values that cannot leak content: numbers, booleans, allow-listed strings. */
-export function safeAttributes(
-  values: Record<string, unknown>,
-  allowedStrings: Record<string, readonly string[]> = {},
-): TelemetryAttributes {
-  const out: TelemetryAttributes = {};
-  for (const [key, value] of Object.entries(values)) {
-    if (typeof value === "boolean") out[key] = value;
-    else if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
-    else if (typeof value === "string" && allowedStrings[key]?.includes(value)) out[key] = value;
-  }
-  return out;
 }
 
 /**
@@ -263,3 +251,9 @@ export function recordEvalCase(attributes: TelemetryAttributes): void {
   evalCases.add(1, attributes);
 }
 let evalCases: Counter | null = null;
+
+/** Hooks for injecting this tracer into services that must not import OpenTelemetry. */
+export const otelHooks: TelemetryHooks = {
+  span: (name, attributes, fn) => withSpan(name, attributes, () => fn()),
+  annotate: annotateActiveSpan,
+};

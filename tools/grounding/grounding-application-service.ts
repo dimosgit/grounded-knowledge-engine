@@ -7,7 +7,7 @@ import {
 } from "./answer-service.js";
 import { loadDocumentSnapshot, normalizeScanRoots } from "./document-core.js";
 import { getKbRetriever, DEFAULT_SCAN_ROOTS } from "./retriever.js";
-import { annotateActiveSpan, safeAttributes, withSpan } from "../telemetry/otel.js";
+import { NO_TELEMETRY, safeAttributes, type TelemetryHooks } from "../telemetry/attributes.js";
 import type {
   DocumentSnapshot,
   IndexedDocument,
@@ -26,6 +26,8 @@ export type GroundingSearchInput = SearchArgs & { backend?: unknown };
 
 export interface GroundingApplicationServiceOptions extends Omit<RetrieverOptions, "forceRefresh"> {
   backend?: unknown;
+  /** Tracing hooks from the host; the service itself never imports OpenTelemetry. */
+  telemetry?: TelemetryHooks;
 }
 
 export interface GroundingAnswerOptions {
@@ -41,6 +43,7 @@ export interface GroundingDocumentOptions {
 export class GroundingApplicationService {
   private readonly context: Omit<RetrieverOptions, "forceRefresh">;
   private readonly defaultBackend: RetrievalBackend;
+  private readonly telemetry: TelemetryHooks;
 
   constructor(options: GroundingApplicationServiceOptions = {}) {
     const workspace = options.workspace;
@@ -56,6 +59,7 @@ export class GroundingApplicationService {
       workspace,
     };
     this.defaultBackend = normalizeRetrievalBackend(options.backend);
+    this.telemetry = options.telemetry || NO_TELEMETRY;
   }
 
   async search(input: GroundingSearchInput): Promise<SearchResult> {
@@ -86,7 +90,7 @@ export class GroundingApplicationService {
 
     return answerGrounded(input, {
       search: async (args) =>
-        withSpan("gke.retrieve", { "gke.retrieval.backend": backend }, async () => {
+        this.telemetry.span("gke.retrieve", { "gke.retrieval.backend": backend }, async () => {
           const { backend: _backend, ...searchArgs } = args;
           const result = {
             ...retriever.search({
@@ -95,7 +99,7 @@ export class GroundingApplicationService {
             }),
             backend,
           };
-          annotateActiveSpan(retrievalAttributes(result));
+          this.telemetry.annotate(retrievalAttributes(result));
           return result;
         }),
       listDocuments,
@@ -117,19 +121,23 @@ export class GroundingApplicationService {
 
   async refresh(backend?: unknown): Promise<RetrieverStats> {
     const resolvedBackend = this.resolveBackend(backend);
-    return withSpan("gke.index.refresh", { "gke.retrieval.backend": resolvedBackend }, async () => {
-      const stats = {
-        ...(await this.getRetriever(resolvedBackend, true)).getStats(),
-        backend: resolvedBackend,
-      };
-      annotateActiveSpan(
-        safeAttributes({
-          "gke.index.documents": stats.documents,
-          "gke.index.chunks": stats.chunks,
-        }),
-      );
-      return stats;
-    });
+    return this.telemetry.span(
+      "gke.index.refresh",
+      { "gke.retrieval.backend": resolvedBackend },
+      async () => {
+        const stats = {
+          ...(await this.getRetriever(resolvedBackend, true)).getStats(),
+          backend: resolvedBackend,
+        };
+        this.telemetry.annotate(
+          safeAttributes({
+            "gke.index.documents": stats.documents,
+            "gke.index.chunks": stats.chunks,
+          }),
+        );
+        return stats;
+      },
+    );
   }
 
   /** Rebuild both backends from the same document bytes with one filesystem read pass. */

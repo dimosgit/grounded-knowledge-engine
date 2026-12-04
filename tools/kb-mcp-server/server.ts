@@ -20,6 +20,7 @@ import {
   SpanKind,
   annotateActiveSpan,
   markActiveSpanError,
+  otelHooks,
   recordToolMetrics,
   safeAttributes,
   shutdownTelemetry,
@@ -119,6 +120,7 @@ const groundingService = createGroundingApplicationService({
   scanRoots: [...workspace.scanRoots],
   cacheTtlMs: DEFAULT_CACHE_TTL_MS,
   backend: DEFAULT_RETRIEVAL_BACKEND,
+  telemetry: otelHooks,
 });
 
 const tools = buildToolCatalog({

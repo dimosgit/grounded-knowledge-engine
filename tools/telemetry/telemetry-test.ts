@@ -93,6 +93,20 @@ async function runSession(repoRoot: string, env: Record<string, string>): Promis
   assert.equal(code, 0, "server should exit cleanly after flushing telemetry");
 }
 
+async function bundleBoundaryCheck(): Promise<void> {
+  // The Cockpit bundles the grounding service with its own npm tree, which has
+  // no OpenTelemetry packages. Only otel.ts and its callers may import them.
+  const bundled = [
+    "tools/grounding/grounding-application-service.ts",
+    "tools/telemetry/attributes.ts",
+  ];
+  for (const file of bundled) {
+    const source = await fs.readFile(path.join(process.cwd(), file), "utf8");
+    assert.ok(!source.includes("@opentelemetry/"), `${file} must not import OpenTelemetry`);
+    assert.ok(!source.includes("telemetry/otel"), `${file} must not import otel.ts`);
+  }
+}
+
 function unitChecks(): void {
   assert.equal(telemetryRequested({}), false);
   assert.equal(telemetryRequested({ GKE_OTEL: "1" }), false, "opt-in alone needs an endpoint");
@@ -112,6 +126,7 @@ function unitChecks(): void {
 
 async function main(): Promise<void> {
   unitChecks();
+  await bundleBoundaryCheck();
   const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gke-otel-"));
   const receiver = await startReceiver();
   try {
