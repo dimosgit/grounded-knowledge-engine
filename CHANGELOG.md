@@ -4,6 +4,17 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Answer-level evals
+
+- `npm run eval:answers` checks the grounded answer text, not only which paths
+  rank and get cited. Cases in `tools/grounding/eval/answer-set.json` set
+  `requiredAnswerPatterns` and `forbiddenAnswerPatterns` (case-insensitive
+  regular expressions) and run through the grounding application service on
+  BM25 and SQLite. Part of `npm run test:retrieval` and `npm run test:gke`.
+- The fixture case reproduces a reply that cited the right record but quoted
+  the old gross figure instead of the net one after a lost side-benefit. The
+  evaluator test proves the stale record fails and the fixed one passes.
+
 ### Default retrieval backend is now SQLite
 
 - The MCP server, CLI and evaluator default to the `sqlite` backend: BM25

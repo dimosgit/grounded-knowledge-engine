@@ -284,6 +284,7 @@ npm run test:projects     # strict project resolution, isolation, resource parit
 npm run smoke:mcp         # discovery, capture, resume, and decision replay
 npm run test:loop         # ground → capture → re-ground → cite
 npm run test:retrieval    # isolated BM25 + SQLite category quality gate
+npm run eval:answers      # answer text holds required facts, on BM25 + SQLite
 npm run eval -- --k 5 --runs 3 --refresh
 npm run eval -- --k 5 --runs 3 --backend sqlite
 ```
@@ -300,3 +301,38 @@ case file. `npm run test:retrieval` is the deterministic CI gate: it uses only
 the synthetic workspace under `tools/grounding/eval/workspace-fixtures`, runs
 both supported retrieval backends, and exits nonzero when an aggregate or
 category floor fails.
+
+### Answer-level evals
+
+Retrieval evals pass when the right record ranks and is cited. They cannot see
+a reply that cites the right record but quotes the wrong line from it, such as
+an old gross figure when the record's current figure is a net one.
+`npm run eval:answers` (`tools/grounding/evaluate-answers.ts`) runs each case
+in `tools/grounding/eval/answer-set.json` through the grounding application
+service on both backends and checks the answer text:
+
+```json
+{
+  "id": "net-figure-not-gross",
+  "question": "How much do we save per year by switching ...?",
+  "expectedCitationPathPatterns": ["kb/topics/harbor-lane-courier-switch.md"],
+  "requiredAnswerPatterns": ["\\b285\\b", "storage rebate"],
+  "forbiddenAnswerPatterns": ["sav(?:e|es|ing)\\b[^.\\n]{0,40}\\b420\\b"]
+}
+```
+
+Patterns are JavaScript regular expressions matched case-insensitively. A case
+fails when the answer abstains, misses a citation, lacks a required pattern or
+matches a forbidden one; `responseMode` defaults to `auto`. Add a case whenever
+a reply cited the right record but missed a fact it held. To gate your own
+workspace, keep a case file beside it and run
+`npx tsx tools/grounding/evaluate-answers.ts --file <cases.json>` from the
+workspace root: without `--repo-root` or `--scan-root` it answers from the
+active workspace configuration, as the MCP server does. `--backend sqlite`
+limits the run to one backend.
+
+`npm run test:evaluator` proves the gate: it swaps in the stale version of the
+fixture record (`tools/grounding/eval/answer-fixtures/`, outside the scanned
+tree), which states the gross difference as the saving. The reply still cites
+the right record, so retrieval passes, but the answer eval fails on both
+backends; the committed record passes.

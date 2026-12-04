@@ -103,6 +103,7 @@ script, so "run a single test" means running its npm script directly:
 | `npm run test:ingest:unit` / `test:ingest` | ingestion pipeline (PDF/DOCX/XLSX fixtures)             |
 | `npm run eval`                             | exploratory retrieval quality against the demo QA set   |
 | `npm run test:retrieval`                   | isolated category floors across BM25 and SQLite         |
+| `npm run eval:answers`                     | answer text holds required facts, not forbidden ones    |
 
 Other frequently used entry points: `npm run search -- --query "…"`,
 `npm run project -- <create|checkpoint|list|show|validate|update|link>`,
