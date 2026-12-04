@@ -252,6 +252,53 @@ writes even if `KB_MCP_ENABLE_WRITES=true`.
 - `KB_MCP_WRITE_ROOTS`: comma-separated workspace-relative write roots. Defaults
   to `kb,.gke,.cache`; `.cache` contains only disposable retrieval indexes.
 
+## Tracing with OpenTelemetry (opt-in)
+
+The server can export traces to any OTLP/HTTP backend. It is off by default
+and starts only when both of these are set:
+
+- `GKE_OTEL=1`
+- `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`)
+
+The exporter reads the standard OpenTelemetry variables, so a backend token
+goes in `OTEL_EXPORTER_OTLP_HEADERS` (for example
+`Authorization=Bearer <token>`) and the service name in `OTEL_SERVICE_NAME`
+(default `gke-mcp`). Put these in the MCP client's server `env`, not in a
+committed file.
+
+Each MCP request becomes a server span named after its method
+(`tools/call kb.answer_and_capture`), with `gen_ai.tool.name` and
+`mcp.method.name`. `kb.answer_and_capture` adds `gke.answer` and
+`gke.capture` child spans. Tool spans carry retrieval backend, hit count,
+scores, confidence, abstention, capture action, stage timings and the SLO
+result.
+
+Metrics go to the same endpoint (or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`)
+every `OTEL_METRIC_EXPORT_INTERVAL` ms (default 60000) and on shutdown:
+
+| Metric               | Type          | Attributes                                  |
+| -------------------- | ------------- | ------------------------------------------- |
+| `gke.answers`        | counter       | backend, confidence, abstained              |
+| `gke.captures`       | counter       | strategy, action                            |
+| `gke.slo.breaches`   | counter       | none                                        |
+| `gke.stage.duration` | histogram, ms | `gke.stage` (retrieval, synthesis, capture) |
+| `gke.retrieval.hits` | histogram     | backend                                     |
+| `gke.eval.cases`     | counter       | suite, backend, passed                      |
+
+Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
+latency) and index rebuilds in `gke.index.refresh` (document and chunk
+counts). With `GKE_OTEL=1` set, `npm run eval` also exports a `gke.eval.run`
+span with recall, top-1, MRR, pass rate and floor result, plus one
+`gke.eval.case` span per case (pass, rank, abstention). Case ids can name
+private topics, so they are attached only with `GKE_OTEL_EVAL_CASE_IDS=1`;
+queries are never exported.
+
+Spans never carry questions, answers, note text, snippets, paths, project ids,
+resource URIs or error messages. Attributes pass an allow-list that keeps only
+numbers, booleans and known enum values, and errors record only their type.
+`npm run test:telemetry` proves the server exports nothing without the
+opt-in and that exported spans contain no knowledge content.
+
 ## Protocol and safety
 
 - The transport emits newline-delimited JSON over stdio and accepts legacy

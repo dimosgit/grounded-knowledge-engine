@@ -58,6 +58,7 @@
     "test:workspaces": "tsx tools/workspaces/workspace-policy-test.ts",
     "test:workspaces:mcp": "tsx tools/workspaces/workspace-mcp-integration-test.ts",
     "test:loop": "tsx tools/kb-mcp-server/loop-integration-test.ts",
+    "test:telemetry": "tsx tools/telemetry/telemetry-test.ts",
     "typecheck:contracts": "tsc --noEmit -p packages/contracts/tsconfig.json",
     "test:contracts": "npm run typecheck:contracts && tsx packages/contracts/project-contract-test.ts && tsx packages/contracts/decision-contract-test.ts && tsx packages/contracts/frontmatter-contract-test.ts && tsx packages/contracts/wikilinks-contract-test.ts && node scripts/contracts-isolation-test.mjs",
     "test:layers": "node scripts/layers-test.mjs && node scripts/import-boundaries-test.mjs",
@@ -74,7 +75,7 @@
     "demo:project": "tsx tools/projects/demo-resume.ts",
     "test:ingest:unit": "tsx tools/ingest/unit-test.ts",
     "test:ingest": "tsx tools/ingest/ingest-integration-test.ts && tsx tools/ingest/source-aware-integration-test.ts",
-    "test:gke": "npm run test:layers && npm run test:contracts && npm run test:contracts:integration && npm run test:mcp:catalog && npm run test:mcp:setup && npm run test:package && npm run test:mcp:transport && npm run test:mcp:http && npm run test:workspaces && npm run test:domain && npm run test:workspaces:mcp && npm run test:projects && npm run test:project-service && npm run test:checkpoints && npm run test:decisions && npm run test:project-review && npm run test:document-core && npm run test:document-snapshot && npm run test:answer-service && npm run test:grounding-service && npm run test:questions && npm run test:capture && npm run test:workspace-export && npm run smoke:mcp && npm run test:loop && npm run test:ingest:unit && npm run test:ingest && npm run test:retrieval",
+    "test:gke": "npm run test:layers && npm run test:contracts && npm run test:contracts:integration && npm run test:mcp:catalog && npm run test:mcp:setup && npm run test:package && npm run test:mcp:transport && npm run test:mcp:http && npm run test:workspaces && npm run test:domain && npm run test:workspaces:mcp && npm run test:projects && npm run test:project-service && npm run test:checkpoints && npm run test:decisions && npm run test:project-review && npm run test:document-core && npm run test:document-snapshot && npm run test:answer-service && npm run test:grounding-service && npm run test:questions && npm run test:capture && npm run test:workspace-export && npm run smoke:mcp && npm run test:loop && npm run test:telemetry && npm run test:ingest:unit && npm run test:ingest && npm run test:retrieval",
     "test:workflow-pilot": "node --test scripts/workflow-pilot/pilot.test.mjs",
     "project": "tsx tools/projects/cli.ts",
     "decisions": "tsx tools/decisions/cli.ts",
@@ -98,6 +99,13 @@
     "eval:demo": "tsx tools/grounding/evaluate-retrieval.ts --file tools/grounding/eval/qa-set.json --scan-root demo-kb --refresh --deterministic"
   },
   "dependencies": {
+    "@opentelemetry/api": "~1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.1.2",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/resources": "^3.1.2",
+    "@opentelemetry/sdk-metrics": "^3.1.2",
+    "@opentelemetry/sdk-trace": "^3.1.2",
     "exceljs": "^4.4.0",
     "mammoth": "^1.13.0",
     "unpdf": "^1.6.2"
