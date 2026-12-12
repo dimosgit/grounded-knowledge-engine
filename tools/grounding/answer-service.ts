@@ -1,5 +1,6 @@
 import path from "node:path";
 import { performance } from "node:perf_hooks";
+import type { EvidenceConfidence } from "../../packages/contracts/src/grounding.js";
 import { normalizeScalar, parsePositiveInt } from "./document-core.js";
 import { DEFAULT_DOMAIN_PROFILE, resolveModeAlias } from "../workspaces/domain-profile.js";
 import type { DomainProfile } from "../workspaces/types.js";
@@ -60,11 +61,8 @@ export interface GroundedCitation {
   score: number;
 }
 
-export interface GroundingConfidence extends Record<string, unknown> {
-  label: "low" | "medium" | "high";
-  score: number;
-  rationale: string;
-}
+export type GroundingConfidence = EvidenceConfidence;
+type ScoredConfidence = Exclude<GroundingConfidence, { score: null }>;
 
 export interface GroundingGate {
   pass: boolean;
@@ -203,7 +201,11 @@ export async function answerGrounded(
       responseMode,
       sourceTier: "no-local-evidence",
       abstained: true,
-      confidence: { label: "low", score: 0.15, rationale: "No evidence hits" },
+      confidence: {
+        label: "ungrounded",
+        score: null,
+        rationale: "No supporting local evidence was found.",
+      },
       gate,
       citations: [],
       evidence: [],
@@ -223,11 +225,6 @@ export async function answerGrounded(
   }
 
   const bestEvidence = searchResult.hits.slice(0, Math.min(6, searchResult.hits.length));
-  const citations = bestEvidence.map((hit) => ({
-    path: hit.path,
-    line: hit.lineNumber,
-    score: hit.score,
-  }));
   const assessed = assessGrounding(searchResult);
   const { gate } = assessed;
   let { confidence } = assessed;
@@ -250,9 +247,10 @@ export async function answerGrounded(
     .slice(0, 4)
     .map((hit) => `${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
   const shouldAbstain = strict && !gate.pass;
-  const directAnswerLines = shouldAbstain
-    ? []
-    : await extractDirectAnswerLines(question, bestEvidence, dependencies.listDocuments);
+  const directAnswerLines =
+    shouldAbstain || confidence.label === "low"
+      ? []
+      : await extractDirectAnswerLines(question, bestEvidence, dependencies.listDocuments);
   let answer: string;
 
   if (shouldAbstain) {
@@ -276,10 +274,19 @@ export async function answerGrounded(
       "\n\nNote: This output is extractive and intentionally conservative.";
   } else {
     answer = directAnswerLines.length
-      ? directAnswerLines.map((line) => `- ${line}`).join("\n")
+      ? directAnswerLines.map(({ text }) => `- ${text}`).join("\n")
       : evidenceBullets.map((line) => `- ${line}`).join("\n");
   }
 
+  // Cite the extracted lines first, while retaining evidence from other records
+  // for questions whose support spans multiple documents.
+  const citations = directAnswerLines.map(({ citation }) => citation);
+  const extractedPath = citations[0]?.path;
+  for (const hit of bestEvidence) {
+    if (hit.path !== extractedPath) {
+      citations.push({ path: hit.path, line: hit.lineNumber, score: hit.score });
+    }
+  }
   return attachTokenUsage({
     question,
     answer,
@@ -316,7 +323,7 @@ async function extractDirectAnswerLines(
   question: string,
   evidence: SearchHit[],
   listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>,
-): Promise<string[]> {
+): Promise<{ text: string; citation: GroundedCitation }[]> {
   try {
     const sourcePaths = [...new Set(evidence.map((hit) => hit.path))];
     if (!sourcePaths.length) return [];
@@ -405,7 +412,14 @@ async function extractDirectAnswerLines(
       .slice(0, 3)
       .sort((left, right) => left.index - right.index);
 
-    return selectedCandidates.map((candidate) => compactExtractedLine(candidate.line));
+    return selectedCandidates.map((candidate) => ({
+      text: compactExtractedLine(candidate.line),
+      citation: {
+        path: primary.relPath,
+        line: candidate.index + 1 + (primary.bodyLineOffset ?? 0),
+        score: bestScores.get(primary.relPath) ?? 0,
+      },
+    }));
   } catch {
     // Retrieval remains useful when a source document disappears between the
     // search and this optional direct-answer extraction step.
@@ -555,17 +569,13 @@ async function tryBuildFastAnswer({
   if (termDoc) {
     const retrievalMs = roundMs(now() - retrievalStartedAt);
     const synthesisStartedAt = now();
-    const citationLine =
-      findHeadingLine(termDoc.lines, /^##\s+Definition\b/i) ||
-      findHeadingLine(termDoc.lines, /^##\s+1-minute explanation\b/i) ||
-      1;
+    const summary = extractFastTermSummary(termDoc);
+    const citationLine = (termDoc.bodyLineOffset ?? 0) + (summary?.line ?? 1);
     const shortAnswer =
-      extractFastTermSummary(termDoc) ||
-      `${termDoc.title} is a curated ${domain.label} term in the local KB.`;
+      summary?.text ?? `${termDoc.title} is a curated ${domain.label} term in the local KB.`;
     const answer = [
       "Fast grounded answer (term cache hit):",
       `- ${trimSentence(shortAnswer)}`,
-      `- Source: ${termDoc.relPath}:${citationLine}`,
       "",
       "Note: Fast mode reused an existing curated term note.",
     ].join("\n");
@@ -580,7 +590,7 @@ async function tryBuildFastAnswer({
       score: 99,
       document: termDoc,
       citationLine,
-      endLine: Math.min(termDoc.lines.length, citationLine + 1),
+      endLine: Math.min((termDoc.bodyLineOffset ?? 0) + termDoc.lines.length, citationLine + 1),
       snippet: shortAnswer,
       matchedTokens: [normalizeScalar(extractedTerm).toLowerCase()],
       fastPath: {
@@ -605,13 +615,12 @@ async function tryBuildFastAnswer({
 
   const retrievalMs = roundMs(now() - retrievalStartedAt);
   const synthesisStartedAt = now();
-  const citationLine = findHeadingLine(topicDoc.lines, /^#\s+/) || 1;
-  const shortAnswer =
-    extractFastTopicSummary(topicDoc) || `${topicDoc.title} is a curated local KB topic.`;
+  const summary = extractFastTopicSummary(topicDoc);
+  const citationLine = (topicDoc.bodyLineOffset ?? 0) + (summary?.line ?? 1);
+  const shortAnswer = summary?.text ?? `${topicDoc.title} is a curated local KB topic.`;
   const answer = [
     "Fast grounded answer (topic cache hit):",
     `- ${trimSentence(shortAnswer)}`,
-    `- Source: ${topicDoc.relPath}:${citationLine}`,
     "",
     "Note: Fast mode reused an existing curated topic note.",
   ].join("\n");
@@ -626,7 +635,7 @@ async function tryBuildFastAnswer({
     score: 95,
     document: topicDoc,
     citationLine,
-    endLine: Math.min(topicDoc.lines.length, citationLine + 3),
+    endLine: Math.min((topicDoc.bodyLineOffset ?? 0) + topicDoc.lines.length, citationLine + 3),
     snippet: shortAnswer,
     matchedTokens: tokenizeForSimilarity(topicQuery).slice(0, 12),
     fastPath: {
@@ -837,18 +846,28 @@ function extractLikelyTopicQuery(question: string): string {
   return q.length <= 160 ? q : "";
 }
 
-function extractFastTermSummary(document: AnswerDocument): string {
+interface FastSummary {
+  text: string;
+  /** One-based line within the Markdown body, before adding frontmatter. */
+  line: number;
+}
+
+function extractFastTermSummary(document: AnswerDocument): FastSummary | null {
   const { lines } = document;
   const minuteHeading = findHeadingLine(lines, /^##\s+1-minute explanation\b/i);
   if (minuteHeading) {
     const bullets: string[] = [];
+    let bulletLine = 0;
     for (let index = minuteHeading; index < lines.length; index += 1) {
       if (/^##\s+/.test(lines[index])) break;
       const bullet = lines[index].match(/^\s*-\s+(.*)$/)?.[1];
-      if (bullet) bullets.push(singleLine(bullet));
+      if (bullet) {
+        bulletLine ||= index + 1;
+        bullets.push(singleLine(bullet));
+      }
       if (bullets.length >= 2) break;
     }
-    if (bullets.length) return bullets.join(" ");
+    if (bullets.length) return { text: bullets.join(" "), line: bulletLine };
   }
   const definitionHeading = findHeadingLine(lines, /^##\s+Definition\b/i);
   if (definitionHeading) {
@@ -856,18 +875,18 @@ function extractFastTermSummary(document: AnswerDocument): string {
       const line = singleLine(lines[index]);
       if (!line) continue;
       if (/^##\s+/.test(line)) break;
-      return line;
+      return { text: line, line: index + 1 };
     }
   }
-  for (const raw of lines) {
+  for (const [index, raw] of lines.entries()) {
     const line = singleLine(raw);
     if (!line || line.startsWith("#")) continue;
-    return line.startsWith("- ") ? line.slice(2).trim() : line;
+    return { text: line.startsWith("- ") ? line.slice(2).trim() : line, line: index + 1 };
   }
-  return "";
+  return null;
 }
 
-function extractFastTopicSummary(document: AnswerDocument): string {
+function extractFastTopicSummary(document: AnswerDocument): FastSummary | null {
   const { lines } = document;
   const heading = lines.findIndex((line) =>
     /^##\s+(Decision|Definition|Goal|Purpose|1-minute explanation|Current status|Summary)\b/i.test(
@@ -876,21 +895,26 @@ function extractFastTopicSummary(document: AnswerDocument): string {
   );
   const start = heading >= 0 ? heading + 1 : 0;
   const bullets: string[] = [];
+  let bulletLine = 0;
   const paragraphs: string[] = [];
+  let paragraphLine = 0;
   for (let index = start; index < lines.length; index += 1) {
     if (index > start && /^##\s+/.test(lines[index])) break;
     const line = singleLine(lines[index]);
     if (!line || line.startsWith("#")) continue;
     const bullet = line.match(/^[-*]\s+(.+)$/)?.[1];
     if (bullet) {
+      bulletLine ||= index + 1;
       bullets.push(singleLine(bullet));
       if (bullets.length >= 2) break;
     } else {
+      paragraphLine ||= index + 1;
       paragraphs.push(line);
       if (paragraphs.join(" ").length >= 180) break;
     }
   }
-  return bullets.length ? bullets.join(" ") : paragraphs.join(" ");
+  if (bullets.length) return { text: bullets.join(" "), line: bulletLine };
+  return paragraphs.length ? { text: paragraphs.join(" "), line: paragraphLine } : null;
 }
 
 /**
@@ -921,7 +945,7 @@ async function findMissingNamedTerms(
 }
 
 function assessGrounding(searchResult: SearchResult): {
-  confidence: GroundingConfidence;
+  confidence: ScoredConfidence;
   gate: GroundingGate;
 } {
   const hits = searchResult.hits || [];
@@ -965,7 +989,7 @@ function assessGrounding(searchResult: SearchResult): {
       0.25 * Math.min(1, uniqueSources / 3)
     ).toFixed(2),
   );
-  const confidence: GroundingConfidence =
+  const confidence: ScoredConfidence =
     focusedCanonicalHit && reasons.length === 0
       ? {
           label: "high",
@@ -982,13 +1006,12 @@ function assessGrounding(searchResult: SearchResult): {
           ? {
               label: "medium",
               score,
-              rationale:
-                "Moderate evidence quality; answer is grounded but may require verification",
+              rationale: "The evidence is partial. Verify the answer against the cited sources.",
             }
           : {
               label: "low",
               score,
-              rationale: "Weak or partial evidence coverage; refine query for a reliable answer",
+              rationale: "The evidence is weak. Narrow the question or name a specific record.",
             };
   return {
     confidence,

@@ -16,7 +16,8 @@ retrieval, project scope, citations, and writes.
   `responseFormat: compact`, and `captureStrategy: auto`.
 - Do not call `kb.search` or `kb.get_record` before it. The answer tool performs
   its own retrieval and grounding. Without a `noteBody` finding it never writes.
-- Return the answer, citations, capture status, `tokenUsage`, and `timings`.
+- Return the answer, Evidence confidence footer, capture status, `tokenUsage`,
+  and `timings`.
   When the KB lacked the answer and the result is durable, first apply
   "Retain automatically, update first" below. Do no other maintenance unless
   asked.
@@ -57,8 +58,15 @@ authorized durable capture.
 
 - Check local knowledge first for questions about the user's documents,
   projects, prior research, or previous decisions.
-- Base factual claims on returned evidence and preserve workspace-relative
-  citations.
+- Always show the Evidence confidence footer in the final reply, including
+  short answers. Keep the supplied score out of 100, label, rationale and
+  workspace-relative `path:line` citations. For structured results, multiply
+  `confidence.score` by 100 and round to the nearest integer. Never use a
+  retrieval score or a personal estimate.
+- Mark missing evidence as `N/A · Ungrounded` with no sources. If the answer
+  was withheld, show any retrieved citations as matches only. When using an
+  unscored tool such as project resume, show `N/A · Unscored` and cite the
+  supplied records. Never invent a source or line number.
 - Distinguish sourced facts from inference or recommendations.
 - If evidence is insufficient, say what is missing. Do not turn a weak match
   into certainty.

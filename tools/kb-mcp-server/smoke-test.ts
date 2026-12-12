@@ -48,6 +48,12 @@ tags: demo, capture, decision-log
   "utf8",
 );
 
+await fs.mkdir(path.join(smokeRepoRoot, "kb", "terms"), { recursive: true });
+await fs.writeFile(
+  path.join(smokeRepoRoot, "kb", "terms", "Orchid.md"),
+  "---\nstatus: canonical\n---\n# Orchid\n\n## Definition\n\nA synthetic term for citation checks.\n",
+);
+
 // Automatic retention updates project records in place; seed one writable
 // synthetic project so the smoke test never touches demo or live records.
 await fs.mkdir(path.join(smokeRepoRoot, "kb", "projects", "auto-retention"), { recursive: true });
@@ -391,6 +397,60 @@ try {
       grounded.structuredContent?.slo?.status === "breach",
   );
   assert.ok(Array.isArray(grounded.structuredContent?.warnings));
+
+  for (const name of ["kb.answer_and_capture", "kb.answer_grounded"]) {
+    for (const responseFormat of ["compact", "full"]) {
+      for (const [responseMode, scenario] of [
+        ["fast", "exact"],
+        ["auto", "exact"],
+        ["curate", "retrieved"],
+        ["auto", "missing"],
+        ["auto", "withheld"],
+      ]) {
+        const direct = name === "kb.answer_grounded";
+        const missing = scenario === "missing";
+        const withheld = scenario === "withheld";
+        const question = missing
+          ? "zzmissingtermzz"
+          : withheld
+            ? "Orchid MissingTerm123"
+            : "What is Orchid in Domain?";
+        const response = await request("tools/call", {
+          name,
+          arguments: {
+            question,
+            responseMode,
+            responseFormat,
+            strict: scenario !== "retrieved",
+            ...(direct ? { allowDirect: true } : { captureStrategy: "auto" }),
+          },
+        });
+        const answer = direct ? response.structuredContent : response.structuredContent.answer;
+        const text = response.content[0].text;
+        assert.equal(text.match(/Evidence confidence · /g)?.length, 1);
+        assert.ok(text.includes(answer.confidence.rationale));
+        if (missing) {
+          assert.equal(answer.confidence.score, null);
+          assert.deepEqual(answer.citations, []);
+          assert.match(text, /Evidence confidence · N\/A · Ungrounded\nSources · None/);
+        } else {
+          assert.equal(answer.fastPath.used, scenario === "exact");
+          assert.equal(answer.abstained, withheld);
+          assert.ok(text.includes(withheld ? "Matches only · " : "Sources · "));
+          assert.ok(answer.citations.length);
+          for (const citation of answer.citations) {
+            assert.ok(text.includes(`${citation.path}:${citation.line}`));
+          }
+          assert.ok(
+            text.includes(`Evidence confidence · ${Math.round(answer.confidence.score * 100)}/100`),
+          );
+          if (scenario === "exact") {
+            assert.match(text, /94\/100 · High\nSources · kb\/terms\/Orchid.md:8/);
+          }
+        }
+      }
+    }
+  }
 
   const upsertDryRun = await request("tools/call", {
     name: "kb.upsert_note",

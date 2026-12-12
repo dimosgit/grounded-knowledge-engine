@@ -18,7 +18,9 @@ https://github.com/user-attachments/assets/d00c977b-9538-4835-94d5-26350136eb34
 
 ## What GKE does
 
-- **Grounded answers** with file-and-line citations and strict abstention.
+- **Grounded answers** with visible file-and-line citations, evidence confidence
+  out of 100, a short rationale and strict abstention. Missing evidence shows
+  as `N/A · Ungrounded`.
 - **Durable capture** back into Markdown; risky changes enter a review queue.
 - **Project resume** as a cited briefing: focus, decisions, blockers, next steps.
 - **Document ingestion** for PDF, DOCX, XLSX, PPTX, HTML, and more.

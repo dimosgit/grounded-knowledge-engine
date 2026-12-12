@@ -28,7 +28,8 @@ import {
   withSpan,
 } from "../telemetry/otel.js";
 import { normalizeScalar, parsePositiveInt } from "../grounding/document-core.js";
-import type { GroundedTokenUsage } from "../grounding/answer-service.js";
+import { formatAnswerEvidence } from "../../packages/contracts/src/grounding.js";
+import type { GroundedAnswerResult, GroundedTokenUsage } from "../grounding/answer-service.js";
 import {
   createGroundingApplicationService,
   normalizeRetrievalBackend,
@@ -460,7 +461,7 @@ async function dispatchRequest(method: string, params: JsonObject): Promise<any>
         protocolVersion: negotiateProtocolVersion(params?.protocolVersion),
         capabilities: { tools: {}, resources: {} },
         serverInfo: SERVER_INFO,
-        instructions: `GKE local knowledge server (${DEFAULT_MCP_PROFILE} profile). For grounded Q&A, call kb.answer_and_capture exactly once with responseMode=auto, responseFormat=compact, and captureStrategy=auto; do not call kb.search or kb.get_record first. Return its answer, citations, capture status, tokenUsage, and timings immediately. Retention is automatic and update-first; do not ask the user for permission. When the KB lacked or contradicted the answer and you then established a durable result (research, repository inspection, user-stated facts), make one retention call to kb.answer_and_capture with captureStrategy=auto and noteBody set to the concise finding, plus projectId when it concerns a project. The server updates the owning record: the project's Last meaningful change, or the matching topic or term. It creates a note only when no home exists. Use captureStrategy=open_question when a durable gap stays unresolved. Never retain secrets, credentials, or transient chat. Report the capture action in one line. Do not hand-edit navigation or digest files unless asked. Use kb.search only for evidence-only requests, kb.get_record only for an explicitly requested record, and kb.resume_project for a named project. Writes are ${DEFAULT_ENABLE_WRITES ? "enabled" : "disabled"}.`,
+        instructions: `GKE local knowledge server (${DEFAULT_MCP_PROFILE} profile). For grounded Q&A, call kb.answer_and_capture exactly once with responseMode=auto, responseFormat=compact, and captureStrategy=auto; do not call kb.search or kb.get_record first. Return its answer, citations, capture status, tokenUsage, and timings immediately. Always include the Evidence confidence footer in the final reply with the supplied score out of 100, label, rationale and workspace-relative path:line citations. Preserve N/A for no evidence and label withheld matches as matches only. For unscored memory tools cite the record and say N/A (unscored). Never invent scores or sources. Retention is automatic and update-first; do not ask the user for permission. When the KB lacked or contradicted the answer and you then established a durable result (research, repository inspection, user-stated facts), make one retention call to kb.answer_and_capture with captureStrategy=auto and noteBody set to the concise finding, plus projectId when it concerns a project. The server updates the owning record: the project's Last meaningful change, or the matching topic or term. It creates a note only when no home exists. Use captureStrategy=open_question when a durable gap stays unresolved. Never retain secrets, credentials, or transient chat. Report the capture action in one line. Do not hand-edit navigation or digest files unless asked. Use kb.search only for evidence-only requests, kb.get_record only for an explicitly requested record, and kb.resume_project for a named project. Writes are ${DEFAULT_ENABLE_WRITES ? "enabled" : "disabled"}.`,
       };
     case "ping":
       return {};
@@ -539,7 +540,7 @@ function summarizeForTelemetry(structured: any) {
     },
     {
       "gke.retrieval.backend": ["bm25", "sqlite"],
-      "gke.answer.confidence": ["high", "medium", "low"],
+      "gke.answer.confidence": ["high", "medium", "low", "ungrounded"],
       "gke.capture.strategy": ["auto", "note", "open_question", "none"],
       "gke.capture.action": [
         "create",
@@ -870,7 +871,7 @@ async function handleKbAnswerAndCapture(args: JsonObject): Promise<ToolPayload> 
   );
   lines.push(formatTokenUsage(answer.tokenUsage));
   lines.push("");
-  lines.push(answer.answer || "");
+  lines.push(formatGroundedReply(answer));
 
   const warnings: string[] = [];
   if (slo.breached) {
@@ -1029,10 +1030,8 @@ async function autoCaptureFinding(
   }
 
   const notePath = normalizeScalar(args?.notePath);
-  // When the KB partly answered, its top citation is the natural home.
-  const citedPath = answer?.abstained
-    ? ""
-    : normalizeScalar(Array.isArray(answer?.citations) ? answer.citations[0]?.path : "");
+  // Keep retention routed by retrieval rank even when extraction cites a different line.
+  const citedPath = answer?.abstained ? "" : normalizeScalar(answer.evidence[0]?.path);
   const explicitProjectId = normalizeScalar(args?.projectId);
   const projectId =
     explicitProjectId ||
@@ -1119,29 +1118,21 @@ async function autoCaptureFinding(
   return { ...(await note.commit()), home: "new-note" };
 }
 
+function formatGroundedReply(answer: GroundedAnswerResult): string {
+  const { rating, rationale, sources } = formatAnswerEvidence(answer);
+  return [answer.answer, "", rating, sources, rationale].join("\n");
+}
+
 async function buildGroundedAnswerPayload(args: JsonObject): Promise<ToolPayload> {
   const structured = await groundingService.answer(args);
-
-  let contentText: string;
-  if (!structured.evidence.length) {
-    contentText = [
-      "No grounded evidence found in local KB sources for that question. Try broader wording or remove filters.",
-      "",
-      formatTokenUsage(structured.tokenUsage),
-    ].join("\n");
-  } else if (structured.fastPath.used) {
-    contentText = [structured.answer, "", formatTokenUsage(structured.tokenUsage)].join("\n");
-  } else {
-    contentText = [
-      "# kb.answer_grounded",
-      `Question: ${structured.question}`,
-      `Confidence: ${structured.confidence.label} (${structured.confidence.score})`,
-      `Strict gate: ${structured.gate.pass ? "pass" : "fail"}`,
-      formatTokenUsage(structured.tokenUsage),
-      "",
-      structured.answer,
-    ].join("\n");
-  }
+  const contentText = [
+    "# kb.answer_grounded",
+    `Question: ${structured.question}`,
+    `Strict gate: ${structured.gate.pass ? "pass" : "fail"}`,
+    formatTokenUsage(structured.tokenUsage),
+    "",
+    formatGroundedReply(structured),
+  ].join("\n");
 
   const payload: ToolPayload = { contentText, structured };
   return shapeGroundedPayload(

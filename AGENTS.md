@@ -21,6 +21,12 @@ file with overlapping rules.
   `kb.answer_and_capture`; for a named project use `kb.resume_project`; use
   `kb.search` only for evidence-only retrieval and `kb.get_record` only for an
   explicitly requested record.
+- Every memory-based reply must include the GKE **Evidence confidence** footer.
+  Keep the score out of 100, label, rationale and workspace-relative
+  `path:line` citations visible. Report `N/A · Ungrounded` and no sources when
+  nothing matched. If GKE withheld the answer, identify retrieved records as
+  matches only. For unscored tools such as project resume, cite the supplied
+  records and use `N/A · Unscored`. Never invent a score or citation.
 - Do not use GKE MCP merely to inspect or debug this repository's source code.
   The checked-out files and tests are authoritative for implementation work.
 - If a task should use GKE but no `kb.*` tools are visible, say that the MCP

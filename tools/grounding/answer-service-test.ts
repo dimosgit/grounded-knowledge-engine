@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { formatAnswerEvidence } from "../../packages/contracts/src/grounding.js";
 import { answerGrounded } from "./answer-service.js";
 import type { IndexedDocument, SearchArgs, SearchHit, SearchResult } from "./types.js";
 
@@ -86,6 +87,9 @@ async function testNoEvidenceAndForwarding(): Promise<void> {
   assert.equal(answer.sourceTier, "no-local-evidence");
   assert.equal(answer.gate.pass, false);
   assert.deepEqual(answer.citations, []);
+  assert.equal(answer.confidence.label, "ungrounded");
+  assert.equal(answer.confidence.score, null);
+  assert.equal(formatAnswerEvidence(answer).rating, "Evidence confidence · N/A · Ungrounded");
   assert.deepEqual(answer.tokenUsage, {
     kind: "estimate",
     scope: "gke-visible-text",
@@ -146,6 +150,19 @@ async function testEvidenceGate(): Promise<void> {
   assert.equal(strictAnswer.abstained, true);
   assert.match(strictAnswer.answer, /withheld/);
   assert.equal(permissiveAnswer.abstained, false);
+  assert.equal(
+    formatAnswerEvidence(strictAnswer).sources,
+    "Matches only · kb/topics/evidence-0.md:1",
+  );
+  assert.equal(formatAnswerEvidence(permissiveAnswer).rating, "Evidence confidence · 29/100 · Low");
+  const moderate = result([hit(0), hit(1)]);
+  moderate.signals = { ...moderate.signals, topScore: 10, tokenCoverage: 0.6 };
+  const partial = await answerGrounded(
+    { question: "Explain a partial match", responseMode: "curate", strict: false },
+    { search: async () => moderate, listDocuments: async () => [], now: clock() },
+  );
+  assert.equal(formatAnswerEvidence(partial).rating, "Evidence confidence · 60/100 · Medium");
+  assert.match(partial.confidence.rationale, /Verify/);
 }
 
 async function testDirectExtractiveAnswer(): Promise<void> {
@@ -191,6 +208,11 @@ async function testDirectExtractiveAnswer(): Promise<void> {
     },
   );
 
+  assert.deepEqual(
+    direct.citations.slice(0, 2).map(({ line }) => line),
+    [4, 5],
+  );
+  assert.ok(direct.citations.some(({ path }) => path === "kb/topics/evidence-1.md"));
   assert.equal(
     direct.answer,
     [
@@ -546,6 +568,7 @@ async function testFastTermAndTopicPaths(): Promise<void> {
     document({
       relPath: "kb/terms/MCP.md",
       title: "MCP",
+      bodyLineOffset: 4,
       body: "# MCP\n\n## Definition\n\nModel Context Protocol.",
     }),
     document({
@@ -570,6 +593,9 @@ async function testFastTermAndTopicPaths(): Promise<void> {
   assert.equal(termAnswer.fastPath.alreadyCaptured, true);
   assert.equal(termAnswer.sourceTier, "exact-term");
   assert.equal(termAnswer.citations[0]?.path, "kb/terms/MCP.md");
+  assert.equal(termAnswer.citations[0]?.line, 9);
+  assert.equal(termAnswer.evidence[0]?.lineNumber, 9);
+  assert.equal(formatAnswerEvidence(termAnswer).rating, "Evidence confidence · 94/100 · High");
 
   const topicAnswer = await answerGrounded(
     { question: "What is capture-routing in Domain?", responseMode: "auto" },
@@ -577,6 +603,8 @@ async function testFastTermAndTopicPaths(): Promise<void> {
   );
   assert.equal(topicAnswer.fastPath.strategy, "topic-note");
   assert.equal(topicAnswer.sourceTier, "exact-topic");
+  assert.equal(topicAnswer.citations[0]?.line, 5);
+  assert.equal(formatAnswerEvidence(topicAnswer).rating, "Evidence confidence · 91/100 · High");
   assert.equal(topicAnswer.evidence[0]?.module, "capture");
   assert.equal(searchCalls, 0);
 }
