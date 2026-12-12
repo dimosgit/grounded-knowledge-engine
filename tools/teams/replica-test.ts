@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import path from "node:path";
+import { tmpdir } from "node:os";
+import { NoteRepository } from "./git.js";
+import { privateDestination, replicate } from "./replica.js";
+import { Sharing } from "./sharing.js";
+import { initTeam, Store, secret, Denied } from "./store.js";
+
+const tmp = mkdtempSync(path.join(tmpdir(), "gke-projection-"));
+const dir = path.join(tmp, "state");
+const remote = path.join(tmp, "synthetic.git");
+initTeam(dir, "Replica test");
+const store = new Store(dir);
+const repo = new NoteRepository(dir, store.settings().id);
+const sharing = new Sharing(store, repo);
+const keys = store.member("Admin", "Avery", "contributor")!;
+const owner = store.authenticate("mcp", keys.mcp);
+const human = store.authenticate("browser", keys.browser);
+const config = { repository: "example/notes", author: "Avery", id: "42" };
+const fixture = {
+  id: 42,
+  full_name: config.repository,
+  private: true,
+  visibility: "private",
+  archived: false,
+  disabled: false,
+  fork: false,
+};
+const simulated = (data: object) =>
+  privateDestination(config, secret(), async () => Response.json(data));
+const git = (...args: string[]) =>
+  execFileSync("git", ["--git-dir=" + remote, ...args], {
+    env: { PATH: process.env.PATH, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" },
+    encoding: "utf8",
+  }).trim();
+const target = { id: "42", author: "Avery", url: remote, verify: async () => {} };
+function save(draft: string) {
+  const row = sharing.preview(owner, "Schedule change", draft);
+  sharing.decide(human, row.id, store.share(row.id)!.seal, "approve");
+  sharing.reconcile();
+  return row.id;
+}
+try {
+  // Metadata tests use no Git transport. Transport tests use only the local fixture.
+  await simulated(fixture).verify();
+  for (const diff of [
+    { private: false },
+    { visibility: "public" },
+    { id: 43 },
+    { fork: true },
+    { archived: true },
+    { full_name: "other/notes" },
+  ]) {
+    await assert.rejects(simulated({ ...fixture, ...diff }).verify(), Denied);
+  }
+  git("init", "--bare", "--initial-branch=main", remote);
+  const old = save("Retired evidence");
+  const current = save("Only this current decision may be exported.");
+  sharing.preview(owner, "Unapproved", "Do not transfer this draft.");
+  store.withdraw("Admin", old);
+  sharing.reconcile();
+  const first = await replicate(store, "Admin", target);
+  assert.deepEqual(first, { changed: true, activeNotes: 1 });
+  assert.equal(git("ls-tree", "--name-only", "main"), current + ".md");
+  assert.doesNotMatch(git("log", "-p", "main"), /Retired evidence|Unapproved|Do not transfer/);
+  const sha = git("rev-parse", "main");
+  store.db.prepare("UPDATE replica SET head='',pending=?").run(sha);
+  assert.equal((await replicate(store, "Admin", target)).changed, false);
+  assert.equal(git("rev-parse", "main"), sha);
+  await assert.rejects(replicate(store, "Admin", { ...target, id: "41" }), Denied);
+  store.withdraw("Admin", current);
+  sharing.reconcile();
+  assert.equal((await replicate(store, "Admin", target)).activeNotes, 0);
+  assert.equal(git("ls-tree", "--name-only", "main"), "");
+  git("update-ref", "refs/heads/another", sha);
+  await assert.rejects(replicate(store, "Admin", target), Denied);
+  console.log("Private replica checks passed with local Git and simulated visibility responses.");
+} finally {
+  store.db.close();
+  rmSync(tmp, { recursive: true, force: true });
+}

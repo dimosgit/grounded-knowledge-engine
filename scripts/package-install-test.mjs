@@ -2,7 +2,15 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import {
+  symlinkSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,7 +44,24 @@ try {
   const tarball = path.join(packOutput, packResult[0].filename);
   assert.ok(existsSync(tarball), "npm pack must create the release artifact");
   const packedPaths = new Set(packResult[0].files.map((file) => file.path));
+  for (const entry of packedPaths) {
+    assert.ok(
+      !/(^|\/)(?:operations\.sqlite.*|writer\.sqlite.*|notes\.git|replica\.git|work-config\.json|team-destination\.json|team-subject\.txt|team-routing-results\.json|\.env(?:\..*)?)(?:\/|$)/i.test(
+        entry,
+      ),
+      "Operator data must stay out of the artifact",
+    );
+    if (entry.startsWith("dist/tools/teams/")) {
+      assert.match(
+        entry,
+        /^dist\/tools\/teams\/(cli|main|git|identity|index|operations|replica|routing|routing-cli|server|sharing|store)\.js$/,
+      );
+    }
+  }
   for (const requiredPath of [
+    "dist/tools/teams/cli.js",
+    "dist/tools/teams/identity.js",
+    "docs/team-operations.md",
     ".github/copilot-instructions.md",
     "AGENTS.md",
     "CLAUDE.md",
@@ -61,6 +86,52 @@ try {
   );
   const { version } = JSON.parse(readFileSync(path.join(installedRoot, "package.json"), "utf8"));
   assert.equal(run(gkeBin, ["--version"]).trim(), version);
+
+  // Exercise the tarball from an independent ESM consumer with no TypeScript loader.
+  const consumer = path.join(sandbox, "consumer");
+  mkdirSync(path.join(consumer, "node_modules"), { recursive: true });
+  symlinkSync(installedRoot, path.join(consumer, "node_modules", packResult[0].name), "junction");
+  run(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      String.raw`
+    import assert from "node:assert/strict";
+    import {mkdirSync,writeFileSync} from "node:fs";
+    import {createGroundingApplicationService} from "grounded-knowledge-engine/grounding";
+    mkdirSync("kb/topics",{recursive:true});
+    const service=createGroundingApplicationService({repoRoot:process.cwd(),scanRoots:["kb"],backend:"sqlite"});
+    const ask=()=>service.answer({question:"Release checklist",responseMode:"curate"});
+    const empty=await ask();
+    assert.equal(empty.confidence.score,null);
+    assert.deepEqual(empty.citations,[]);
+    const file="kb/topics/release.md";
+    for(const word of ["amber","indigo"]){
+      writeFileSync(file,["# Release checklist","","The release checklist requires "+word+" approval.",""].join("\n"));
+      await service.refresh();
+      const result=await ask();
+      assert.equal(result.citations[0].path,file);
+      assert.equal(result.citations[0].line,3);
+      assert.ok(result.answer.includes(word));
+    }
+  `,
+    ],
+    { cwd: consumer },
+  );
+  run(gkeBin, ["team", "init", "pilot", "Pilot"], { cwd: consumer });
+  assert.ok(existsSync(path.join(consumer, "pilot", "operations.sqlite")));
+
+  const doctor = JSON.parse(run(gkeBin, ["team", "doctor", "pilot"], { cwd: consumer }));
+  assert.equal(doctor.mode, "synthetic");
+  assert.equal(doctor.storage, "ok");
+  run(gkeBin, ["team", "pause", "pilot"], { cwd: consumer });
+  run(gkeBin, ["team", "backup", "pilot", "snapshot"], { cwd: consumer });
+  run(gkeBin, ["team", "restore", "snapshot", "recovered"], { cwd: consumer });
+  assert.equal(
+    JSON.parse(run(gkeBin, ["team", "doctor", "recovered"], { cwd: consumer })).paused,
+    true,
+  );
 
   run(gkeBin, ["demo", "golden-path"], { cwd: demoParent });
   const demoRoot = path.join(demoParent, "golden-path");

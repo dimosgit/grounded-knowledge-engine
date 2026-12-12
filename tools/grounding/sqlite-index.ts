@@ -28,6 +28,7 @@ import {
 import type { DomainProfile } from "../workspaces/types.js";
 import { DEFAULT_SCAN_ROOTS } from "./retriever.js";
 import {
+  markdownEntry,
   readDocumentEntries,
   buildManifestHash,
   gatherCandidateFiles,
@@ -233,6 +234,28 @@ interface RerankRowArgs {
 interface AnchorLine {
   lineOffset: number;
   lineNumber: number;
+}
+
+/** Caller-owned immutable index. Never scans a workspace or touches the runtime cache. */
+export function openMarkdownSnapshot(notes: readonly { path: string; markdown: string }[]) {
+  const options = resolveOptions({ repoRoot: __dirname, scanRoots: ["kb"], queryCacheTtlMs: 0 });
+  const entries = notes.map(({ path, markdown }, id) =>
+    markdownEntry(
+      { relPath: path, absPath: path, size: Buffer.byteLength(markdown), mtimeMs: 0 },
+      markdown,
+      id,
+    ),
+  );
+  const db = new DatabaseSync(":memory:");
+  try {
+    rebuildDatabase(db, options, entries, "isolated");
+    db.exec("PRAGMA query_only=ON");
+    const retriever = createSqliteRetriever(db, options);
+    return { retriever, close: () => db.close() };
+  } catch (error) {
+    db.close();
+    throw error;
+  }
 }
 
 export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Promise<KbRetriever> {
