@@ -1,13 +1,9 @@
 /**
  * Opt-in OpenTelemetry tracing and metrics for the MCP server.
  *
- * Off by default. It starts only when GKE_OTEL=1 and an OTLP endpoint is set
- * (OTEL_EXPORTER_OTLP_ENDPOINT or OTEL_EXPORTER_OTLP_TRACES_ENDPOINT). The
- * exporter reads the standard OTEL_* variables, including
- * OTEL_EXPORTER_OTLP_HEADERS for a backend token.
- *
- * Metrics (counters and histograms) go to the same endpoint, or to
- * OTEL_EXPORTER_OTLP_METRICS_ENDPOINT, every OTEL_METRIC_EXPORT_INTERVAL ms.
+ * Off by default. With GKE_OTEL=1, a common OTLP endpoint enables both
+ * signals. Each signal-specific URL enables and overrides its own signal.
+ * The exporters read standard OTEL_* variables, including headers.
  *
  * Privacy rule: spans and metrics carry names, counts, enums, and timings only. They never
  * carry questions, note bodies, snippets, paths, project ids, resource URIs,
@@ -34,7 +30,7 @@ export type { TelemetryAttributes, TelemetryValue } from "./attributes.js";
 const TRACER_NAME = "gke.kb-mcp-server";
 const SHUTDOWN_TIMEOUT_MS = 5000;
 
-let shutdownHook: (() => Promise<void>) | null = null;
+let active: { traces: boolean; metrics: boolean; shutdown: () => Promise<void> } | null = null;
 
 interface Instruments {
   answers: Counter;
@@ -53,79 +49,106 @@ function isTruthy(value: string | undefined): boolean {
   );
 }
 
-/** True only for an explicit opt-in plus a configured OTLP endpoint. */
-export function telemetryRequested(env: NodeJS.ProcessEnv = process.env): boolean {
-  return (
-    isTruthy(env.GKE_OTEL) &&
-    Boolean(env.OTEL_EXPORTER_OTLP_ENDPOINT || env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT)
-  );
+function requestedSignals(env: NodeJS.ProcessEnv) {
+  const enabled = isTruthy(env.GKE_OTEL);
+  const common = env.OTEL_EXPORTER_OTLP_ENDPOINT;
+  // The SDK falls back to localhost for malformed URLs. Require an explicit
+  // HTTP(S) destination before creating either exporter.
+  function configured(override: string | undefined): boolean {
+    const url = URL.parse(override?.trim() || common?.trim() || "");
+    return url?.protocol === "http:" || url?.protocol === "https:";
+  }
+  return {
+    traces: enabled && configured(env.OTEL_EXPORTER_OTLP_TRACES_ENDPOINT),
+    metrics: enabled && configured(env.OTEL_EXPORTER_OTLP_METRICS_ENDPOINT),
+  };
 }
 
-/**
- * Start tracing when requested. The SDK is imported lazily, so a server with
- * telemetry off never loads it. Returns whether tracing is active.
- */
+/** True only for an explicit opt-in plus a configured OTLP endpoint. */
+export function telemetryRequested(env: NodeJS.ProcessEnv = process.env): boolean {
+  const signals = requestedSignals(env);
+  return signals.traces || signals.metrics;
+}
+
+/** Load only the requested SDKs. Returns whether any signal is active. */
 export async function startTelemetry(options: {
   serviceName: string;
   serviceVersion: string;
   log: (message: string) => void;
 }): Promise<boolean> {
-  if (shutdownHook || !telemetryRequested()) return Boolean(shutdownHook);
+  if (active) return true;
+  const signals = requestedSignals(process.env);
+  if (!signals.traces && !signals.metrics) return false;
   try {
-    const [sdk, exporterModule, resources, contextHooks, metricsSdk, metricExporterModule] =
-      await Promise.all([
-        import("@opentelemetry/sdk-trace"),
-        import("@opentelemetry/exporter-trace-otlp-http"),
-        import("@opentelemetry/resources"),
-        import("@opentelemetry/context-async-hooks"),
-        import("@opentelemetry/sdk-metrics"),
-        import("@opentelemetry/exporter-metrics-otlp-http"),
-      ]);
+    const resources = await import("@opentelemetry/resources");
     const resource = resources.defaultResource().merge(
       resources.resourceFromAttributes({
         "service.name": process.env.OTEL_SERVICE_NAME || options.serviceName,
         "service.version": options.serviceVersion,
       }),
     );
-    const provider = new sdk.TracerProvider({
-      resource,
-      spanProcessors: [
-        new sdk.BatchSpanProcessor({ exporter: new exporterModule.OTLPTraceExporter() }),
-      ],
-    });
-    context.setGlobalContextManager(new contextHooks.AsyncLocalStorageContextManager().enable());
-    trace.setGlobalTracerProvider(provider);
-    const meterProvider = new metricsSdk.MeterProvider({
-      resource,
-      readers: [
-        new metricsSdk.PeriodicExportingMetricReader({
-          exporter: new metricExporterModule.OTLPMetricExporter(),
-          exportIntervalMillis: Number(process.env.OTEL_METRIC_EXPORT_INTERVAL) || 60000,
-        }),
-      ],
-    });
-    metrics.setGlobalMeterProvider(meterProvider);
-    instruments = null;
-    shutdownHook = async () => {
-      await Promise.all([provider.shutdown(), meterProvider.shutdown()]);
+    const tracing =
+      signals.traces &&
+      (await Promise.all([
+        import("@opentelemetry/sdk-trace"),
+        import("@opentelemetry/exporter-trace-otlp-http"),
+        import("@opentelemetry/context-async-hooks"),
+      ]));
+    const metering =
+      signals.metrics &&
+      (await Promise.all([
+        import("@opentelemetry/sdk-metrics"),
+        import("@opentelemetry/exporter-metrics-otlp-http"),
+      ]));
+    const providers: { shutdown(): Promise<void> }[] = [];
+    if (tracing) {
+      const [sdk, exporter, contextHooks] = tracing;
+      const provider = new sdk.TracerProvider({
+        resource,
+        spanProcessors: [
+          new sdk.BatchSpanProcessor({ exporter: new exporter.OTLPTraceExporter() }),
+        ],
+      });
+      context.setGlobalContextManager(new contextHooks.AsyncLocalStorageContextManager().enable());
+      trace.setGlobalTracerProvider(provider);
+      providers.push(provider);
+    }
+    if (metering) {
+      const [sdk, exporter] = metering;
+      const provider = new sdk.MeterProvider({
+        resource,
+        readers: [
+          new sdk.PeriodicExportingMetricReader({
+            exporter: new exporter.OTLPMetricExporter(),
+            exportIntervalMillis: Number(process.env.OTEL_METRIC_EXPORT_INTERVAL) || 60000,
+          }),
+        ],
+      });
+      metrics.setGlobalMeterProvider(provider);
+      providers.push(provider);
+    }
+    active = {
+      ...signals,
+      async shutdown() {
+        await Promise.all(providers.map((provider) => provider.shutdown()));
+      },
     };
-    options.log("OpenTelemetry tracing and metrics enabled (OTLP/HTTP).");
+    const names = [signals.traces && "traces", signals.metrics && "metrics"].filter(Boolean);
+    options.log(`OpenTelemetry ${names.join(" and ")} enabled (OTLP/HTTP).`);
     return true;
   } catch (error) {
-    options.log(
-      `OpenTelemetry tracing could not start: ${error instanceof Error ? error.name : "error"}`,
-    );
+    options.log(`OpenTelemetry could not start: ${error instanceof Error ? error.name : "error"}`);
     return false;
   }
 }
 
-/** Flush and stop tracing; bounded so a dead backend cannot block exit. */
+/** Bound the flush time so a dead backend cannot block exit. */
 export async function shutdownTelemetry(): Promise<void> {
-  const hook = shutdownHook;
-  if (!hook) return;
-  shutdownHook = null;
+  if (!active) return;
+  const { shutdown } = active;
+  active = null;
   await Promise.race([
-    hook().catch(() => undefined),
+    shutdown().catch(() => undefined),
     new Promise<void>((resolve) => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS).unref()),
   ]);
 }
@@ -202,7 +225,7 @@ const STAGES = ["retrieval", "synthesis", "capture"] as const;
  * never reach here, so metric attributes stay enums, booleans and numbers.
  */
 export function recordToolMetrics(summary: TelemetryAttributes): void {
-  if (!shutdownHook) return;
+  if (!active?.metrics) return;
   const meters = getInstruments();
   const backend = summary["gke.retrieval.backend"];
   if (typeof summary["gke.answer.abstained"] === "boolean") {
@@ -236,13 +259,13 @@ export function recordToolMetrics(summary: TelemetryAttributes): void {
 
 /** Record a finished child of the active span (for results computed in a batch). */
 export function recordChildSpan(name: string, attributes: TelemetryAttributes): void {
-  if (!shutdownHook) return;
+  if (!active?.traces) return;
   trace.getTracer(TRACER_NAME).startSpan(name, { attributes }).end();
 }
 
 /** Count evaluated cases by outcome; `suite` is an allow-listed suite name. */
 export function recordEvalCase(attributes: TelemetryAttributes): void {
-  if (!shutdownHook) return;
+  if (!active?.metrics) return;
   if (!evalCases) {
     evalCases = metrics.getMeter(TRACER_NAME).createCounter("gke.eval.cases", {
       description: "Evaluated cases by suite, backend and pass/fail",

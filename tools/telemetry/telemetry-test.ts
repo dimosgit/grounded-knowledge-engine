@@ -1,19 +1,7 @@
 #!/usr/bin/env node
 /**
- * Opt-in OpenTelemetry tracing test.
- *
- * Runs the real stdio MCP server against a throwaway KB and a local OTLP/HTTP
- * receiver, then proves three things:
- *
- *   1. OFF BY DEFAULT — without GKE_OTEL=1, nothing is exported, even when an
- *      OTLP endpoint is configured.
- *   2. TRACES AND METRICS — with the opt-in, tool calls arrive as spans: one
- *      server span per MCP request plus answer, retrieve and capture child
- *      spans; counters and histograms arrive at /v1/metrics.
- *   4. EVAL RUNS — the evaluator exports a run span, per-case spans and a
- *      gke.eval.cases counter, without case queries or ids by default.
- *   3. NO CONTENT — the exported payload never contains the question, the note
- *      text, or the KB path, only names, counts, enums, and timings.
+ * Run the stdio MCP server and evaluator against a local OTLP/HTTP receiver.
+ * Verify opt-in, independent signal routing, resource identity and privacy.
  *
  * Run with: `npm run test:telemetry`.
  */
@@ -31,6 +19,7 @@ import { safeAttributes, telemetryRequested } from "./otel.js";
 
 const NOTE_CANARY = "QUOKKANOTE4417";
 const QUESTION_CANARY = "PELICANASK9083";
+const HEADER_CANARY = "TESTHEADER5542";
 
 interface Received {
   path: string;
@@ -66,16 +55,21 @@ async function seedKb(repoRoot: string): Promise<void> {
 }
 
 /** Run one server session, close stdin, and wait for the flushed exit. */
-async function runSession(repoRoot: string, env: Record<string, string>): Promise<void> {
+async function runSession(repoRoot: string, env: Record<string, string>): Promise<string> {
   const { child, client } = spawnKbServer({
     KB_MCP_REPO_ROOT: repoRoot,
     KB_MCP_SCAN_ROOTS: "kb",
     KB_MCP_PROFILE: "core",
-    KB_MCP_LOG_LEVEL: "error",
+    KB_MCP_LOG_LEVEL: "info",
     OTEL_BSP_SCHEDULE_DELAY: "50",
+    OTEL_EXPORTER_OTLP_HEADERS: `X-Test=${HEADER_CANARY}`,
     ...env,
   });
-  const exited = once(child, "exit");
+  let log = "";
+  child.stderr.on("data", (chunk) => {
+    log += chunk;
+  });
+  const exited = once(child, "close");
   await client.initialize("gke-telemetry-test");
   await client.callTool("kb.answer_and_capture", {
     question: `What does the release checklist require ${QUESTION_CANARY}?`,
@@ -91,6 +85,40 @@ async function runSession(repoRoot: string, env: Record<string, string>): Promis
     ),
   ])) as [number | null];
   assert.equal(code, 0, "server should exit cleanly after flushing telemetry");
+  return log;
+}
+
+interface Destinations {
+  traces?: string;
+  metrics?: string;
+}
+
+function assertExports(
+  received: Received[],
+  destinations: Destinations,
+  serviceName: string,
+  version: string,
+): string {
+  assert.deepEqual(new Set(received.map((r) => r.path)), new Set(Object.values(destinations)));
+  for (const { path, body } of received) {
+    const data = JSON.parse(body);
+    const key = path === destinations.traces ? "resourceSpans" : "resourceMetrics";
+    assert.deepEqual(Object.keys(data), [key], `unexpected signal at ${path}`);
+    assert.ok(data[key].length, `missing resource at ${path}`);
+    for (const { resource } of data[key]) {
+      const attributes = Object.fromEntries(
+        resource.attributes.map(
+          ({ key, value }: { key: string; value: { stringValue?: string } }) => [
+            key,
+            value.stringValue,
+          ],
+        ),
+      );
+      assert.equal(attributes["service.name"], serviceName);
+      assert.equal(attributes["service.version"], version);
+    }
+  }
+  return received.map((r) => r.body).join("\n");
 }
 
 async function bundleBoundaryCheck(): Promise<void> {
@@ -111,6 +139,15 @@ function unitChecks(): void {
   assert.equal(telemetryRequested({}), false);
   assert.equal(telemetryRequested({ GKE_OTEL: "1" }), false, "opt-in alone needs an endpoint");
   assert.equal(telemetryRequested({ OTEL_EXPORTER_OTLP_ENDPOINT: "http://x" }), false);
+  assert.equal(telemetryRequested({ GKE_OTEL: "1", OTEL_EXPORTER_OTLP_ENDPOINT: " " }), false);
+  assert.equal(
+    telemetryRequested({ GKE_OTEL: "1", OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "invalid" }),
+    false,
+  );
+  assert.equal(
+    telemetryRequested({ GKE_OTEL: "1", OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "http://x" }),
+    true,
+  );
   assert.equal(
     telemetryRequested({ GKE_OTEL: "true", OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "http://x" }),
     true,
@@ -127,34 +164,64 @@ function unitChecks(): void {
 async function main(): Promise<void> {
   unitChecks();
   await bundleBoundaryCheck();
+  // Never send test data to a developer's collector or forward their headers.
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith("OTEL_") || key.startsWith("GKE_OTEL")) delete process.env[key];
+  }
+  const { version } = JSON.parse(await fs.readFile("package.json", "utf8"));
   const repoRoot = await fs.mkdtemp(path.join(os.tmpdir(), "gke-otel-"));
   const receiver = await startReceiver();
   try {
     await seedKb(repoRoot);
 
-    // 1. Off by default: an endpoint without the opt-in exports nothing.
-    await runSession(repoRoot, { OTEL_EXPORTER_OTLP_ENDPOINT: receiver.url });
-    assert.equal(receiver.received.length, 0, "telemetry must stay off without GKE_OTEL=1");
+    const common = { OTEL_EXPORTER_OTLP_ENDPOINT: receiver.url };
+    const traces = { OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: `${receiver.url}/custom-traces` };
+    const metrics = { OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: `${receiver.url}/custom-metrics` };
+    const defaults = { traces: "/v1/traces", metrics: "/v1/metrics" };
+    async function checkSession(env: Record<string, string>, expected: Destinations) {
+      const log = await runSession(repoRoot, env);
+      const names = Object.keys(expected).join(" and ");
+      assert.ok(
+        names ? log.includes(`OpenTelemetry ${names} enabled`) : !log.includes("OpenTelemetry"),
+      );
+      assert.ok(!log.includes(receiver.url) && !log.includes(HEADER_CANARY));
+      const payload = assertExports(
+        receiver.received.splice(0),
+        expected,
+        env.OTEL_SERVICE_NAME || "gke-mcp",
+        version,
+      );
+      for (const forbidden of [
+        NOTE_CANARY,
+        QUESTION_CANARY,
+        "release checklist",
+        "release-checklist",
+        repoRoot,
+        HEADER_CANARY,
+      ]) {
+        assert.ok(!payload.includes(forbidden), `exports must not contain '${forbidden}'`);
+      }
+      return payload;
+    }
 
-    // 2. Opted in: spans arrive at /v1/traces.
-    await runSession(repoRoot, {
-      GKE_OTEL: "1",
-      OTEL_EXPORTER_OTLP_ENDPOINT: receiver.url,
-      OTEL_SERVICE_NAME: "gke-telemetry-test",
-    });
-    assert.ok(receiver.received.length > 0, "expected at least one OTLP export");
-    assert.ok(
-      receiver.received.some((r) => r.path === "/v1/traces"),
-      "expected trace exports",
+    await checkSession(common, {});
+    await checkSession({ GKE_OTEL: "1" }, {});
+    await checkSession({ GKE_OTEL: "1", ...traces }, { traces: "/custom-traces" });
+    await checkSession({ GKE_OTEL: "1", ...metrics }, { metrics: "/custom-metrics" });
+    await checkSession(
+      { GKE_OTEL: "1", ...traces, ...metrics },
+      { traces: "/custom-traces", metrics: "/custom-metrics" },
     );
-    assert.ok(
-      receiver.received.some((r) => r.path === "/v1/metrics"),
-      "expected metric exports",
+    await checkSession(
+      { GKE_OTEL: "1", ...common, ...traces, OTEL_SERVICE_NAME: "gke-telemetry-test" },
+      { ...defaults, traces: "/custom-traces" },
     );
-    assert.ok(receiver.received.every((r) => ["/v1/traces", "/v1/metrics"].includes(r.path)));
-    const payload = receiver.received.map((r) => r.body).join("\n");
+    await checkSession(
+      { GKE_OTEL: "1", ...common, ...metrics },
+      { ...defaults, metrics: "/custom-metrics" },
+    );
+    const payload = await checkSession({ GKE_OTEL: "1", ...common }, defaults);
     for (const expected of [
-      "gke-telemetry-test",
       "tools/call kb.answer_and_capture",
       "tools/call kb.search",
       "gke.answer",
@@ -172,19 +239,7 @@ async function main(): Promise<void> {
       assert.ok(payload.includes(expected), `exported spans should include '${expected}'`);
     }
 
-    // 3. No content leaves the machine.
-    for (const forbidden of [
-      NOTE_CANARY,
-      QUESTION_CANARY,
-      "release checklist",
-      "release-checklist",
-      repoRoot,
-    ]) {
-      assert.ok(!payload.includes(forbidden), `exported spans must not contain '${forbidden}'`);
-    }
-
-    // 4. Eval runs: run span, per-case spans and counters; no case text or ids by default.
-    receiver.received.length = 0;
+    // Eval runs: run span, per-case spans and counters, no case text or ids by default.
     const evalFile = path.join(process.cwd(), "tools/grounding/eval/qa-set.json");
     const { cases } = JSON.parse(await fs.readFile(evalFile, "utf8"));
     await promisify(execFile)(
@@ -211,7 +266,7 @@ async function main(): Promise<void> {
         },
       },
     );
-    const evalPayload = receiver.received.map((r) => r.body).join("\n");
+    const evalPayload = assertExports(receiver.received, defaults, "gke-eval", version);
     for (const expected of [
       "gke.eval.run",
       "gke.eval.case",
@@ -226,7 +281,7 @@ async function main(): Promise<void> {
     }
 
     console.log(
-      `Telemetry test passed: off by default, ${receiver.received.length} OTLP export(s) (traces and metrics) plus eval runs, no content.`,
+      "Telemetry test passed: opt-in, signal routing, MCP and evaluator resources, no content.",
     );
   } finally {
     receiver.close();

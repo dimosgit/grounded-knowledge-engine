@@ -1,6 +1,7 @@
 import { workspaceRetrievalGeneration } from "./invalidation.js";
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import { realpathSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
@@ -24,7 +25,7 @@ import {
   wordStem,
   type VariantKind,
 } from "./word-match.js";
-import type { DomainProfile, WorkspaceContext } from "../workspaces/types.js";
+import type { DomainProfile } from "../workspaces/types.js";
 import { DEFAULT_SCAN_ROOTS } from "./retriever.js";
 import {
   readDocumentEntries,
@@ -51,9 +52,8 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const INDEX_VERSION = 7;
+const INDEX_VERSION = 8;
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
-const DEFAULT_SQLITE_INDEX_FILE = ".cache/kb-retriever.sqlite";
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;
 const DEFAULT_QUERY_CACHE_MAX_ENTRIES = 240;
 
@@ -143,8 +143,13 @@ export const STOPWORDS = new Set([
   "any",
 ]);
 
+interface SqliteOptions extends ResolvedRetrieverOptions {
+  scopeId: string;
+}
+
 let runtimeCache = {
   loadedAt: 0,
+  db: null as DatabaseSync | null,
   cacheKey: "",
   /** The file set the open database was checked against; unchanged files reuse it. */
   manifestHash: "",
@@ -242,17 +247,19 @@ export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Prom
   }
 
   // The re-check always walks and hashes the files, so an outside edit shows
-  // on the first call after expiry. When nothing changed, the open database
-  // is still current: keep it, and its query cache, rather than reopening it.
+  // on the first call after expiry. Check the open database too, since
+  // another process can rebuild it without changing our in-memory manifest.
   const files =
     resolved.snapshot?.files ??
     (await gatherCandidateFiles(resolved.repoRoot, resolved.scanRoots, resolved.workspace));
-  const manifestHash = `${buildManifestHash(files)}::${domainFingerprint(resolved.domain)}`;
+  const manifestHash = buildManifestHash(files);
   if (
     !resolved.forceRefresh &&
     runtimeCache.retriever &&
     runtimeCache.cacheKey === resolved.cacheKey &&
-    runtimeCache.manifestHash === manifestHash
+    runtimeCache.manifestHash === manifestHash &&
+    runtimeCache.db &&
+    isDatabaseCurrent(runtimeCache.db, resolved.scopeId, manifestHash)
   ) {
     runtimeCache.loadedAt = Date.now();
     return runtimeCache.retriever;
@@ -262,6 +269,7 @@ export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Prom
   const retriever = createSqliteRetriever(db, resolved);
   runtimeCache = {
     loadedAt: Date.now(),
+    db,
     cacheKey: resolved.cacheKey,
     manifestHash,
     retriever,
@@ -269,11 +277,11 @@ export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Prom
   return retriever;
 }
 
-function resolveOptions(options: RetrieverOptions): ResolvedRetrieverOptions {
+function resolveOptions(options: RetrieverOptions): SqliteOptions {
   const workspace = options.workspace;
   const repoRoot = workspace
     ? workspace.realRepoRoot
-    : path.resolve(
+    : realpathSync(
         options.repoRoot || process.env.KB_MCP_REPO_ROOT || path.join(__dirname, "..", ".."),
       );
   const scanRoots = workspace
@@ -282,9 +290,15 @@ function resolveOptions(options: RetrieverOptions): ResolvedRetrieverOptions {
         options.scanRoots || process.env.KB_MCP_SCAN_ROOTS || DEFAULT_SCAN_ROOTS,
         DEFAULT_SCAN_ROOTS,
       );
+  const domain = workspace?.domain ?? DEFAULT_DOMAIN_PROFILE;
+  const roots = [...new Set(scanRoots.map((root) => path.resolve(repoRoot, root)))].sort();
+  const scopeId = crypto
+    .createHash("sha256")
+    .update(JSON.stringify([repoRoot, roots, domainFingerprint(domain)]))
+    .digest("hex");
   const cachePath = path.resolve(
     repoRoot,
-    options.cachePath || process.env.KB_MCP_SQLITE_PATH || DEFAULT_SQLITE_INDEX_FILE,
+    options.cachePath || process.env.KB_MCP_SQLITE_PATH || `.cache/kb-retriever-${scopeId}.sqlite`,
   );
   const queryCacheTtlMs = parsePositiveInt(
     options.queryCacheTtlMs ?? process.env.KB_MCP_QUERY_CACHE_TTL_MS,
@@ -299,9 +313,16 @@ function resolveOptions(options: RetrieverOptions): ResolvedRetrieverOptions {
     2000,
   );
   const forceRefresh = Boolean(options.forceRefresh);
-  const domain = workspace?.domain ?? DEFAULT_DOMAIN_PROFILE;
-  const cacheKey = `${repoRoot}::${scanRoots.join(",")}::${cachePath}::${domainFingerprint(domain)}::${workspaceRetrievalGeneration(repoRoot)}`;
+  const cacheKey = JSON.stringify([
+    scopeId,
+    cachePath,
+    workspace?.readOnly,
+    queryCacheTtlMs,
+    queryCacheMaxEntries,
+    workspaceRetrievalGeneration(repoRoot),
+  ]);
   return {
+    scopeId,
     snapshot: options.snapshot,
     workspace,
     domain,
@@ -322,7 +343,7 @@ function resolveOptions(options: RetrieverOptions): ResolvedRetrieverOptions {
 }
 
 async function loadOrBuildDatabase(
-  options: ResolvedRetrieverOptions,
+  options: SqliteOptions,
   files: CandidateFile[],
   manifestHash: string,
 ): Promise<DatabaseSync> {
@@ -335,58 +356,75 @@ async function loadOrBuildDatabase(
   }
 
   const db = new DatabaseSync(options.workspace?.readOnly ? ":memory:" : options.cachePath);
-  db.exec("PRAGMA foreign_keys = ON;");
-  db.exec("PRAGMA journal_mode = WAL;");
-  db.exec("PRAGMA synchronous = NORMAL;");
-
-  const valid =
-    !options.workspace?.readOnly && !options.forceRefresh && isDatabaseCurrent(db, manifestHash);
-  if (!valid) {
-    await rebuildDatabase(db, {
-      repoRoot: options.repoRoot,
-      workspace: options.workspace,
-      domain: options.domain,
-      entries:
-        options.snapshot?.entries ??
-        (await readDocumentEntries(files, options.workspace, options.domain)),
-      manifestHash,
-      scanRoots: options.scanRoots,
-    });
-  }
-
-  return db;
-}
-
-function isDatabaseCurrent(db: DatabaseSync, manifestHash: string): boolean {
+  const { scopeId } = options;
   try {
-    const version = db
-      .prepare("SELECT value FROM metadata WHERE key = 'index_version'")
-      .get()?.value;
-    const storedHash = db
-      .prepare("SELECT value FROM metadata WHERE key = 'manifest_hash'")
-      .get()?.value;
-    return Number(version) === INDEX_VERSION && storedHash === manifestHash;
-  } catch {
-    return false;
+    db.exec("PRAGMA busy_timeout = 10000; PRAGMA foreign_keys = ON;");
+    db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    if (!options.forceRefresh && isDatabaseCurrent(db, scopeId, manifestHash)) return db;
+
+    // Never await filesystem work while holding a synchronous SQLite lock.
+    const entries =
+      options.snapshot?.entries ??
+      (await readDocumentEntries(files, options.workspace, options.domain));
+    transaction(db, "BEGIN IMMEDIATE", () => {
+      // Another builder may have committed while we read Markdown or waited.
+      const current = matchesManifest(readMetadata(db, scopeId), manifestHash);
+      if (!current || options.forceRefresh) rebuildDatabase(db, options, entries, manifestHash);
+    });
+    return db;
+  } catch (error) {
+    db.close();
+    throw error;
   }
 }
 
-async function rebuildDatabase(
+function transaction<T>(db: DatabaseSync, begin: "BEGIN" | "BEGIN IMMEDIATE", run: () => T): T {
+  db.exec(begin);
+  try {
+    const result = run();
+    db.exec("COMMIT");
+    return result;
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
+  }
+}
+
+// Only an empty file can acquire a new identity. An older explicit cache
+// cannot prove its scope, even if its manifest or scan_roots happen to match.
+function readMetadata(db: DatabaseSync, scopeId: string) {
+  if (!db.prepare("SELECT 1 FROM sqlite_schema LIMIT 1").get()) return null;
+  const metadata = new Map(
+    db
+      .prepare("SELECT key, value FROM metadata")
+      .all()
+      .map((row) => [row.key, row.value]),
+  );
+  if (metadata.get("scope_id") !== scopeId) {
+    throw new Error(
+      "SQLite index scope mismatch or legacy cache. Choose a new KB_MCP_SQLITE_PATH for this repository, scan roots and domain.",
+    );
+  }
+  return metadata;
+}
+
+function matchesManifest(metadata: ReturnType<typeof readMetadata>, manifestHash: string): boolean {
+  return (
+    Number(metadata?.get("index_version")) === INDEX_VERSION &&
+    metadata?.get("manifest_hash") === manifestHash
+  );
+}
+
+function isDatabaseCurrent(db: DatabaseSync, scopeId: string, manifestHash: string): boolean {
+  return transaction(db, "BEGIN", () => matchesManifest(readMetadata(db, scopeId), manifestHash));
+}
+
+function rebuildDatabase(
   db: DatabaseSync,
-  {
-    entries,
-    manifestHash,
-    scanRoots,
-    domain,
-  }: {
-    repoRoot: string;
-    workspace?: WorkspaceContext;
-    domain: DomainProfile;
-    entries: DocumentSnapshotEntry[];
-    manifestHash: string;
-    scanRoots: string[];
-  },
-): Promise<void> {
+  { domain, scanRoots, scopeId }: SqliteOptions,
+  entries: DocumentSnapshotEntry[],
+  manifestHash: string,
+): void {
   db.exec(`
     DROP TABLE IF EXISTS metadata;
     DROP TABLE IF EXISTS aliases;
@@ -508,113 +546,121 @@ async function rebuildDatabase(
   `);
   const setMeta = db.prepare("INSERT OR REPLACE INTO metadata (key, value) VALUES (?, ?)");
 
-  db.exec("BEGIN IMMEDIATE;");
-  try {
-    let docId = 0;
-    let chunkId = 0;
-    let archivedChunks = 0;
-    for (const { file, raw, document } of entries) {
-      const { body, frontmatter, title, sourceKind, track, module } = document;
-      // Aliases are alternative names, searchable through the FTS title column.
-      const searchTitle = [title, ...(document.aliases || [])].join(" ");
-      const lineOffset = document.bodyLineOffset ?? 0;
-      const status = normalizeScalar(frontmatter.status);
-      const type = normalizeScalar(frontmatter.type);
-      const updated = normalizeScalar(frontmatter.updated);
-      const contentHash = crypto.createHash("sha1").update(raw).digest("hex");
-      const isArchive = document.isArchive ? 1 : 0;
+  let docId = 0;
+  let chunkId = 0;
+  let archivedChunks = 0;
+  for (const { file, raw, document } of entries) {
+    const { body, frontmatter, title, sourceKind, track, module } = document;
+    // Aliases are alternative names, searchable through the FTS title column.
+    const searchTitle = [title, ...(document.aliases || [])].join(" ");
+    const lineOffset = document.bodyLineOffset ?? 0;
+    const status = normalizeScalar(frontmatter.status);
+    const type = normalizeScalar(frontmatter.type);
+    const updated = normalizeScalar(frontmatter.updated);
+    const contentHash = crypto.createHash("sha1").update(raw).digest("hex");
+    const isArchive = document.isArchive ? 1 : 0;
 
-      insertDocument.run(
+    insertDocument.run(
+      docId,
+      file.relPath,
+      title,
+      sourceKind,
+      module,
+      track,
+      status,
+      type,
+      updated,
+      file.mtimeMs,
+      file.size,
+      contentHash,
+      isArchive,
+      body,
+      JSON.stringify(frontmatter),
+      lineOffset,
+    );
+
+    if (sourceKind === "kb-term") {
+      const normalizedTerm = normalizeTermKey(path.basename(file.relPath, ".md"));
+      if (normalizedTerm) {
+        insertTerm.run(normalizedTerm, title, file.relPath, extractFastTermSummary(body));
+        insertAlias.run(normalizedTerm, "term", file.relPath, 1);
+        insertAlias.run(normalizeTermKey(title), "term", file.relPath, 1);
+      }
+    } else if (sourceKind === "kb-topic") {
+      insertAlias.run(
+        normalizeAliasKey(path.basename(file.relPath, ".md")),
+        "topic",
+        file.relPath,
+        0.96,
+      );
+      insertAlias.run(normalizeAliasKey(title), "topic", file.relPath, 0.96);
+    }
+
+    const pieces = chunkDocument(body.split(/\r?\n/));
+    let chunkIndex = 0;
+    for (const piece of pieces) {
+      const tokens = tokenizeQuery(piece.text, domain);
+      if (!tokens.length) continue;
+      insertChunk.run(
+        chunkId,
         docId,
+        chunkIndex,
         file.relPath,
         title,
         sourceKind,
         module,
         track,
-        status,
-        type,
-        updated,
-        file.mtimeMs,
-        file.size,
-        contentHash,
+        piece.startLine + lineOffset,
+        piece.endLine + lineOffset,
+        piece.text,
+        tokens.length,
         isArchive,
-        body,
-        JSON.stringify(frontmatter),
-        lineOffset,
       );
-
-      if (sourceKind === "kb-term") {
-        const normalizedTerm = normalizeTermKey(path.basename(file.relPath, ".md"));
-        if (normalizedTerm) {
-          insertTerm.run(normalizedTerm, title, file.relPath, extractFastTermSummary(body));
-          insertAlias.run(normalizedTerm, "term", file.relPath, 1);
-          insertAlias.run(normalizeTermKey(title), "term", file.relPath, 1);
-        }
-      } else if (sourceKind === "kb-topic") {
-        insertAlias.run(
-          normalizeAliasKey(path.basename(file.relPath, ".md")),
-          "topic",
-          file.relPath,
-          0.96,
-        );
-        insertAlias.run(normalizeAliasKey(title), "topic", file.relPath, 0.96);
-      }
-
-      const pieces = chunkDocument(body.split(/\r?\n/));
-      let chunkIndex = 0;
-      for (const piece of pieces) {
-        const tokens = tokenizeQuery(piece.text, domain);
-        if (!tokens.length) continue;
-        insertChunk.run(
-          chunkId,
-          docId,
-          chunkIndex,
-          file.relPath,
-          title,
-          sourceKind,
-          module,
-          track,
-          piece.startLine + lineOffset,
-          piece.endLine + lineOffset,
-          piece.text,
-          tokens.length,
-          isArchive,
-        );
-        insertFts.run(chunkId, piece.text, searchTitle, file.relPath);
-        archivedChunks += isArchive;
-        chunkId += 1;
-        chunkIndex += 1;
-      }
-
-      docId += 1;
+      insertFts.run(chunkId, piece.text, searchTitle, file.relPath);
+      archivedChunks += isArchive;
+      chunkId += 1;
+      chunkIndex += 1;
     }
 
-    buildCompoundVocabulary(db);
-    // Narrow covering index: filters read it instead of the chunk rows, whose
-    // text makes every matched row a random page read on a large corpus.
-    db.exec("CREATE INDEX idx_chunks_filter ON chunks(id, is_archive, track, module, path);");
-    setMeta.run("archived_chunks", String(archivedChunks));
-    setMeta.run("index_version", String(INDEX_VERSION));
-    setMeta.run("manifest_hash", manifestHash);
-    setMeta.run("scan_roots", scanRoots.join(","));
-    setMeta.run("built_at", new Date().toISOString());
-    db.exec("COMMIT;");
-  } catch (error) {
-    db.exec("ROLLBACK;");
-    throw error;
+    docId += 1;
   }
+
+  buildCompoundVocabulary(db);
+  // Narrow covering index: filters read it instead of the chunk rows, whose
+  // text makes every matched row a random page read on a large corpus.
+  db.exec("CREATE INDEX idx_chunks_filter ON chunks(id, is_archive, track, module, path);");
+  setMeta.run("archived_chunks", String(archivedChunks));
+  setMeta.run("index_version", String(INDEX_VERSION));
+  setMeta.run("manifest_hash", manifestHash);
+  setMeta.run("scan_roots", scanRoots.join(","));
+  setMeta.run("built_at", new Date().toISOString());
+  setMeta.run("scope_id", scopeId);
+  setMeta.run("build_id", crypto.randomUUID());
 }
 
-function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptions): KbRetriever {
+function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetriever {
   const queryCache = new Map<string, { createdAt: number; value: SearchResult }>();
-  const hasArchivedChunks =
-    Number(
-      db.prepare("SELECT value FROM metadata WHERE key = 'archived_chunks'").get()?.value ?? 1,
-    ) > 0;
+  let buildId: string | undefined;
+  // Validate before even a query-cache hit. All evidence reads use the same
+  // snapshot as the identity check, including lookups outside search().
+  function read<T>(run: (hasArchivedChunks: boolean) => T): T {
+    return transaction(db, "BEGIN", () => {
+      const metadata = readMetadata(db, options.scopeId);
+      if (!metadata || Number(metadata.get("index_version")) !== INDEX_VERSION) {
+        throw new Error("SQLite index unavailable or incompatible. Refresh the index.");
+      }
+      const currentBuild = String(metadata.get("build_id"));
+      if (currentBuild !== buildId) {
+        queryCache.clear();
+        buildId = currentBuild;
+      }
+      return run(Number(metadata.get("archived_chunks") ?? 1) > 0);
+    });
+  }
   let queryCacheHits = 0;
   let queryCacheMisses = 0;
 
-  function search(args: SearchArgs = {}): SearchResult {
+  function search(args: SearchArgs, hasArchivedChunks: boolean): SearchResult {
     const startedAt = Date.now();
     const query = normalizeScalar(args.query);
     if (!query) throw new Error("Missing required argument: query");
@@ -893,12 +939,12 @@ function createSqliteRetriever(db: DatabaseSync, options: ResolvedRetrieverOptio
   }
 
   return {
-    search,
-    getDocuments,
-    getDocumentsByPath,
-    getDocument,
-    containsTerm,
-    getStats,
+    search: (args = {}) => read((archived) => search(args, archived)),
+    getDocuments: () => read(getDocuments),
+    getDocumentsByPath: (paths) => read(() => getDocumentsByPath(paths)),
+    getDocument: (file) => read(() => getDocument(file)),
+    containsTerm: (text) => read(() => containsTerm(text)),
+    getStats: () => read(getStats),
     meta: {
       backend: "sqlite",
       scanRoots: options.scanRoots,
