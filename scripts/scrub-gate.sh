@@ -97,6 +97,15 @@ if find . -name '*-private*' -not -path './.git/*' -not -path '*/node_modules/*'
   find . -name '*-private*' -not -path './.git/*' -not -path '*/node_modules/*'
   exit 1
 fi
+# Also block accidentally force-added team state without echoing sensitive paths.
+TEAM_PATHS="$(git ls-files -- 'operations.sqlite*' '*/operations.sqlite*' 'writer.sqlite*' '*/writer.sqlite*' \
+  'notes.git' '*/notes.git' 'notes.git/*' '*/notes.git/*' 'replica.git' '*/replica.git' 'replica.git/*' '*/replica.git/*' \
+  'work-config.json' '*/work-config.json' 'team-destination.json' '*/team-destination.json' \
+  'team-subject.txt' '*/team-subject.txt' 'team-routing-results.json' '*/team-routing-results.json')"
+if [ -n "$TEAM_PATHS" ]; then
+  echo "SCRUB FAIL: team state or operator input is tracked"
+  exit 1
+fi
 echo "filename scan clean"
 
 # 3) The private `kb/` tree is ignored. Only this small, reviewed public

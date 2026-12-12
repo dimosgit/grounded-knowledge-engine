@@ -30,3 +30,4 @@ export type {
   SearchHit,
   SearchResult,
 } from "./types.js";
+export { openMarkdownSnapshot } from "./sqlite-index.js";

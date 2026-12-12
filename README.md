@@ -22,6 +22,7 @@ https://github.com/user-attachments/assets/d00c977b-9538-4835-94d5-26350136eb34
   With no matches, GKE shows `N/A · Ungrounded`. Strict mode withholds weak answers.
 - **Capture.** Save findings to the relevant note. Ambiguous changes go to review.
 - **Resume.** Get a cited brief with decisions, blockers, and next steps.
+- **[Share with colleagues](docs/team-sharing.md).** Try the synthetic pilot with work sign-in, browser approval and cited team answers.
 
 **Confidence** measures the support for one answer. **Evals** check retrieval
 across [test questions](tools/grounding/eval/) on SQLite FTS5 and in-memory
