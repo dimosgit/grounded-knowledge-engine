@@ -7,18 +7,22 @@ import { check, Store, validUser } from "./store.js";
 interface Destination {
   readonly id: string;
   readonly url: string;
+  /** Origin that receives the credential header, e.g. https://github.com/. */
+  readonly origin?: string;
   readonly author: string;
   readonly auth?: string;
   verify(): Promise<void>;
 }
 
-// Only this constructor is reachable from the operator CLI. Never accept a URL,
+// Only these constructors are reachable from the operator CLI. Never accept a URL,
 // Git config, remote name, branch, credential or local path from a model.
 export function privateDestination(
-  config: { id: string; repository: string; author: string },
+  config: { id: string; repository: string; author: string; provider?: string },
   token: string,
   request: typeof fetch = fetch,
 ): Destination {
+  if (config.provider === "bitbucket") return bitbucketDestination(config, token, request);
+  check(config.provider === undefined || config.provider === "github");
   const { id, repository, author } = config;
   check(
     typeof id === "string" &&
@@ -34,6 +38,7 @@ export function privateDestination(
     id,
     author,
     url: "https://github.com/" + repository + ".git",
+    origin: "https://github.com/",
     auth: "Authorization: Basic " + Buffer.from("x-access-token:" + token).toString("base64"),
     async verify() {
       const response = await request("https://api.github.com/repositories/" + id, {
@@ -51,6 +56,50 @@ export function privateDestination(
           data.fork === false &&
           data.archived === false &&
           data.disabled === false,
+      );
+    },
+  };
+}
+
+// Bitbucket Cloud with a repository access token (contents read and write).
+// The id is the repository UUID, braces included, so a renamed or recreated
+// repository is refused rather than silently receiving the notes.
+function bitbucketDestination(
+  config: { id: string; repository: string; author: string },
+  token: string,
+  request: typeof fetch,
+): Destination {
+  const { id, repository, author } = config;
+  check(
+    typeof id === "string" &&
+      /^\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}$/i.test(id) &&
+      typeof repository === "string" &&
+      /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*$/.test(repository) &&
+      typeof author === "string" &&
+      validUser(author) &&
+      token &&
+      !/[\r\n]/.test(token),
+  );
+  return {
+    id,
+    author,
+    url: "https://bitbucket.org/" + repository + ".git",
+    origin: "https://bitbucket.org/",
+    auth: "Authorization: Basic " + Buffer.from("x-token-auth:" + token).toString("base64"),
+    async verify() {
+      const response = await request("https://api.bitbucket.org/2.0/repositories/" + repository, {
+        headers: { authorization: "Bearer " + token, accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(5000),
+      });
+      check(response.ok);
+      const data = (await response.json()) as Record<string, unknown>;
+      check(
+        String(data.uuid).toLowerCase() === id.toLowerCase() &&
+          data.full_name === repository &&
+          data.is_private === true &&
+          !data.parent &&
+          data.scm === "git",
       );
     },
   };
@@ -78,7 +127,8 @@ export async function replicate(store: Store, operator: string, destination: Des
     if (remote && destination.auth) {
       env.GIT_ALLOW_PROTOCOL = "https";
       env.GIT_CONFIG_COUNT = "1";
-      env.GIT_CONFIG_KEY_0 = "http.https://github.com/.extraHeader";
+      env.GIT_CONFIG_KEY_0 =
+        "http." + (destination.origin ?? "https://github.com/") + ".extraHeader";
       env.GIT_CONFIG_VALUE_0 = destination.auth;
     }
     return execFileSync(

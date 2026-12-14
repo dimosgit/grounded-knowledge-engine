@@ -4,6 +4,36 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Team notes: import, Obsidian sync and Bitbucket copy
+
+- `gke team import` brings an existing notes folder (for example an Obsidian
+  team vault) into a team. It previews by default, keeps each note's original
+  author and date, uses the share safety checks and Git receipts, and skips
+  notes already imported.
+- `gke team obsidian` keeps a member's vault in sync with the team. Vault edits
+  become share previews that the member approves in the browser; nothing is
+  shared without that approval.
+- `gke team replicate` can copy to a private Bitbucket Cloud repository, and
+  `--watch` keeps the copy current from its own operator process.
+- `gke team stats` reports weekly sharers per member next to colleague
+  citations, leaves out imported notes, and takes `--exclude` for the pilot
+  owner, matching the old gate report.
+- Team answers can come from one strong note. The team service opts into a
+  single-source evidence rule (two-thirds question coverage, minimum score),
+  which also stops a named title alone from producing an answer. Personal
+  workspaces keep the multi-source rule.
+- `/health` now names the signed-in member.
+
+### Claude Code plugin
+
+- `plugins/gke` packages the MCP server, the grounded-knowledge workflow skill
+  and `/gke:ask`, `/gke:capture` and `/gke:resume` shortcuts. The repository is
+  its own plugin marketplace. A launcher finds a global npm install or a
+  configured checkout, serves one workspace, keeps capture off unless allowed,
+  and explains in one line why the server could not start.
+- `npm run test:plugin` (part of `test:gke`) starts the server from a copy of
+  the plugin folder and fails when its copy of the workflow skill drifts.
+
 ### Answer-level evals
 
 - `npm run eval:answers` checks the grounded answer text, not only which paths
