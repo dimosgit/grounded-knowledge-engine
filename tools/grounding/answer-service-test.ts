@@ -222,6 +222,48 @@ async function testDirectExtractiveAnswer(): Promise<void> {
   );
 }
 
+async function testLowConfidenceSkipsExtraction(): Promise<void> {
+  const transportDocument = document({
+    relPath: "demo-kb/topics/mcp-source-transports.md",
+    title: "MCP Source Notes: Transports",
+    body: [
+      "# MCP Source Notes: Transports",
+      "",
+      "- **stdio** communicates over standard input/output streams.",
+      "- **HTTP with SSE** streams server-to-client over Server-Sent Events.",
+    ].join("\n"),
+  });
+  const weak = result([
+    hit(0, {
+      path: transportDocument.relPath,
+      title: transportDocument.title,
+      score: 2,
+      matchedTokens: ["stdio"],
+    }),
+  ]);
+  weak.queryTokens = ["stdio", "http", "sse", "latency", "budget"];
+  weak.signals = { tokenCoverage: 0.2, uniqueSources: 1, topScore: 2, dominantSourceShare: 1 };
+  const answer = await answerGrounded(
+    {
+      question:
+        "According to MCP Source Notes: Transports, how does stdio differ from HTTP with SSE?",
+      responseMode: "curate",
+      strict: false,
+    },
+    {
+      search: async () => weak,
+      listDocuments: async () => [transportDocument],
+      now: clock(),
+    },
+  );
+
+  assert.equal(answer.abstained, false);
+  assert.equal(answer.confidence.label, "low");
+  // Weak evidence is cited where it was found, never quoted line by line.
+  assert.deepEqual(answer.citations, [{ path: transportDocument.relPath, line: 1, score: 2 }]);
+  assert.doesNotMatch(answer.answer, /standard input\/output/);
+}
+
 async function testWikiLinksRenderAsLabels(): Promise<void> {
   const threatModel = document({
     relPath: "demo-kb/sources/transport-review/Tunnel threat model.md",
@@ -613,6 +655,7 @@ async function main(): Promise<void> {
   await testNoEvidenceAndForwarding();
   await testEvidenceGate();
   await testDirectExtractiveAnswer();
+  await testLowConfidenceSkipsExtraction();
   await testWikiLinksRenderAsLabels();
   await testFocusedCanonicalAnswer();
   await testNamedVaultNoteAnswer();

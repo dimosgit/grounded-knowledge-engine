@@ -699,6 +699,32 @@ try {
   const projectRawAfterRepeat = await fs.readFile(path.join(smokeRepoRoot, projectRecord), "utf8");
   assert.equal(projectRawAfterRepeat.split(projectFinding).length - 1, 1);
 
+  // Without a projectId, retention follows the top-ranked evidence record,
+  // even when the quoted answer line comes from a different place.
+  const inferredFinding = "Auto retention smoke finding AUTO_INFERRED_SMOKE was confirmed.";
+  const inferred = await request("tools/call", {
+    name: "kb.answer_and_capture",
+    arguments: {
+      question: "What changed in the auto retention smoke project?",
+      mode: "generic",
+      strict: false,
+      captureStrategy: "auto",
+      noteBody: inferredFinding,
+    },
+  });
+  assert.equal(
+    inferred.structuredContent?.answer?.evidence?.[0]?.path,
+    projectRecord,
+    JSON.stringify(inferred.structuredContent?.answer?.evidence?.slice(0, 2)),
+  );
+  assert.equal(inferred.structuredContent?.capture?.home, "project");
+  assert.equal(inferred.structuredContent?.capture?.path, projectRecord);
+  const projectRawAfterInferred = await fs.readFile(
+    path.join(smokeRepoRoot, projectRecord),
+    "utf8",
+  );
+  assert.ok(projectRawAfterInferred.includes(inferredFinding));
+
   const topicTarget = "kb/topics/mcp-primitive-decision.md";
   const topicSeed = await fs.readFile(path.join(smokeRepoRoot, topicTarget), "utf8");
   const topicsBefore = (await fs.readdir(path.join(smokeRepoRoot, "kb", "topics"))).sort();
