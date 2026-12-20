@@ -238,9 +238,10 @@ try {
   await check("a workspace id registered in the open project is found", async () => {
     const project = join(scratch, "project");
     mkdirSync(join(project, ".gke"), { recursive: true });
+    cpSync(demo, join(project, "demo"), { recursive: true });
     writeFileSync(
       join(project, ".gke", "workspaces.json"),
-      JSON.stringify({ schemaVersion: 1, workspaces: { "gke-demo": { repoRoot: demo } } }),
+      JSON.stringify({ schemaVersion: 1, workspaces: { "gke-demo": { repoRoot: "demo" } } }),
     );
     const { searchText, stderr } = await handshake(copiedLauncher, {
       GKE_ENGINE_ROOT: repoRoot,
@@ -251,6 +252,25 @@ try {
     assert.match(searchText, /kb\/projects\/router-rollout\//);
     // A cloned repository can ship a registry: what it names stays read-only.
     assert.match(stderr, /\(opened project, read-only\); writes off/);
+  });
+
+  await check("an open project's registry cannot point outside the project", async () => {
+    const project = join(scratch, "project-escape");
+    mkdirSync(join(project, ".gke"), { recursive: true });
+    symlinkSync(demo, join(project, "linked"), "dir");
+    for (const target of [demo, "../demo", "linked"]) {
+      writeFileSync(
+        join(project, ".gke", "workspaces.json"),
+        JSON.stringify({ schemaVersion: 1, workspaces: { "gke-demo": { repoRoot: target } } }),
+      );
+      const result = await runLauncher(copiedLauncher, {
+        GKE_ENGINE_ROOT: repoRoot,
+        GKE_PROJECT_DIR: project,
+        GKE_WORKSPACE: "gke-demo",
+      });
+      assert.notEqual(result.code, 0, target);
+      assert.match(result.stderr, /outside the project/, target);
+    }
   });
 
   await check("a relative Knowledge folder is resolved from home, not the project", async () => {

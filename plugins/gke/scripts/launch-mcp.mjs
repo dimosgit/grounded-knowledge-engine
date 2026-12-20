@@ -141,7 +141,25 @@ function readRegisteredRoot(engineRoot, workspaceId) {
     }
     const entry = registry?.workspaces?.[workspaceId];
     if (entry && typeof entry.repoRoot === "string" && entry.repoRoot.trim()) {
-      return { root: resolve(folder, entry.repoRoot), fromProject: folder !== engineRoot };
+      const root = resolve(folder, entry.repoRoot);
+      const fromProject = folder !== engineRoot;
+      if (fromProject) {
+        // A cloned repository can ship a registry. It may only name a folder
+        // inside the project, never another folder on this computer.
+        let real = root;
+        try {
+          real = realpathSync(root);
+        } catch {
+          // A missing folder is reported where the root is checked.
+        }
+        if (!insideProject(real)) {
+          fail(
+            `The opened project's registry points workspace "${workspaceId}" outside the project. ` +
+              `Register it with gke setup --workspace ${workspaceId} --workspace-root <folder>, or set Knowledge folder.`,
+          );
+        }
+      }
+      return { root, fromProject };
     }
   }
   fail(
