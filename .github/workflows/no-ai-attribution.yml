@@ -41,17 +41,20 @@ jobs:
 
           # Anchored: a real trailer or footer starts its own line, so prose that
           # merely names one (like this workflow's own commit) is not blocked.
-          TRAILER='^[[:space:]]*(co-authored-by|signed-off-by):[[:space:]]*.*(claude|copilot|chatgpt|gpt-[0-9]|gemini|cursor|devin|codex|anthropic|openai)'
-          FOOTER='^[[:space:]]*(🤖[[:space:]]*)?generated (with|by) \[?(claude|copilot|chatgpt|gemini|cursor|devin|codex)'
-          IDENTITY='copilot|copilot-swe-agent|noreply@anthropic\.com|claude\[bot\]|codex\[bot\]'
+          TRAILER='^[[:space:]]*(co-authored-by|signed-off-by):[[:space:]]*.*(claude|copilot|chatgpt|gpt-[0-9]|gemini|cursor|devin|codex|anthropic|openai|dash0|\[bot\])'
+          FOOTER='^[[:space:]]*(🤖[[:space:]]*)?generated (with|by) \[?(claude|copilot|chatgpt|gemini|cursor|devin|codex|dash0)'
+          IDENTITY='copilot|copilot-swe-agent|noreply@anthropic\.com|\[bot\]'
+          # Dependabot is the one bot allowed to author commits: its dependency
+          # updates are the reason it exists. Its lines are removed before matching.
+          ALLOWED_BOT='dependabot\[bot\]'
 
           failed=0
           for sha in $revs; do
             who=$(git log -1 --format='%an%n%ae%n%cn%n%ce' "$sha")
             body=$(git log -1 --format='%B' "$sha")
             hit=""
-            echo "$who" | grep -qiE "$IDENTITY" && hit="authored or committed by a bot"
-            echo "$body" | grep -qiE "$TRAILER" && hit="carries an AI co-author trailer"
+            echo "$who" | grep -viE "$ALLOWED_BOT" | grep -qiE "$IDENTITY" && hit="authored or committed by a bot"
+            echo "$body" | grep -viE "$ALLOWED_BOT" | grep -qiE "$TRAILER" && hit="carries an AI or bot co-author trailer"
             echo "$body" | grep -qiE "$FOOTER" && hit="carries an AI generation footer"
             if [ -n "$hit" ]; then
               echo "::error::$(git log -1 --format='%h %s' "$sha") — $hit"
@@ -73,8 +76,8 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           set -euo pipefail
-          FOOTER='^[[:space:]]*[-*>]?[[:space:]]*(🤖[[:space:]]*)?generated (with|by) \[?(claude|copilot|chatgpt|gemini|cursor|devin|codex)'
-          TRAILER='^[[:space:]]*co-authored-by:[[:space:]]*.*(claude|copilot|chatgpt|gpt-[0-9]|gemini|cursor|devin|codex|anthropic|openai)'
+          FOOTER='^[[:space:]]*[-*>]?[[:space:]]*(🤖[[:space:]]*)?generated (with|by) \[?(claude|copilot|chatgpt|gemini|cursor|devin|codex|dash0)'
+          TRAILER='^[[:space:]]*co-authored-by:[[:space:]]*.*(claude|copilot|chatgpt|gpt-[0-9]|gemini|cursor|devin|codex|anthropic|openai|dash0|\[bot\])'
           if printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -qiE "$FOOTER|$TRAILER"; then
             echo "::error::The pull request title or body credits an AI."
             printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" | grep -inE "$FOOTER|$TRAILER" | sed 's/^/    /'
@@ -95,7 +98,7 @@ jobs:
 
           # Only added comment-shaped lines that claim authorship. This file is
           # excluded because it necessarily contains every string it bans.
-          BYLINE='^\+.*(//|#|/\*|\*|<!--|--)[[:space:]]*.*((ai|machine)[- ]generated|(generated|written|authored|created|added|produced) (by|with) (an? )?(ai|llm|assistant|claude|copilot|chatgpt|gpt-[0-9]|gemini|cursor|devin|codex|anthropic))'
+          BYLINE='^\+.*(//|#|/\*|\*|<!--|--)[[:space:]]*.*((ai|machine)[- ]generated|(generated|written|authored|created|added|produced) (by|with) (an? )?(ai|llm|assistant|claude|copilot|chatgpt|gpt-[0-9]|gemini|cursor|devin|codex|anthropic|dash0))'
           hits=$(git diff --unified=0 "$from" "$to" -- . ':(exclude).github/workflows/no-ai-attribution.yml' | grep -inE "$BYLINE" || true)
           if [ -n "$hits" ]; then
             echo "::error::An added line marks the source as AI-written."
