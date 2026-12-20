@@ -1,4 +1,4 @@
-# Capture recipe — ingesting a document via chat
+# Capture recipe: ingesting a document via chat
 
 Use this when you want to feed a document (notes, spec, PDF, spreadsheet) into
 the Grounded Knowledge Engine through Claude Code, Codex, Gemini CLI, or another
