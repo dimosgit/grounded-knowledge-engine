@@ -79,6 +79,9 @@ const engine =
     "eslint.config.js",
     "gke.layers.json",
     "copy-manifest.json",
+    "plugins/",
+    "skills/",
+    ".claude-plugin/",
   ) ||
   rootFile(/\.ts$/);
 // Prettier also gates root-level *.md and *.json, so docs-only changes still need it.

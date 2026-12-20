@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "kb": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/launch-mcp.mjs"],
+      "env": {
+        "GKE_ENGINE_ROOT": "${user_config.engine_root}",
+        "GKE_WORKSPACE_ROOT": "${user_config.workspace_root}",
+        "GKE_WORKSPACE": "${user_config.workspace}",
+        "GKE_ENABLE_WRITES": "${user_config.enable_writes}",
+        "GKE_MCP_PROFILE": "${user_config.profile}",
+        "GKE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "grounded-knowledge-engine",
+  "description": "Grounded Knowledge Engine: cited answers, project resume and capture from a local Markdown knowledge base.",
+  "owner": {
+    "name": "Grounded Knowledge Engine maintainers"
+  },
+  "plugins": [
+    {
+      "name": "gke",
+      "source": "./plugins/gke",
+      "description": "Cited answers, project resume and capture from your local Markdown knowledge base."
+    }
+  ]
+}

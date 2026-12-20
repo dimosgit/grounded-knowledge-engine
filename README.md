@@ -49,6 +49,15 @@ Use GKE to resume the router-rollout project.
 The [five-minute walkthrough](docs/tutorials/five-minute-golden-path.md)
 covers retrieval, capture, and reuse across sessions.
 
+In Claude Code you can install the engine's MCP server and workflow skill as
+a plugin, with `/gke:ask`, `/gke:capture` and `/gke:resume` shortcuts. See
+the [plugin guide](plugins/gke/README.md).
+
+```text
+/plugin marketplace add dimosgit/grounded-knowledge-engine
+/plugin install gke@grounded-knowledge-engine
+```
+
 ## Use your own notes
 
 ```bash

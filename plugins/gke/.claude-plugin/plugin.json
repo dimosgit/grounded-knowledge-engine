@@ -1,0 +1,45 @@
+{
+  "name": "gke",
+  "version": "0.2.4",
+  "description": "Grounded Knowledge Engine for Claude Code: answer from your local Markdown knowledge base with cited evidence, resume named projects, and capture durable findings back into the KB.",
+  "author": { "name": "Grounded Knowledge Engine maintainers" },
+  "license": "MIT",
+  "keywords": ["knowledge-base", "rag", "mcp", "grounding", "citations", "markdown"],
+  "userConfig": {
+    "engine_root": {
+      "type": "directory",
+      "title": "Engine folder",
+      "description": "Your Grounded Knowledge Engine checkout, after npm install and npm run build. Leave empty only when loading the plugin from inside that checkout.",
+      "required": false,
+      "default": ""
+    },
+    "workspace_root": {
+      "type": "directory",
+      "title": "Knowledge folder",
+      "description": "The knowledge workspace to serve. Leave empty to use the engine folder (its demo-kb and kb).",
+      "required": false,
+      "default": ""
+    },
+    "workspace": {
+      "type": "string",
+      "title": "Registered workspace id",
+      "description": "Optional workspace id registered with npm run setup:mcp. Used only when Knowledge folder is empty.",
+      "required": false,
+      "default": ""
+    },
+    "enable_writes": {
+      "type": "boolean",
+      "title": "Allow capture",
+      "description": "Let Claude write durable findings back into the knowledge folder. A workspace marked read-only stays read-only.",
+      "required": false,
+      "default": false
+    },
+    "profile": {
+      "type": "string",
+      "title": "Tool profile",
+      "description": "core (four tools, recommended) or full (adds decisions and advanced tools).",
+      "required": false,
+      "default": "core"
+    }
+  }
+}

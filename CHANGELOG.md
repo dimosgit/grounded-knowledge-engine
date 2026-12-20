@@ -4,6 +4,16 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Claude Code plugin
+
+- `plugins/gke` packages the MCP server, the grounded-knowledge workflow skill
+  and `/gke:ask`, `/gke:capture` and `/gke:resume` shortcuts. The repository is
+  its own plugin marketplace. A launcher finds a global npm install or a
+  configured checkout, serves one workspace, keeps capture off unless allowed,
+  and explains in one line why the server could not start.
+- `npm run test:plugin` (part of `test:gke`) starts the server from a copy of
+  the plugin folder and fails when its copy of the workflow skill drifts.
+
 ### Answer-level evals
 
 - `npm run eval:answers` checks the grounded answer text, not only which paths
