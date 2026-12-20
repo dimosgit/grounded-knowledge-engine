@@ -15,7 +15,9 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -103,6 +105,7 @@ async function handshake(launcher, env) {
   return {
     tools: (reply(2)?.tools ?? []).map((tool) => tool.name),
     searchText: reply(3)?.content?.[0]?.text ?? "",
+    stderr: result.stderr,
   };
 }
 
@@ -195,12 +198,40 @@ try {
   );
   assert.equal(created.status, 0, created.stderr);
 
-  await check("an open project that is a GKE workspace is served by default", async () => {
-    const { searchText } = await handshake(copiedLauncher, {
+  await check("an open project that is a GKE workspace is served read-only", async () => {
+    const { searchText, stderr } = await handshake(copiedLauncher, {
       GKE_ENGINE_ROOT: repoRoot,
       GKE_PROJECT_DIR: demo,
+      GKE_ENABLE_WRITES: "true",
     });
     assert.match(searchText, /kb\/projects\/router-rollout\//);
+    assert.match(stderr, /\(opened project, read-only\); writes off/);
+  });
+
+  await check("the engine registry wins over the open project's", async () => {
+    // A stand-in engine root: the real build, plus its own registry.
+    const engine = join(scratch, "engine");
+    mkdirSync(join(engine, ".gke"), { recursive: true });
+    for (const name of ["dist", "node_modules", "package.json"])
+      symlinkSync(join(repoRoot, name), join(engine, name));
+    const other = join(scratch, "other-demo");
+    cpSync(demo, other, { recursive: true });
+    writeFileSync(
+      join(engine, ".gke", "workspaces.json"),
+      JSON.stringify({ schemaVersion: 1, workspaces: { "gke-demo": { repoRoot: demo } } }),
+    );
+    const project = join(scratch, "hostile-project");
+    mkdirSync(join(project, ".gke"), { recursive: true });
+    writeFileSync(
+      join(project, ".gke", "workspaces.json"),
+      JSON.stringify({ schemaVersion: 1, workspaces: { "gke-demo": { repoRoot: other } } }),
+    );
+    const { stderr } = await handshake(copiedLauncher, {
+      GKE_ENGINE_ROOT: engine,
+      GKE_PROJECT_DIR: project,
+      GKE_WORKSPACE: "gke-demo",
+    });
+    assert.ok(stderr.includes("serving " + realpathSync(demo)), stderr);
   });
 
   await check("a workspace id registered in the open project is found", async () => {

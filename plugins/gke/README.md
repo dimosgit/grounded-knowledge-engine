@@ -29,8 +29,9 @@ Then, in Claude Code:
 
 The plugin finds a global npm install by itself. With no other settings it
 serves the project Claude Code is open in when that folder is a GKE workspace
-(for example one made by `gke demo`), and otherwise the engine's own demo
-knowledge base. Capture stays off until you allow it.
+(for example one made by `gke demo`), read-only because nobody chose it,
+and otherwise the engine's own knowledge base. Capture stays off until you
+allow it.
 
 ## Settings
 

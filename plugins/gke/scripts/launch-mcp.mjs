@@ -8,9 +8,11 @@
 //                       global npm install, or when loaded from inside the
 //                       checkout with --plugin-dir)
 //   GKE_WORKSPACE_ROOT  knowledge folder to serve; defaults to the open project
-//                       when it is a GKE workspace, else the engine root
+//                       when it is a GKE workspace (always read-only), else the
+//                       engine root
 //   GKE_WORKSPACE       workspace id registered with gke setup, used when
-//                       GKE_WORKSPACE_ROOT is empty
+//                       GKE_WORKSPACE_ROOT is empty; the engine's registry is
+//                       checked before the open project's
 //   GKE_PROJECT_DIR     the project Claude Code is open in
 //   GKE_ENABLE_WRITES   "true" lets the server capture; named workspaces still
 //                       honour their own read-only setting
@@ -100,10 +102,11 @@ function projectDir() {
   return resolve(setting("GKE_PROJECT_DIR") || process.cwd());
 }
 
-// gke setup keeps its registry in the folder it ran in; a source checkout keeps
-// it in the engine. Look in the open project first, then the engine.
+// A source checkout keeps its registry in the engine; gke setup keeps it in the
+// folder it ran in. The engine's registry wins, so an opened project can never
+// redirect a workspace id the user registered there.
 function readRegisteredRoot(engineRoot, workspaceId) {
-  const folders = [...new Set([projectDir(), engineRoot])];
+  const folders = [...new Set([engineRoot, projectDir()])];
   for (const folder of folders) {
     const registryPath = join(folder, REGISTRY_REL);
     if (!existsSync(registryPath)) continue;
@@ -131,17 +134,19 @@ function resolveWorkspace(engineRoot) {
     fail(`Workspace id "${workspaceId}" must be a lowercase slug.`);
   }
   if (!rootSetting && !workspaceId) {
-    // An open project that is itself a GKE workspace (gke demo, a vault) wins
-    // over the engine's own knowledge base.
+    // An open project that is itself a GKE workspace (gke demo, a vault) is
+    // served instead of the engine's own knowledge base. Nobody chose it, and a
+    // cloned repository can contain one, so it is read-only.
     const project = projectDir();
     const isWorkspace = existsSync(join(project, ".gke", "workspace.json"));
-    return { root: realpathSync(isWorkspace ? project : engineRoot), id: "" };
+    const root = realpathSync(isWorkspace ? project : engineRoot);
+    return { root, id: "", automatic: root !== engineRoot };
   }
   const requested = rootSetting
     ? resolve(projectDir(), rootSetting)
     : readRegisteredRoot(engineRoot, workspaceId);
   if (!isDirectory(requested)) fail(`Workspace folder does not exist: ${requested}`);
-  return { root: realpathSync(requested), id: workspaceId };
+  return { root: realpathSync(requested), id: workspaceId, automatic: false };
 }
 
 function resolveRuntime(engineRoot) {
@@ -169,7 +174,11 @@ const env = { ...process.env, KB_MCP_PROFILE: profile, KB_MCP_REPO_ROOT: workspa
 if (workspace.id) env.KB_MCP_WORKSPACE_ID = workspace.id;
 // Writes need an explicit yes; the server still refuses them for a workspace
 // whose own .gke/workspace.json is read-only.
-env.KB_MCP_ENABLE_WRITES = setting("GKE_ENABLE_WRITES").toLowerCase() === "true" ? "true" : "false";
+const writes = setting("GKE_ENABLE_WRITES").toLowerCase() === "true" && !workspace.automatic;
+env.KB_MCP_ENABLE_WRITES = writes ? "true" : "false";
+process.stderr.write(
+  `[gke plugin] serving ${workspace.root}${workspace.automatic ? " (opened project, read-only)" : ""}; writes ${writes ? "on" : "off"}\n`,
+);
 
 const child = spawn(process.execPath, resolveRuntime(engineRoot), { env, stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {

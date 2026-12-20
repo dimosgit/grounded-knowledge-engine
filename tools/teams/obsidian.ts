@@ -105,13 +105,40 @@ export function draftFromFile(file: string, text: string) {
   return { title, draft: lines.join("\n").trim() };
 }
 
+/**
+ * A vault-relative path with "/" separators and ordinary names only: no "..",
+ * ".", empty or hidden parts, no backslashes, drive letters or characters that
+ * Windows refuses. Returns false for anything else.
+ */
+export function safeRelative(file: string) {
+  const parts = file.split("/");
+  return (
+    parts.length <= 8 &&
+    parts.every(
+      (part) =>
+        part.length > 0 &&
+        part.length <= 120 &&
+        !part.startsWith(".") &&
+        !/[. ]$/.test(part) &&
+        !/[\\:*?"<>|]/.test(part) &&
+        !hasControl(part),
+    )
+  );
+}
+
+function hasControl(text: string) {
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) < 32) return true;
+  return false;
+}
+
 function safeName(title: string) {
   const name = title
     .replace(/[\\/:*?"<>|#^[\]]/g, " ")
+    .replace(/[\s\S]/g, (char) => (hasControl(char) ? " " : char))
     .replace(/\s+/g, " ")
     .replace(/^[.\s]+/, "")
-    .trim()
-    .slice(0, 100);
+    .slice(0, 100)
+    .replace(/[.\s]+$/, "");
   return name || "Untitled";
 }
 
@@ -159,8 +186,14 @@ export class ObsidianSync {
     writeFileSync(file + ".tmp", JSON.stringify(state, null, 2));
     renameSync(file + ".tmp", file);
   }
+  // Every vault path is checked here, so no state entry, note text or server
+  // reply can make the sync write or delete outside the vault.
   private abs(file: string) {
-    return path.join(this.options.vault, ...file.split("/"));
+    const root = path.resolve(this.options.vault);
+    const full = path.resolve(root, ...file.split("/"));
+    if (!safeRelative(file) || !full.startsWith(root + path.sep))
+      throw new Error("Refused a path outside the vault.");
+    return full;
   }
   private write(file: string, text: string) {
     mkdirSync(path.dirname(this.abs(file)), { recursive: true });
@@ -209,11 +242,15 @@ export class ObsidianSync {
     );
   }
 
-  /** Imported notes go back to their original folder; others by title. */
+  /**
+   * Imported notes go back to their original folder; others by title. The
+   * origin is note text any contributor can write, so it is only read from the
+   * line import puts it on and only used when it is a plain relative path.
+   */
   private placeFor(note: TeamNote, markdown: string, taken: Set<string>) {
-    const origin = /^_Imported from `([^`]+\.md)`/m.exec(markdown)?.[1];
+    const origin = /^_Imported from `([^`]+\.md)`/.exec(markdown.split("\n")[2] ?? "")?.[1];
     const base =
-      origin && !origin.split("/").some((part) => part === ".." || part.startsWith("."))
+      origin && safeRelative(origin)
         ? origin.replace(/\.md$/, "")
         : "notes/" + safeName(note.title);
     let candidate = base + ".md";
@@ -229,7 +266,7 @@ export class ObsidianSync {
         if (entry.name.startsWith(".")) continue;
         const rel = prefix + entry.name;
         if (entry.isDirectory()) walk(path.join(dir, entry.name), rel + "/");
-        else if (entry.isFile() && entry.name.endsWith(".md")) files.push(rel);
+        else if (entry.isFile() && entry.name.endsWith(".md") && safeRelative(rel)) files.push(rel);
       }
     };
     walk(this.options.vault, "");

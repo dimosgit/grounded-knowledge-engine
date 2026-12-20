@@ -174,6 +174,36 @@ try {
   await decide(report.proposed[0].reviewUrl, "Ben", ben.browser, "cancel");
   await benSync.tick();
 
+  // 3d. A note claiming a hostile original path still lands inside the vault.
+  for (const [n, claim] of [
+    [1, "../../outside.md"],
+    [2, "..\\..\\outside.md"],
+    [3, "C:/outside.md"],
+  ] as const) {
+    writeFileSync(
+      path.join(benVault, "topics", "Hostile " + n + ".md"),
+      "# Hostile " +
+        n +
+        "\n\n_Imported from `" +
+        claim +
+        "`, by Nobody, 2026-01-01._\n\nPath claim test.\n",
+    );
+    report = await benSync.tick();
+    await decide(report.proposed[0].reviewUrl, "Ben", ben.browser);
+  }
+  await wait();
+  await benSync.tick();
+  report = await raeSync.tick();
+  assert.deepEqual(report.written.filter((file) => file.includes("Hostile")).sort(), [
+    "notes/Hostile 1.md",
+    "notes/Hostile 2.md",
+    "notes/Hostile 3.md",
+  ]);
+  assert.ok(
+    !existsSync(path.join(tmp, "outside.md")) &&
+      !existsSync(path.join(raeVault, "..", "outside.md")),
+  );
+
   // 4. Cancelled edits stay local and are not proposed again until changed.
   writeFileSync(path.join(benVault, "topics", "Draft.md"), "# Draft idea\n\nNot ready.\n");
   report = await benSync.tick();
@@ -247,8 +277,8 @@ try {
   const stats = teamStats(store);
   assert.deepEqual(
     { sharers: stats.sharers, shares: stats.shares, byMember: stats.byMember },
-    { sharers: 1, shares: 3, byMember: [{ member: "Ben", shares: 3 }] },
-    "Ben's three approved shares count; the imported notes do not",
+    { sharers: 1, shares: 6, byMember: [{ member: "Ben", shares: 6 }] },
+    "Ben's approved shares count; the imported notes do not",
   );
   assert.equal(
     stats.colleague_citations,
@@ -260,7 +290,7 @@ try {
   assert.equal(withoutOwner.sharers, 0);
   assert.equal(withoutOwner.colleague_citations, 0);
   console.log(
-    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, answers and weekly counts.",
+    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, answers and weekly counts.",
   );
 } finally {
   server.close();
