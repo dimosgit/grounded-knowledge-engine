@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { DEFAULT_RETRIEVAL_BACKEND } from "./grounding-application-service.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -17,8 +19,62 @@ import type { IndexedDocument, KbRetriever, SearchArgs, SearchHit, SearchResult 
 async function main(): Promise<void> {
   await testBackwardCompatibleCaseLoading();
   testIsolatedArgumentParsing();
+  await testCliBackends();
   await testCategoriesFloorsAbstentionAndCitations();
   console.log("Retrieval evaluator tests passed.");
+}
+
+async function testCliBackends(): Promise<void> {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "gke-cli-backends-"));
+  try {
+    await fs.mkdir(path.join(root, "kb"));
+    await fs.writeFile(
+      path.join(root, "kb", "carrier.md"),
+      "# Carrier batches\n\nCarrier batches group parcels.\n",
+    );
+    const cases = path.join(root, "cases.json");
+    await fs.writeFile(
+      cases,
+      JSON.stringify([
+        { id: "carrier", query: "carrier batches", expectedPathPatterns: ["kb/carrier.md"] },
+      ]),
+    );
+    const commands = [
+      ["local-grounding-search", "--query", "carrier batches"],
+      ["evaluate-retrieval", "--file", cases, "--repo-root", root, "--scan-root", "kb"],
+    ];
+    for (const [command, ...args] of commands) {
+      const run = (...flags: string[]) =>
+        execFileSync(
+          process.execPath,
+          ["--import", "tsx", `tools/grounding/${command}.ts`, ...flags],
+          {
+            encoding: "utf8",
+            env: {
+              ...process.env,
+              KB_MCP_REPO_ROOT: root,
+              KB_MCP_SCAN_ROOTS: "kb",
+              KB_MCP_SQLITE_PATH: "",
+              KB_MCP_RETRIEVAL_BACKEND: "bm25",
+              GKE_OTEL: "0",
+            },
+          },
+        );
+      const help = run("--help");
+      for (const backend of [undefined, "bm25", "sqlite"]) {
+        const result = JSON.parse(
+          run(...args, "--json", ...(backend ? ["--backend", backend] : [])),
+        );
+        assert.equal(result.backend, backend ?? DEFAULT_RETRIEVAL_BACKEND);
+        if (!backend) assert.ok(help.includes(`Retrieval backend (default: ${result.backend})`));
+        if (command === "local-grounding-search")
+          assert.equal(result.hits[0].path, "kb/carrier.md");
+        else assert.equal(result.totalCases, 1);
+      }
+    }
+  } finally {
+    await fs.rm(root, { recursive: true, force: true });
+  }
 }
 
 async function testBackwardCompatibleCaseLoading(): Promise<void> {

@@ -231,7 +231,7 @@ Options:
   --limit <n>              Max hits (default: ${DEFAULT_LIMIT})
   --context <n>            Context lines before/after hit (default: ${DEFAULT_CONTEXT}, max: 3)
   --include-archive        Include kb/archive markdown files
-  --backend <bm25|sqlite>  Retrieval backend (default: bm25)
+  --backend <bm25|sqlite>  Retrieval backend (default: ${DEFAULT_RETRIEVAL_BACKEND})
   --max-per-path <n>       Max hits per source file (default: auto diversity cap)
   --no-cache               Disable query-result cache for this run
   --debug                  Include retrieval traces (token weights + candidate reasoning)
@@ -241,7 +241,7 @@ Options:
 
 Examples:
   npm run search -- -q "how are MCP tools invoked" --mode generic
-  npm run search -- -q "how are MCP tools invoked" --mode generic --backend sqlite
+  npm run search -- -q "how are MCP tools invoked" --mode generic --backend bm25
   npm run search -- -q "project board next actions" --mode project --track demo
 `);
 }

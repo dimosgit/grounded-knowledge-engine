@@ -11,6 +11,10 @@ The bridge refuses to start unless `KB_MCP_HTTP_API_KEY` is at least 32
 characters (`openssl rand -hex 24`), rejects JSON-RPC batches longer than 20
 messages, and stops a batch once its request times out.
 
+When stdin closes, the stdio server waits up to 30 seconds for accepted
+requests, notifications and queued replies before flushing telemetry. A
+drain timeout produces a nonzero exit status.
+
 ## Profiles
 
 The default `core` profile exposes four semantic tools:
@@ -233,8 +237,12 @@ writes even if `KB_MCP_ENABLE_WRITES=true`.
 - `KB_MCP_RETRIEVAL_BACKEND`: `sqlite|bm25`. Defaults to `sqlite` (BM25
   ranking over a SQLite FTS5 index on disk); `bm25` keeps the whole index in
   memory and suits small workspaces.
-- `KB_MCP_SQLITE_PATH`: SQLite index path. Defaults to
-  `.cache/kb-retriever.sqlite`.
+- `KB_MCP_SQLITE_PATH` overrides the default `.cache/kb-retriever-<scope>.sqlite`.
+  Each repository, normalized set of scan roots and domain profile gets a
+  separate index. The first run builds it from Markdown and leaves the old
+  `.cache/kb-retriever.sqlite` untouched. An explicit path must be empty or
+  belong to the same scope. For a legacy or mismatched index, unset the
+  override or choose a fresh path inside an approved cache directory.
 - `KB_MCP_CACHE_TTL_MS`: in-memory index cache TTL. Defaults to `15000`.
 - `KB_MCP_QUERY_CACHE_TTL_MS`: query cache TTL. Defaults to `45000`.
 - `KB_MCP_QUERY_CACHE_MAX_ENTRIES`: maximum cached queries. Defaults to `240`.
@@ -252,19 +260,27 @@ writes even if `KB_MCP_ENABLE_WRITES=true`.
 - `KB_MCP_WRITE_ROOTS`: comma-separated workspace-relative write roots. Defaults
   to `kb,.gke,.cache`; `.cache` contains only disposable retrieval indexes.
 
-## Tracing with OpenTelemetry (opt-in)
+## Traces and metrics with OpenTelemetry (opt-in)
 
-The server can export traces to any OTLP/HTTP backend. It is off by default
-and starts only when both of these are set:
+Telemetry is off by default. To export data over OTLP/HTTP, set `GKE_OTEL=1`
+and configure at least one endpoint.
 
-- `GKE_OTEL=1`
-- `OTEL_EXPORTER_OTLP_ENDPOINT` (or `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`)
+| Variable                             | Destination                                                          |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`         | Base URL for both signals. The SDK adds `/v1/traces` or `/v1/metrics`. |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`  | Full URL for traces. Overrides the base URL for traces only.          |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | Full URL for metrics. Overrides the base URL for metrics only.        |
+
+Without a base URL, only signals with their own endpoint are enabled.
+An invalid HTTP or HTTPS destination disables the affected signal.
+The startup message lists the enabled signals and omits URLs and headers.
 
 The exporter reads the standard OpenTelemetry variables, so a backend token
 goes in `OTEL_EXPORTER_OTLP_HEADERS` (for example
-`Authorization=Bearer <token>`) and the service name in `OTEL_SERVICE_NAME`
-(default `gke-mcp`). Put these in the MCP client's server `env`, not in a
-committed file.
+`Authorization=Bearer <token>`). The server defaults to `gke-mcp` and the
+evaluator to `gke-eval`. Both report the package version as `service.version`.
+Use `OTEL_SERVICE_NAME` to override the name. Keep server settings in the
+MCP client's local `env`.
 
 Each MCP request becomes a server span named after its method
 (`tools/call kb.answer_and_capture`), with `gen_ai.tool.name` and
@@ -273,8 +289,8 @@ Each MCP request becomes a server span named after its method
 scores, confidence, abstention, capture action, stage timings and the SLO
 result.
 
-Metrics go to the same endpoint (or `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`)
-every `OTEL_METRIC_EXPORT_INTERVAL` ms (default 60000) and on shutdown:
+When enabled, metrics are exported every `OTEL_METRIC_EXPORT_INTERVAL` ms
+(default 60000) and on shutdown.
 
 | Metric               | Type          | Attributes                                  |
 | -------------------- | ------------- | ------------------------------------------- |
@@ -287,17 +303,17 @@ every `OTEL_METRIC_EXPORT_INTERVAL` ms (default 60000) and on shutdown:
 
 Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
 latency) and index rebuilds in `gke.index.refresh` (document and chunk
-counts). With `GKE_OTEL=1` set, `npm run eval` also exports a `gke.eval.run`
+counts). With traces enabled, `npm run eval` also exports a `gke.eval.run`
 span with recall, top-1, MRR, pass rate and floor result, plus one
-`gke.eval.case` span per case (pass, rank, abstention). Case ids can name
-private topics, so they are attached only with `GKE_OTEL_EVAL_CASE_IDS=1`;
-queries are never exported.
+`gke.eval.case` span per case (pass, rank, abstention). Case IDs can name
+private topics, so they are attached only with `GKE_OTEL_EVAL_CASE_IDS=1`.
+Queries are never exported.
 
 Spans never carry questions, answers, note text, snippets, paths, project ids,
 resource URIs or error messages. Attributes pass an allow-list that keeps only
 numbers, booleans and known enum values, and errors record only their type.
-`npm run test:telemetry` proves the server exports nothing without the
-opt-in and that exported spans contain no knowledge content.
+`npm run test:telemetry` checks opt-in, signal routing, resource names and
+versions, and content exclusions against a local receiver.
 
 ## Protocol and safety
 

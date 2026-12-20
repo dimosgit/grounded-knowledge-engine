@@ -53,7 +53,14 @@ try {
       ? path.join(installPrefix, "gke.cmd")
       : path.join(installPrefix, "bin", "gke");
   assert.ok(existsSync(gkeBin), "the installed package must expose the gke executable");
-  assert.equal(run(gkeBin, ["--version"]).trim(), "0.2.4");
+  const installedRoot = path.join(
+    installPrefix,
+    process.platform === "win32" ? "" : "lib",
+    "node_modules",
+    packResult[0].name,
+  );
+  const { version } = JSON.parse(readFileSync(path.join(installedRoot, "package.json"), "utf8"));
+  assert.equal(run(gkeBin, ["--version"]).trim(), version);
 
   run(gkeBin, ["demo", "golden-path"], { cwd: demoParent });
   const demoRoot = path.join(demoParent, "golden-path");
@@ -84,6 +91,20 @@ try {
     userClaude.mcpServers.kb.args.every((arg) => !arg.startsWith(demoRoot)),
     "the server must launch from the installed package, not the workspace",
   );
+  const server = userClaude.mcpServers.kb;
+  const handshake = run(server.command, server.args, {
+    cwd: demoRoot,
+    env: { ...server.env, GKE_OTEL: "0" },
+    input:
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "initialize",
+        params: { protocolVersion: "2024-11-05" },
+      }) + "\n",
+    timeout: 15000,
+  });
+  assert.equal(JSON.parse(handshake).result.serverInfo.version, version);
   const userGemini = JSON.parse(
     readFileSync(path.join(fakeHome, ".gemini", "settings.json"), "utf8"),
   );
