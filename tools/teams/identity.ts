@@ -198,11 +198,14 @@ export class WorkIdentity {
       }
     }
     check(req.method === "GET" && /^\/review\/[a-f0-9-]{36}$/.test(req.url ?? ""));
-    // Only an existing share starts a sign-in, so anonymous requests for made-up
-    // ids cannot hold flow slots. When the slots are full, the oldest flow gives
-    // way instead of refusing every new sign-in.
+    // Only an existing share starts a sign-in, so made-up ids hold no slots.
+    // One review link holds at most 16 flows, so a flood through it only
+    // displaces sign-ins for that same share; when the whole table is full,
+    // the oldest flow gives way instead of refusing every new sign-in.
     check(this.store.share(req.url!.slice("/review/".length)) !== undefined);
-    if (this.flows.size >= 256) this.flows.delete(this.flows.keys().next().value!);
+    const sameLink = [...this.flows].filter(([, flow]) => flow.path === req.url);
+    if (sameLink.length >= 16) this.flows.delete(sameLink[0][0]);
+    else if (this.flows.size >= 256) this.flows.delete(this.flows.keys().next().value!);
     const state = secret(),
       verifier = secret(),
       key = secret();
