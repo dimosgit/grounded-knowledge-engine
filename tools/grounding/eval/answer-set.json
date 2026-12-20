@@ -1,0 +1,24 @@
+{
+  "description": "Answer-level gate over the synthetic workspace fixtures: the grounded answer text must carry the facts a correct reply needs, not just cite the right record. Add a case whenever a reply cited the right record but missed a fact it held.",
+  "cases": [
+    {
+      "id": "net-figure-not-gross",
+      "origin": "Miss pattern: a reply quoted the old gross difference as the saving while the cited record already held the net figure after a lost side-benefit.",
+      "question": "How much do we save per year by switching the parcel contract from Harbor Lane to Pinecrest Freight?",
+      "expectedCitationPathPatterns": ["kb/topics/harbor-lane-courier-switch.md"],
+      "requiredAnswerPatterns": ["\\b285\\b", "storage rebate"],
+      "forbiddenAnswerPatterns": [
+        "sav(?:e|es|ed|ing|ings)\\b[^.\\n]{0,40}\\b420\\b",
+        "\\b420\\b(?![^.\\n]*\\bnot the saving\\b)[^.\\n]{0,40}\\bsav(?:e|es|ed|ing|ings)\\b"
+      ]
+    },
+    {
+      "id": "net-figure-paraphrase",
+      "origin": "Same miss, asked the way a follow-up sounds.",
+      "question": "What is the real saving of the Pinecrest Freight switch once the Harbor Lane storage rebate is counted?",
+      "expectedCitationPathPatterns": ["kb/topics/harbor-lane-courier-switch.md"],
+      "requiredAnswerPatterns": ["\\b285\\b", "\\b135\\b"],
+      "forbiddenAnswerPatterns": []
+    }
+  ]
+}
