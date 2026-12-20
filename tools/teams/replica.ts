@@ -2,23 +2,27 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { digest, NoteRepository } from "./git.js";
-import { check, Store, validUser } from "./store.js";
+import { check, Denied, Store, validUser } from "./store.js";
 
 interface Destination {
   readonly id: string;
   readonly url: string;
+  /** Origin that receives the credential header, e.g. https://github.com/. */
+  readonly origin?: string;
   readonly author: string;
   readonly auth?: string;
   verify(): Promise<void>;
 }
 
-// Only this constructor is reachable from the operator CLI. Never accept a URL,
+// Only these constructors are reachable from the operator CLI. Never accept a URL,
 // Git config, remote name, branch, credential or local path from a model.
 export function privateDestination(
-  config: { id: string; repository: string; author: string },
+  config: { id: string; repository: string; author: string; provider?: string },
   token: string,
   request: typeof fetch = fetch,
 ): Destination {
+  if (config.provider === "bitbucket") return bitbucketDestination(config, token, request);
+  check(config.provider === undefined || config.provider === "github");
   const { id, repository, author } = config;
   check(
     typeof id === "string" &&
@@ -34,6 +38,7 @@ export function privateDestination(
     id,
     author,
     url: "https://github.com/" + repository + ".git",
+    origin: "https://github.com/",
     auth: "Authorization: Basic " + Buffer.from("x-access-token:" + token).toString("base64"),
     async verify() {
       const response = await request("https://api.github.com/repositories/" + id, {
@@ -54,6 +59,108 @@ export function privateDestination(
       );
     },
   };
+}
+
+// Bitbucket Cloud with a repository access token (contents read and write).
+// The id is the repository UUID, braces included, so a renamed or recreated
+// repository is refused rather than silently receiving the notes.
+function bitbucketDestination(
+  config: { id: string; repository: string; author: string },
+  token: string,
+  request: typeof fetch,
+): Destination {
+  const { id, repository, author } = config;
+  check(
+    typeof id === "string" &&
+      /^\{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\}$/i.test(id) &&
+      typeof repository === "string" &&
+      /^[a-z0-9][a-z0-9_-]*\/[a-z0-9][a-z0-9._-]*$/.test(repository) &&
+      typeof author === "string" &&
+      validUser(author) &&
+      token &&
+      !/[\r\n]/.test(token),
+  );
+  return {
+    id,
+    author,
+    url: "https://bitbucket.org/" + repository + ".git",
+    origin: "https://bitbucket.org/",
+    auth: "Authorization: Basic " + Buffer.from("x-token-auth:" + token).toString("base64"),
+    async verify() {
+      const response = await request("https://api.bitbucket.org/2.0/repositories/" + repository, {
+        headers: { authorization: "Bearer " + token, accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(5000),
+      });
+      check(response.ok);
+      const data = (await response.json()) as Record<string, unknown>;
+      check(
+        String(data.uuid).toLowerCase() === id.toLowerCase() &&
+          data.full_name === repository &&
+          data.is_private === true &&
+          !data.parent &&
+          data.scm === "git",
+      );
+    },
+  };
+}
+
+/** Git config key that carries the credential, scoped to the destination's origin. */
+export function credentialKey(destination: Pick<Destination, "origin">) {
+  return "http." + (destination.origin ?? "https://github.com/") + ".extraHeader";
+}
+
+export interface WatchOptions {
+  seconds: number;
+  copy: () => Promise<{ changed: boolean; activeNotes: number }>;
+  stopped: () => boolean;
+  paused: () => boolean;
+  log: (line: string) => void;
+  warn: (line: string) => void;
+  sleep?: (ms: number) => Promise<void>;
+  /** Consecutive real failures before the loop gives up. */
+  maxFailures?: number;
+}
+
+// Continuous copy. A paused team waits without counting as a failure. A refused
+// copy (bad token, destination changed) or an unreachable destination is
+// reported with its kind, and repeated failures stop the loop with exit code 1
+// instead of retrying forever. Error text is never printed: it may carry URLs.
+export async function watchReplica(options: WatchOptions): Promise<number> {
+  const sleep = options.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)));
+  const limit = options.maxFailures ?? 12;
+  let failures = 0;
+  let waiting = false;
+  while (!options.stopped()) {
+    try {
+      const result = await options.copy();
+      failures = 0;
+      waiting = false;
+      if (result.changed)
+        options.log(new Date().toISOString() + " copied " + result.activeNotes + " notes");
+    } catch (error) {
+      if (options.paused()) {
+        if (!waiting) options.warn(new Date().toISOString() + " team paused; waiting");
+        waiting = true;
+      } else {
+        failures++;
+        const kind =
+          error instanceof Denied
+            ? "refused: check the token and that the destination is unchanged and private"
+            : "destination unreachable";
+        options.warn(
+          new Date().toISOString() + " copy failed (" + failures + "/" + limit + "): " + kind,
+        );
+        if (failures >= limit) {
+          options.warn("Stopped after " + limit + " failed copies in a row.");
+          return 1;
+        }
+      }
+    }
+    for (let waited = 0; waited < options.seconds && !options.stopped(); waited++)
+      await sleep(1000);
+  }
+  return 0;
 }
 
 // A second bare database contains ONLY the approved projection. Never send
@@ -78,7 +185,7 @@ export async function replicate(store: Store, operator: string, destination: Des
     if (remote && destination.auth) {
       env.GIT_ALLOW_PROTOCOL = "https";
       env.GIT_CONFIG_COUNT = "1";
-      env.GIT_CONFIG_KEY_0 = "http.https://github.com/.extraHeader";
+      env.GIT_CONFIG_KEY_0 = credentialKey(destination);
       env.GIT_CONFIG_VALUE_0 = destination.auth;
     }
     return execFileSync(

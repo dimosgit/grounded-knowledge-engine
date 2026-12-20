@@ -54,7 +54,7 @@ try {
     if (entry.startsWith("dist/tools/teams/")) {
       assert.match(
         entry,
-        /^dist\/tools\/teams\/(cli|main|git|identity|index|operations|replica|routing|routing-cli|server|sharing|store)\.js$/,
+        /^dist\/tools\/teams\/(cli|main|git|identity|import|index|obsidian|operations|replica|routing|routing-cli|server|sharing|store)\.js$/,
       );
     }
   }
