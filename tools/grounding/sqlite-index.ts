@@ -151,6 +151,12 @@ let runtimeCache = {
   retriever: null as KbRetriever | null,
 };
 
+/**
+ * The re-check after the TTL expires, while it runs. Calls that arrive during
+ * it wait for it instead of each walking and hashing the files again.
+ */
+let pendingRecheck: { cacheKey: string; retriever: Promise<KbRetriever> } | null = null;
+
 type QueryWeights = Map<string, number>;
 
 interface ChunkDraft {
@@ -241,6 +247,28 @@ export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Prom
     return runtimeCache.retriever;
   }
 
+  // Many calls can arrive together once the TTL expires. They share one
+  // re-check rather than each walking the files: with N calls in flight, N
+  // walks contend for the same disk and threads and all of them finish late.
+  // A forced refresh still runs its own re-check, so it always sees the files
+  // as they are when it was asked, and a caller-supplied snapshot walks nothing.
+  if (resolved.forceRefresh || resolved.snapshot) return recheckSqliteKbRetriever(resolved);
+  if (pendingRecheck?.cacheKey === resolved.cacheKey) return pendingRecheck.retriever;
+  const recheck = {
+    cacheKey: resolved.cacheKey,
+    retriever: recheckSqliteKbRetriever(resolved),
+  };
+  pendingRecheck = recheck;
+  try {
+    return await recheck.retriever;
+  } finally {
+    if (pendingRecheck === recheck) pendingRecheck = null;
+  }
+}
+
+async function recheckSqliteKbRetriever(
+  resolved: ResolvedRetrieverOptions,
+): Promise<KbRetriever> {
   // The re-check always walks and hashes the files, so an outside edit shows
   // on the first call after expiry. When nothing changed, the open database
   // is still current: keep it, and its query cache, rather than reopening it.
