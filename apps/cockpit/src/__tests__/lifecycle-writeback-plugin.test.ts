@@ -1,4 +1,5 @@
 /// <reference types="node" />
+// @vitest-environment node
 
 import fs from "node:fs/promises";
 import http from "node:http";
