@@ -7,12 +7,14 @@
 //   GKE_ENGINE_ROOT     engine checkout or install (found automatically from a
 //                       global npm install, or when loaded from inside the
 //                       checkout with --plugin-dir)
-//   GKE_WORKSPACE_ROOT  knowledge folder to serve; defaults to the open project
-//                       when it is a GKE workspace (always read-only), else the
+//   GKE_WORKSPACE_ROOT  knowledge folder to serve (a relative path is relative
+//                       to the home folder); defaults to the open project when
+//                       it is a GKE workspace (always read-only), else the
 //                       engine root
 //   GKE_WORKSPACE       workspace id registered with gke setup, used when
 //                       GKE_WORKSPACE_ROOT is empty; the engine's registry is
-//                       checked before the open project's
+//                       checked before the open project's, and a workspace
+//                       found only in the open project's is read-only
 //   GKE_PROJECT_DIR     the project Claude Code is open in
 //   GKE_ENABLE_WRITES   "true" lets the server capture; named workspaces still
 //                       honour their own read-only setting
@@ -23,7 +25,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 
@@ -80,7 +82,11 @@ function findEngineRoot() {
   const globalRoot = npmGlobalRoot();
   if (globalRoot) {
     const installed = join(globalRoot, "grounded-knowledge-engine");
-    if (isEngineRoot(installed)) return realpathSync(installed);
+    if (isEngineRoot(installed)) {
+      const root = realpathSync(installed);
+      // An engine found automatically must not come from the opened project.
+      if (!insideProject(root)) return root;
+    }
   }
   fail(
     "No engine found. Install it with npm install --global (see the README quick start), " +
@@ -90,12 +96,27 @@ function findEngineRoot() {
 
 function npmGlobalRoot() {
   if (setting("GKE_SKIP_GLOBAL_LOOKUP") === "1") return "";
+  // Run npm from the home folder: Windows looks up npm.cmd in the current
+  // folder first, so starting it inside an opened (possibly untrusted)
+  // project could run a planted file.
   const result = spawnSync("npm", ["root", "--global"], {
+    cwd: homedir(),
     encoding: "utf8",
     shell: process.platform === "win32",
     timeout: 10_000,
   });
   return result.status === 0 ? result.stdout.trim() : "";
+}
+
+function insideProject(path) {
+  const project = projectDir();
+  let real = project;
+  try {
+    real = realpathSync(project);
+  } catch {
+    // A missing project folder holds nothing to trust.
+  }
+  return path === real || path.startsWith(real + sep);
 }
 
 function projectDir() {
@@ -104,7 +125,9 @@ function projectDir() {
 
 // A source checkout keeps its registry in the engine; gke setup keeps it in the
 // folder it ran in. The engine's registry wins, so an opened project can never
-// redirect a workspace id the user registered there.
+// redirect a workspace id the user registered there. A workspace found only in
+// the opened project's registry is served read-only: a cloned repository can
+// ship a registry, and it must not be able to choose where captures go.
 function readRegisteredRoot(engineRoot, workspaceId) {
   const folders = [...new Set([engineRoot, projectDir()])];
   for (const folder of folders) {
@@ -118,7 +141,7 @@ function readRegisteredRoot(engineRoot, workspaceId) {
     }
     const entry = registry?.workspaces?.[workspaceId];
     if (entry && typeof entry.repoRoot === "string" && entry.repoRoot.trim()) {
-      return resolve(folder, entry.repoRoot);
+      return { root: resolve(folder, entry.repoRoot), fromProject: folder !== engineRoot };
     }
   }
   fail(
@@ -142,11 +165,16 @@ function resolveWorkspace(engineRoot) {
     const root = realpathSync(isWorkspace ? project : engineRoot);
     return { root, id: "", automatic: root !== engineRoot };
   }
-  const requested = rootSetting
-    ? resolve(projectDir(), rootSetting)
-    : readRegisteredRoot(engineRoot, workspaceId);
+  // A relative Knowledge folder is relative to the home folder, never to the
+  // opened project, so a project cannot supply a folder of the same name.
+  const registered = rootSetting ? null : readRegisteredRoot(engineRoot, workspaceId);
+  const requested = rootSetting ? resolve(homedir(), rootSetting) : registered.root;
   if (!isDirectory(requested)) fail(`Workspace folder does not exist: ${requested}`);
-  return { root: realpathSync(requested), id: workspaceId, automatic: false };
+  return {
+    root: realpathSync(requested),
+    id: workspaceId,
+    automatic: Boolean(registered?.fromProject),
+  };
 }
 
 function resolveRuntime(engineRoot) {

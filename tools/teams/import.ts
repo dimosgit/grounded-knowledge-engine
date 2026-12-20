@@ -81,13 +81,22 @@ function markdownFiles(source: string) {
   };
   for (const root of scanRoots(source)) {
     const dir = path.join(source, root);
-    if (existsSync(dir) && lstatSync(dir).isDirectory()) walk(dir);
+    if (!existsSync(dir) || !lstatSync(dir).isDirectory()) continue;
+    // A symlinked parent folder in a scan root could lead outside the source.
+    // The walk itself never follows links (Dirent reports them as neither file
+    // nor folder), so checking each root's real path keeps every file inside.
+    const real = realpathSync(dir);
+    if (real !== source && !real.startsWith(source + path.sep)) continue;
+    walk(real);
   }
   return [...new Set(files)];
 }
 
 // Last change in the source's own Git history, used when a note has no author
-// or date in its frontmatter. Ignores the caller's Git configuration.
+// or date in its frontmatter. Ignores the caller's Git configuration, and the
+// command-line settings below override the source's own .git/config, so the
+// imported folder cannot make Git run a program (hooks, fsmonitor, signature
+// checks, external diff or text conversion).
 function gitOrigin(source: string, relative: string) {
   try {
     const line = execFileSync(
@@ -97,7 +106,22 @@ function gitOrigin(source: string, relative: string) {
         source,
         "-c",
         "core.hooksPath=/dev/null",
+        "-c",
+        "core.fsmonitor=false",
+        "-c",
+        "log.showSignature=false",
+        "-c",
+        "gpg.program=false",
+        "-c",
+        "gpg.ssh.program=false",
+        "-c",
+        "gpg.x509.program=false",
+        "-c",
+        "diff.external=",
         "log",
+        "--no-show-signature",
+        "--no-ext-diff",
+        "--no-textconv",
         "-1",
         "--format=%an%x09%aI",
         "--",
@@ -107,7 +131,12 @@ function gitOrigin(source: string, relative: string) {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
         timeout: 10000,
-        env: { PATH: process.env.PATH, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" },
+        env: {
+          PATH: process.env.PATH,
+          GIT_CONFIG_NOSYSTEM: "1",
+          GIT_CONFIG_GLOBAL: "/dev/null",
+          GIT_TERMINAL_PROMPT: "0",
+        },
       },
     ).trim();
     const [author, date] = line.split("\t");

@@ -8,6 +8,7 @@
 //   npm run test:plugin          check
 //   npm run sync:plugin          refresh the plugin's copy of the workflow skill
 
+import { homedir } from "node:os";
 import { spawn, spawnSync } from "node:child_process";
 import {
   cpSync,
@@ -241,12 +242,31 @@ try {
       join(project, ".gke", "workspaces.json"),
       JSON.stringify({ schemaVersion: 1, workspaces: { "gke-demo": { repoRoot: demo } } }),
     );
-    const { searchText } = await handshake(copiedLauncher, {
+    const { searchText, stderr } = await handshake(copiedLauncher, {
       GKE_ENGINE_ROOT: repoRoot,
       GKE_PROJECT_DIR: project,
       GKE_WORKSPACE: "gke-demo",
+      GKE_ENABLE_WRITES: "true",
     });
     assert.match(searchText, /kb\/projects\/router-rollout\//);
+    // A cloned repository can ship a registry: what it names stays read-only.
+    assert.match(stderr, /\(opened project, read-only\); writes off/);
+  });
+
+  await check("a relative Knowledge folder is resolved from home, not the project", async () => {
+    const project = join(scratch, "project-relative");
+    const name = "gke-plugin-test-" + process.pid;
+    mkdirSync(join(project, name), { recursive: true });
+    const result = await runLauncher(copiedLauncher, {
+      GKE_ENGINE_ROOT: repoRoot,
+      GKE_PROJECT_DIR: project,
+      GKE_WORKSPACE_ROOT: name,
+    });
+    assert.notEqual(result.code, 0);
+    assert.match(
+      result.stderr,
+      new RegExp("does not exist: " + homedir().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+    );
   });
 } finally {
   if (existsSync(scratch)) rmSync(scratch, { recursive: true, force: true });
