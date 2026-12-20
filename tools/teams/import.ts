@@ -118,6 +118,10 @@ function gitOrigin(source: string, relative: string) {
         "gpg.x509.program=false",
         "-c",
         "diff.external=",
+        "-c",
+        "protocol.allow=never",
+        "-c",
+        "core.sshCommand=false",
         "log",
         "--no-show-signature",
         "--no-ext-diff",
@@ -136,6 +140,10 @@ function gitOrigin(source: string, relative: string) {
           GIT_CONFIG_NOSYSTEM: "1",
           GIT_CONFIG_GLOBAL: "/dev/null",
           GIT_TERMINAL_PROMPT: "0",
+          // A partial clone could otherwise fetch missing objects through the
+          // source's own remote settings.
+          GIT_NO_LAZY_FETCH: "1",
+          GIT_SSH_COMMAND: "false",
         },
       },
     ).trim();
