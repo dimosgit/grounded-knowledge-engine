@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { digest, NoteRepository } from "./git.js";
-import { check, Store, validUser } from "./store.js";
+import { check, Denied, Store, validUser } from "./store.js";
 
 interface Destination {
   readonly id: string;
@@ -105,6 +105,64 @@ function bitbucketDestination(
   };
 }
 
+/** Git config key that carries the credential, scoped to the destination's origin. */
+export function credentialKey(destination: Pick<Destination, "origin">) {
+  return "http." + (destination.origin ?? "https://github.com/") + ".extraHeader";
+}
+
+export interface WatchOptions {
+  seconds: number;
+  copy: () => Promise<{ changed: boolean; activeNotes: number }>;
+  stopped: () => boolean;
+  paused: () => boolean;
+  log: (line: string) => void;
+  warn: (line: string) => void;
+  sleep?: (ms: number) => Promise<void>;
+  /** Consecutive real failures before the loop gives up. */
+  maxFailures?: number;
+}
+
+// Continuous copy. A paused team waits without counting as a failure. A refused
+// copy (bad token, destination changed) or an unreachable destination is
+// reported with its kind, and repeated failures stop the loop with exit code 1
+// instead of retrying forever. Error text is never printed: it may carry URLs.
+export async function watchReplica(options: WatchOptions): Promise<number> {
+  const sleep = options.sleep ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)));
+  const limit = options.maxFailures ?? 12;
+  let failures = 0;
+  let waiting = false;
+  while (!options.stopped()) {
+    try {
+      const result = await options.copy();
+      failures = 0;
+      waiting = false;
+      if (result.changed)
+        options.log(new Date().toISOString() + " copied " + result.activeNotes + " notes");
+    } catch (error) {
+      if (options.paused()) {
+        if (!waiting) options.warn(new Date().toISOString() + " team paused; waiting");
+        waiting = true;
+      } else {
+        failures++;
+        const kind =
+          error instanceof Denied
+            ? "refused: check the token and that the destination is unchanged and private"
+            : "destination unreachable";
+        options.warn(
+          new Date().toISOString() + " copy failed (" + failures + "/" + limit + "): " + kind,
+        );
+        if (failures >= limit) {
+          options.warn("Stopped after " + limit + " failed copies in a row.");
+          return 1;
+        }
+      }
+    }
+    for (let waited = 0; waited < options.seconds && !options.stopped(); waited++)
+      await sleep(1000);
+  }
+  return 0;
+}
+
 // A second bare database contains ONLY the approved projection. Never send
 // objects from the service's Git history or the application checkout.
 export async function replicate(store: Store, operator: string, destination: Destination) {
@@ -127,8 +185,7 @@ export async function replicate(store: Store, operator: string, destination: Des
     if (remote && destination.auth) {
       env.GIT_ALLOW_PROTOCOL = "https";
       env.GIT_CONFIG_COUNT = "1";
-      env.GIT_CONFIG_KEY_0 =
-        "http." + (destination.origin ?? "https://github.com/") + ".extraHeader";
+      env.GIT_CONFIG_KEY_0 = credentialKey(destination);
       env.GIT_CONFIG_VALUE_0 = destination.auth;
     }
     return execFileSync(
