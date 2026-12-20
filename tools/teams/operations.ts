@@ -99,3 +99,38 @@ export function copyTeam(store: Store, output: string, operator: string, restore
     lease.close();
   }
 }
+
+/**
+ * Seven-day adoption counts for the pilot gates. A share counts once it
+ * reached Git; imported notes and the members in `exclude` (for example the
+ * pilot owner) are left out. Counts still include synthetic test traffic.
+ */
+export function teamStats(store: Store, exclude: string[] = [], days = 7) {
+  store.maintain();
+  const since = store.now() - days * 86400000;
+  const skip = exclude.length
+    ? " AND a.actor NOT IN (" + exclude.map(() => "?").join(",") + ")"
+    : "";
+  const shared = store.db
+    .prepare(
+      "SELECT a.actor AS member, COUNT(*) AS shares FROM audit a WHERE a.action='share' AND a.outcome='saved' AND a.at>=?" +
+        skip +
+        " AND a.id NOT IN (SELECT id FROM audit WHERE action='import') GROUP BY a.actor ORDER BY shares DESC, member",
+    )
+    .all(since, ...exclude) as { member: string; shares: number }[];
+  const cited = store.db
+    .prepare(
+      "SELECT COUNT(*) AS citations, COUNT(DISTINCT a.actor) AS readers FROM audit a JOIN shares s ON s.id=a.id WHERE a.action='cite' AND a.actor<>s.actor AND a.at>=?" +
+        skip,
+    )
+    .get(since, ...exclude) as { citations: number; readers: number };
+  return {
+    days,
+    excluded: exclude,
+    sharers: shared.length,
+    shares: shared.reduce((sum, row) => sum + Number(row.shares), 0),
+    byMember: shared.map((row) => ({ member: row.member, shares: Number(row.shares) })),
+    colleague_citations: Number(cited.citations),
+    readers: Number(cited.readers),
+  };
+}

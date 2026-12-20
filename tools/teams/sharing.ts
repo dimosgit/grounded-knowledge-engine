@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { Conflict, digest, NoteRepository } from "./git.js";
 import { type Actor, check, Denied, secret, type Share, Store } from "./store.js";
 
-function allowed(markdown: string, blocked: string) {
+export function allowed(markdown: string, blocked: string) {
   check(
     Buffer.byteLength(markdown) <= 16384 && !/[\p{Cc}\p{Cf}]/u.test(markdown.replace(/\n/g, "")),
   );
@@ -14,7 +14,7 @@ function allowed(markdown: string, blocked: string) {
   check(!blocked || !markdown.toLowerCase().includes(blocked.toLowerCase()));
 }
 
-function seal(team: string, row: Share) {
+export function seal(team: string, row: Share) {
   return digest(
     JSON.stringify([
       team,

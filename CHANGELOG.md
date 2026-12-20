@@ -4,6 +4,16 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Team notes: import and pilot stats
+
+- `gke team import` brings an existing notes folder (for example an Obsidian
+  team vault) into a team. It previews by default, keeps each note's original
+  author and date, uses the share safety checks and Git receipts, and skips
+  notes already imported.
+- `gke team stats` reports weekly sharers per member next to colleague
+  citations, leaves out imported notes, and takes `--exclude` for the pilot
+  owner, matching the old gate report.
+
 ### Team copy to Bitbucket
 
 - `gke team replicate` can copy to a private Bitbucket Cloud repository, and
