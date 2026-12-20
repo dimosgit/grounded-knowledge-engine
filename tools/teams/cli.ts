@@ -7,6 +7,8 @@ import { validateConfig, installWork, workConfig, WorkIdentity } from "./identit
 import { copyTeam, inspectTeam, teamStats } from "./operations.js";
 import { privateDestination, replicate, watchReplica } from "./replica.js";
 import { ImportError, importNotes } from "./import.js";
+import { ObsidianSync, type SyncReport } from "./obsidian.js";
+import { spawn } from "node:child_process";
 import { teamServer } from "./server.js";
 
 const help =
@@ -21,7 +23,8 @@ const help =
   "gke team replicate DIR --confirm-private [--watch SECONDS] < destination.json\n" +
   "gke team block DIR PHRASE\n" +
   "gke team withdraw DIR NOTE_ID\n" +
-  "gke team import DIR SOURCE_DIR --as USER [--authors authors.json] [--apply]";
+  "gke team import DIR SOURCE_DIR --as USER [--authors authors.json] [--apply]\n" +
+  "gke team obsidian VAULT_DIR [--url URL] [--interval SECONDS] [--settle SECONDS] [--once] [--no-open]  (bearer in GKE_TEAM_BEARER)";
 
 export async function runTeam(args: string[]) {
   try {
@@ -44,6 +47,7 @@ async function execute(args: string[]) {
     return 0;
   }
   if (!directory) throw new Error(help);
+  if (command === "obsidian") return obsidian(path.resolve(directory), args);
   const root = path.resolve(directory);
   const operator = userInfo().username;
   check(validUser(operator));
@@ -168,4 +172,84 @@ async function execute(args: string[]) {
   } finally {
     store.db.close();
   }
+}
+
+function openInBrowser(url: string) {
+  const [cmd, cmdArgs] =
+    process.platform === "darwin"
+      ? ["open", [url]]
+      : process.platform === "win32"
+        ? ["rundll32", ["url.dll,FileProtocolHandler", url]]
+        : ["xdg-open", [url]];
+  spawn(cmd, cmdArgs, { stdio: "ignore", detached: true })
+    .on("error", () => {})
+    .unref();
+}
+
+function describe(report: SyncReport) {
+  const at = new Date().toISOString();
+  // A replaced note is removed and rewritten at the same path in one pass.
+  const replaced = new Set(report.written.filter((file) => report.removed.includes(file)));
+  for (const file of report.removed)
+    if (!replaced.has(file)) console.log(at + " removed " + file + " (no longer active)");
+  for (const file of report.written)
+    console.log(at + (replaced.has(file) ? " replaced " : " updated ") + file);
+  for (const item of report.proposed)
+    console.log(at + " approve to share " + item.file + ": " + item.reviewUrl);
+  for (const file of report.shared) console.log(at + " shared " + file);
+  for (const item of report.declined)
+    console.log(at + " not shared " + item.file + " (" + item.state + "); edit it to try again");
+  for (const file of report.conflicts)
+    console.log(at + " kept your edit; the team's newer text is in " + file);
+}
+
+// Runs on a member's own computer. Uses only that member's MCP bearer.
+async function obsidian(vault: string, args: string[]) {
+  const option = (name: string) => {
+    const at = args.indexOf(name);
+    return at > 1 ? args[at + 1] : undefined;
+  };
+  const url = (option("--url") ?? "http://127.0.0.1:8787").replace(/\/+$/, "");
+  const parsed = new URL(url);
+  if (
+    !(
+      parsed.protocol === "https:" ||
+      (parsed.protocol === "http:" && parsed.hostname === "127.0.0.1")
+    ) ||
+    parsed.pathname !== "/" ||
+    parsed.search
+  )
+    throw new ImportError("--url must be https://HOST or http://127.0.0.1:PORT, without a path.");
+  const bearer = process.env.GKE_TEAM_BEARER ?? "";
+  if (!bearer || /\s/.test(bearer))
+    throw new ImportError("Set GKE_TEAM_BEARER to your own team MCP bearer.");
+  const seconds = Number(option("--interval") ?? 20);
+  check(Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600);
+  const settle = Number(option("--settle") ?? 60);
+  check(Number.isInteger(settle) && settle >= 0 && settle <= 3600);
+  const sync = new ObsidianSync({
+    vault,
+    url,
+    bearer,
+    settleMs: settle * 1000,
+    open: args.includes("--no-open") ? undefined : openInBrowser,
+  });
+  if (args.includes("--once")) {
+    describe(await sync.tick());
+    return 0;
+  }
+  let stopping = false;
+  process.once("SIGINT", () => (stopping = true));
+  process.once("SIGTERM", () => (stopping = true));
+  console.log("Syncing " + vault + " with " + url + " every " + seconds + " s. Stop with Ctrl+C.");
+  while (!stopping) {
+    try {
+      describe(await sync.tick());
+    } catch (error) {
+      console.error(new Date().toISOString() + " sync paused: " + (error as Error).message);
+    }
+    for (let waited = 0; waited < seconds && !stopping; waited++)
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return 0;
 }

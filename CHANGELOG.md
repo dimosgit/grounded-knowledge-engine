@@ -4,6 +4,13 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Obsidian sync for team notes
+
+- `gke team obsidian` keeps a member's vault in sync with the team. Vault edits
+  become share previews that the member approves in the browser; nothing is
+  shared without that approval.
+- `/health` now names the signed-in member.
+
 ### Team notes: import and pilot stats
 
 - `gke team import` brings an existing notes folder (for example an Obsidian

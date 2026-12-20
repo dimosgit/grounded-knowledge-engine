@@ -84,7 +84,7 @@
     "test:ingest:unit": "tsx tools/ingest/unit-test.ts",
     "test:ingest": "tsx tools/ingest/ingest-integration-test.ts && tsx tools/ingest/source-aware-integration-test.ts",
     "team": "tsx tools/teams/main.ts",
-    "test:teams": "tsx tools/teams/team-test.ts && tsx tools/teams/work-test.ts && tsx tools/teams/replica-test.ts && tsx tools/teams/import-test && tsx tools/teams/import-safety-test.ts && tsx tools/teams/single-source-test.ts && tsx tools/teams/stats-test.ts",
+    "test:teams": "tsx tools/teams/team-test.ts && tsx tools/teams/work-test.ts && tsx tools/teams/replica-test.ts && tsx tools/teams/import-test && tsx tools/teams/import-safety-test.ts && tsx tools/teams/obsidian-test.ts && tsx tools/teams/single-source-test.ts && tsx tools/teams/stats-test.ts",
     "eval:teams:routing": "tsx tools/teams/routing-cli.ts",
     "eval:teams": "tsx tools/teams/eval.ts",
     "test:gke": "npm run test:teams && npm run eval:teams && npm run test:layers && npm run test:contracts && npm run test:contracts:integration && npm run test:mcp:catalog && npm run test:mcp:setup && npm run test:package && npm run test:mcp:transport && npm run test:mcp:http && npm run test:workspaces && npm run test:domain && npm run test:workspaces:mcp && npm run test:projects && npm run test:project-service && npm run test:checkpoints && npm run test:decisions && npm run test:project-review && npm run test:document-core && npm run test:document-snapshot && npm run test:answer-service && npm run test:grounding-service && npm run test:questions && npm run test:capture && npm run test:workspace-export && npm run smoke:mcp && npm run test:loop && npm run test:telemetry && npm run test:ingest:unit && npm run test:ingest && npm run test:retrieval",

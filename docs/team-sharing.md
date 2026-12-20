@@ -72,12 +72,25 @@ gke team import "$TEAM" /path/to/old-vault --as Jordan --authors authors.json --
 - **Same safety as a share.** Each note passes the share checks (16 KiB, control characters, secret-like values, the blocked phrase) and is saved through the durable outbox with a normal Git receipt. Refused notes are listed with the reason. The operator running `--apply` is the approver.
 - **Safe to repeat.** Notes already imported are skipped. The source folder is only read.
 
+## Obsidian sync
+
+Each member can keep the team notes in their own Obsidian vault. The sync runs on the member's computer and uses only that member's MCP bearer, so it can do exactly what their assistant can do.
+
+```sh
+GKE_TEAM_BEARER=… gke team obsidian ~/TeamVault --url http://127.0.0.1:8787
+```
+
+- **Team to vault.** Every active note is written into the vault every 20 seconds (`--interval`), with `team_note`, `contributor` and `date` frontmatter. Imported notes return to their original folders; other notes go to `notes/`. Withdrawn and superseded notes are removed unless edited locally.
+- **Vault to team, with approval.** A new or changed note becomes a share preview and its review page opens in the member's browser (`--no-open` prints the link only). Nothing reaches the team until the member approves the exact text. Editing your own note replaces it on approval. Editing a colleague's note proposes a separate note titled `… (revised)`. A cancelled or refused edit stays local and is not proposed again until it changes.
+- **Conflicts.** If the team's copy changes while you have an unshared edit, your edit is kept and the team's text is written beside it as `… (team version).md`.
+- **Limits.** Readers only receive notes. Deleting a file locally does not withdraw it; withdrawal is an operator action, and the next sync restores the file. Sync state is kept in `.gke-team-sync.json` in the vault.
+
 ## Verification and release gates
 
 Run `npm run test:teams`, `npm run eval:teams` and `npm run test:package`. All three run in `npm run test:gke`. The package test imports `grounded-knowledge-engine/grounding` from an isolated installed tarball. For in-memory use, `openMarkdownSnapshot([{path, markdown}])` returns a retriever and a caller-owned `close()` handle.
 
 The team tests exercise real local Git, separate processes, HTTP, approval, role changes, recovery, isolation, conflicting titles and withdrawal. Evals require at least 18 of 20 correct answers and 18 of 20 exact citations, all 20 empty cases ungrounded and a weak match withheld. A simulated provider changes one file across 20 revisions. All 1,000 in-flight answers must preserve the correct source, line, digest, contributor and revision. Reported RSS is an observation, with no deployment memory limit established.
 
-**Still required before real use.** Run the [reviewed acceptance plan](planning/2026-12-12-gke-teams-design-review.md) on the intended host. Verify work sign-in, callbacks, renewal and revocation on Claude Code and Codex. Validate the selected provider, agree approved clients, classifications, retention, regions, audit and takedown owners, then rehearse recovery and time onboarding with another operator. Direct editor sync, per-note permissions and an administration UI remain deferred.
+**Still required before real use.** Run the [reviewed acceptance plan](planning/2026-12-12-gke-teams-design-review.md) on the intended host. Verify work sign-in, callbacks, renewal and revocation on Claude Code and Codex. Validate the selected provider, agree approved clients, classifications, retention, regions, audit and takedown owners, then rehearse recovery and time onboarding with another operator. Per-note permissions and an administration UI remain deferred. The Obsidian sync is tested against a real local service with synthetic vaults, not yet with the Obsidian app on Windows.
 
 For client routing, run `npm run --silent eval:teams:routing` to print 40 synthetic prompts. Test each client separately with both connectors enabled in a synthetic environment. Record ordered knowledge calls per prompt outside the repo, excluding discovery. Use a JSON array with one row per ID, for example `{"id":"P1","calls":["personal"]}` or `{"id":"T1","calls":["team"]}`. Use `[]` for no calls. Score each run with `npm run eval:teams:routing -- /path/to/observations.json`. Any personal disclosure or fewer than 18 team-first attempts fails. Scorer tests alone provide no evidence of real client behavior.

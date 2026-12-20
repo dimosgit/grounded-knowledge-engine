@@ -106,7 +106,9 @@ export function teamServer(
       "Content-Security-Policy",
       "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'",
     );
-    res.setHeader("Referrer-Policy", "no-referrer");
+    // same-origin, not no-referrer: with no-referrer browsers send `Origin: null` on
+    // the approval form, which the origin check rightly refuses.
+    res.setHeader("Referrer-Policy", "same-origin");
     res.setHeader("X-Content-Type-Options", "nosniff");
     void handle(req, res).catch((error) => {
       if (res.headersSent) {
@@ -263,6 +265,7 @@ export function teamServer(
       res.end(
         JSON.stringify({
           ...info,
+          member: actor.name,
           role: actor.role,
           empty: !notes.length,
           paused: !!store.settings().paused,
