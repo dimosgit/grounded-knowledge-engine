@@ -55,6 +55,45 @@ try {
   ]) {
     await assert.rejects(simulated({ ...fixture, ...diff }).verify(), Denied);
   }
+  // Bitbucket: repository UUID, private, not a fork; token sent only to bitbucket.org.
+  const bitbucket = {
+    provider: "bitbucket",
+    id: "{0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a}",
+    repository: "example-team/notes",
+    author: "Avery",
+  };
+  const bbFixture = {
+    uuid: bitbucket.id,
+    full_name: bitbucket.repository,
+    is_private: true,
+    scm: "git",
+  };
+  const seen: string[] = [];
+  const bb = (data: object) =>
+    privateDestination(bitbucket, secret(), async (url) => {
+      seen.push(String(url));
+      return Response.json(data);
+    });
+  const bbTarget = bb(bbFixture);
+  await bbTarget.verify();
+  assert.equal(bbTarget.url, "https://bitbucket.org/example-team/notes.git");
+  assert.equal(bbTarget.origin, "https://bitbucket.org/");
+  assert.match(bbTarget.auth ?? "", /^Authorization: Basic /);
+  assert.deepEqual(seen, ["https://api.bitbucket.org/2.0/repositories/example-team/notes"]);
+  for (const diff of [
+    { is_private: false },
+    { uuid: "{00000000-0000-4000-8000-000000000000}" },
+    { full_name: "other/notes" },
+    { parent: { full_name: "upstream/notes" } },
+    { scm: "hg" },
+  ]) {
+    await assert.rejects(bb({ ...bbFixture, ...diff }).verify(), Denied);
+  }
+  for (const bad of [{ id: "42" }, { repository: "../notes" }, { author: "two words" }]) {
+    assert.throws(() => privateDestination({ ...bitbucket, ...bad }, secret()), Denied);
+  }
+  assert.throws(() => privateDestination({ ...bitbucket, provider: "gitlab" }, secret()), Denied);
+
   git("init", "--bare", "--initial-branch=main", remote);
   const old = save("Retired evidence");
   const current = save("Only this current decision may be exported.");
@@ -76,7 +115,9 @@ try {
   assert.equal(git("ls-tree", "--name-only", "main"), "");
   git("update-ref", "refs/heads/another", sha);
   await assert.rejects(replicate(store, "Admin", target), Denied);
-  console.log("Private replica checks passed with local Git and simulated visibility responses.");
+  console.log(
+    "Private replica checks passed with local Git and simulated GitHub and Bitbucket responses.",
+  );
 } finally {
   store.db.close();
   rmSync(tmp, { recursive: true, force: true });

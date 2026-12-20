@@ -4,6 +4,11 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Team copy to Bitbucket
+
+- `gke team replicate` can copy to a private Bitbucket Cloud repository, and
+  `--watch` keeps the copy current from its own operator process.
+
 ### Team answers from one strong note
 
 - Team answers can come from one strong note. The team service opts into a

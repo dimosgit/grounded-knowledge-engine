@@ -16,7 +16,7 @@ const help =
   "gke team serve DIR [PORT]\n" +
   "gke team pause|resume|audit|stats|doctor DIR\n" +
   "gke team backup|restore DIR NEW_DIRECTORY\n" +
-  "gke team replicate DIR --confirm-private < destination.json\n" +
+  "gke team replicate DIR --confirm-private [--watch SECONDS] < destination.json\n" +
   "gke team block DIR PHRASE\n" +
   "gke team withdraw DIR NOTE_ID";
 
@@ -31,6 +31,10 @@ export async function runTeam(args: string[]) {
 }
 async function execute(args: string[]) {
   const [command, directory, value, role] = args;
+  const option = (name: string) => {
+    const at = args.indexOf(name);
+    return at > 2 ? args[at + 1] : undefined;
+  };
   if (!command || command === "--help") {
     console.log(help);
     return 0;
@@ -69,7 +73,35 @@ async function execute(args: string[]) {
         JSON.parse(readFileSync(0, "utf8")),
         process.env.GKE_TEAM_REPLICA_TOKEN ?? "",
       );
-      console.log(JSON.stringify(await replicate(store, operator, target)));
+      const watch = option("--watch");
+      if (!watch) {
+        console.log(JSON.stringify(await replicate(store, operator, target)));
+      } else {
+        // Continuous copy, run as its own operator process so the token never
+        // reaches the team server. Failures are reported and retried; the
+        // replica keeps its last verified commit meanwhile.
+        const seconds = Number(watch);
+        check(Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600);
+        let stopping = false;
+        const stop = () => (stopping = true);
+        process.once("SIGINT", stop);
+        process.once("SIGTERM", stop);
+        console.log("Copying approved notes every " + seconds + " s. Stop with Ctrl+C.");
+        while (!stopping) {
+          try {
+            const result = await replicate(store, operator, target);
+            if (result.changed)
+              console.log(new Date().toISOString() + " copied " + result.activeNotes + " notes");
+          } catch {
+            console.error(
+              new Date().toISOString() +
+                " copy skipped: team paused, destination changed or unreachable; retrying",
+            );
+          }
+          for (let waited = 0; waited < seconds && !stopping; waited++)
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+      }
     } else if (command === "link" && value && role) {
       const subject = readFileSync(0, "utf8").trim();
       check(subject && subject.length <= 512 && !subject.includes("\n") && workConfig(store));

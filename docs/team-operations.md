@@ -87,7 +87,11 @@ Provision a dedicated empty private GitHub repository without a README, other br
 { "id": "42", "repository": "example/notes", "author": "Jordan" }
 ```
 
+**Bitbucket Cloud** works the same way. Create an empty private repository and a repository access token with contents read and write. Use `"provider": "bitbucket"`, the workspace and repository slug, and the repository UUID with braces as `id`, for example `{ "provider": "bitbucket", "id": "{0f8e7d6c-5b4a-4392-8170-6f5e4d3c2b1a}", "repository": "example-team/notes", "author": "Jordan" }`. The command checks that the repository is private, not a fork and still has that UUID. The token goes only to `bitbucket.org` as a Git header, never into a URL.
+
 Only after explicit approval to transmit the active notes, the operator can run `gke team replicate "$TEAM" --confirm-private < "$INPUTS/team-destination.json"`. The command checks [repository metadata](https://docs.github.com/en/rest/repos/repos#get-a-repository), binds the destination to the team store, verifies the active file digests and receipts, and builds an independent tree. It refuses unexpected refs or divergence. Keep the token out of the server environment. A lost acknowledgment can be retried against the recorded commit. No automatic force-push or history repair is provided.
+
+Add `--watch SECONDS` (5–3600) to keep copying: the command stays running, checks every interval and pushes only when approved notes changed. Run it as its own operator process, so the token never reaches the team server. If the team is paused or the destination is unreachable or changed, it reports that and retries, and the destination keeps its last verified commit.
 
 A withdrawal takes effect locally first. Restrict replica access immediately during an incident. The next approved export drops withdrawn and superseded files from the active tree. Previous commits, clones, backups and previously delivered answers remain. Escalate any required history removal to the named repository and privacy owners.
 
