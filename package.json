@@ -48,7 +48,7 @@
     "test:named-term-gate": "tsx tools/grounding/named-term-gate-test.ts",
     "test:match-parity": "tsx tools/grounding/match-parity-test.ts",
     "test:fts-window": "tsx tools/grounding/fts-window-test.ts",
-    "test:retrieval": "npm run test:word-match && npm run test:compound-terms && npm run test:bench && npm run test:answer-document-paths && npm run test:named-term-gate && npm run test:match-parity && npm run test:fts-window && npm run test:index-reuse && npm run test:evaluator && npm run eval:workspace -- --backend bm25 && npm run eval:workspace -- --backend sqlite && npm run eval:demo -- --backend bm25 && npm run eval:demo -- --backend sqlite",
+    "test:retrieval": "npm run test:word-match && npm run test:compound-terms && npm run test:bench && npm run test:answer-document-paths && npm run test:named-term-gate && npm run test:match-parity && npm run test:fts-window && npm run test:index-reuse && npm run test:index-recheck-sharing && npm run test:evaluator && npm run eval:workspace -- --backend bm25 && npm run eval:workspace -- --backend sqlite && npm run eval:demo -- --backend bm25 && npm run eval:demo -- --backend sqlite",
     "smoke:mcp": "tsx tools/kb-mcp-server/smoke-test.ts",
     "test:mcp:catalog": "tsx tools/kb-mcp-server/schema-budget-test.ts",
     "test:mcp:setup": "node scripts/configure-mcp-test.mjs",
@@ -95,6 +95,7 @@
     "test:contracts:integration": "tsx tools/projects/contract-integration-test.ts",
     "test:document-snapshot": "tsx tools/grounding/document-snapshot-test.ts && tsx tools/grounding/document-snapshot-test.ts --sqlite",
     "test:index-reuse": "tsx tools/grounding/index-reuse-test.ts",
+    "test:index-recheck-sharing": "tsx tools/grounding/index-recheck-sharing-test.ts",
     "bench:mcp": "tsx tools/grounding/bench/scale-bench.ts --transport mcp",
     "eval:demo": "tsx tools/grounding/evaluate-retrieval.ts --file tools/grounding/eval/qa-set.json --scan-root demo-kb --refresh --deterministic"
   },
