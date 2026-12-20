@@ -15,7 +15,7 @@ https://github.com/user-attachments/assets/d00c977b-9538-4835-94d5-26350136eb34
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-overview-dark.svg">
-  <img alt="AI assistants and the Cockpit share a local engine backed by Markdown and a rebuildable index. Offline evals measure recall, citation coverage, and abstention accuracy." src="docs/architecture-overview.svg">
+  <img alt="An AI agent asks over local MCP. GKE finds evidence in an index rebuilt from your Markdown files and answers with the file, the line and a 0–100 confidence score. Capture saves findings to Markdown, resume reads decisions and next steps, and offline evals check recall, citation coverage and abstention." src="docs/architecture-overview.svg">
 </picture>
 
 - **Ask.** Get file-and-line citations and an explanation of the 0–100 confidence score.
