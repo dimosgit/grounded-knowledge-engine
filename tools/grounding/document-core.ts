@@ -138,7 +138,9 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
 }
 
 export function getDocumentTitle(body: string, relPath: string): string {
-  const heading = body.match(/^#\s+(.+)$/m);
+  // Spaces or tabs only after "#": \s would cross a newline and overlap with
+  // the capture, which CodeQL flags as slow on crafted input.
+  const heading = body.match(/^#[ \t]+(\S.*)$/m);
   if (heading?.[1]) return heading[1].trim();
   return path.basename(relPath, path.extname(relPath));
 }

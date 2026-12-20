@@ -197,11 +197,12 @@ export class WorkIdentity {
         if (!(error instanceof Denied)) throw error;
       }
     }
-    check(
-      req.method === "GET" &&
-        this.flows.size < 256 &&
-        /^\/review\/[a-f0-9-]{36}$/.test(req.url ?? ""),
-    );
+    check(req.method === "GET" && /^\/review\/[a-f0-9-]{36}$/.test(req.url ?? ""));
+    // Only an existing share starts a sign-in, so anonymous requests for made-up
+    // ids cannot hold flow slots. When the slots are full, the oldest flow gives
+    // way instead of refusing every new sign-in.
+    check(this.store.share(req.url!.slice("/review/".length)) !== undefined);
+    if (this.flows.size >= 256) this.flows.delete(this.flows.keys().next().value!);
     const state = secret(),
       verifier = secret(),
       key = secret();

@@ -154,6 +154,10 @@ try {
   const preview = (await rpc("team_share_preview", args)).structuredContent;
   assert.equal(preview.reviewUrl, origin + "/review/" + preview.id);
   const review = new URL(preview.reviewUrl).pathname;
+  // Made-up review ids start no sign-in, and a flood of real ones evicts the
+  // oldest flows instead of locking out the next person.
+  assert.equal((await send("/review/00000000-0000-4000-8000-000000000000")).status, 403);
+  for (let i = 0; i < 300; i++) assert.equal((await send(review)).status, 303);
   const start = await send(review);
   const auth = new URL(start.headers.location!);
   assert.equal(auth.origin, issuer);
