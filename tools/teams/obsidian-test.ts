@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { importNotes } from "./import.js";
@@ -270,6 +279,24 @@ try {
   assert.equal(answer.citations[0].date.slice(0, 10), "2026-11-18");
   void anna;
 
+  // 8b. A symlinked folder in the vault never lets a note be written outside it.
+  const outside = path.join(tmp, "outside");
+  const linkedVault = path.join(tmp, "linked-vault");
+  mkdirSync(outside);
+  mkdirSync(linkedVault);
+  symlinkSync(outside, path.join(linkedVault, "notes"), "dir");
+  const linked = new ObsidianSync({
+    vault: linkedVault,
+    url: origin,
+    bearer: rae.mcp,
+    settleMs: 0,
+  });
+  const write = (linked as unknown as { write(file: string, text: string): string }).write.bind(
+    linked,
+  );
+  assert.throws(() => write("notes/escape.md", "x"), /symlink/);
+  assert.deepEqual(readdirSync(outside), [], "nothing was written through the symlink");
+
   // 9. Weekly gate counts: approved shares only, imports and excluded owners left out.
   // Rae's answer above cited Anna's note; Anna citing herself must not count.
   const annaNote = store.all("saved").find((row) => row.actor === "Anna")!;
@@ -290,7 +317,7 @@ try {
   assert.equal(withoutOwner.sharers, 0);
   assert.equal(withoutOwner.colleague_citations, 0);
   console.log(
-    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, answers and weekly counts.",
+    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, symlinked folders, answers and weekly counts.",
   );
 } finally {
   server.close();

@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -110,6 +112,14 @@ export function draftFromFile(file: string, text: string) {
  * ".", empty or hidden parts, no backslashes, drive letters or characters that
  * Windows refuses. Returns false for anything else.
  */
+function isLink(file: string) {
+  try {
+    return lstatSync(file).isSymbolicLink();
+  } catch {
+    return false;
+  }
+}
+
 export function safeRelative(file: string) {
   const parts = file.split("/");
   return (
@@ -189,10 +199,19 @@ export class ObsidianSync {
   // Every vault path is checked here, so no state entry, note text or server
   // reply can make the sync write or delete outside the vault.
   private abs(file: string) {
-    const root = path.resolve(this.options.vault);
-    const full = path.resolve(root, ...file.split("/"));
+    const root = realpathSync(path.resolve(this.options.vault));
+    const parts = file.split("/");
+    const full = path.resolve(root, ...parts);
     if (!safeRelative(file) || !full.startsWith(root + path.sep))
       throw new Error("Refused a path outside the vault.");
+    // A symlinked folder or file inside the vault could point outside it, and
+    // a colleague's note can choose its folder. Never write or delete through one.
+    let at = root;
+    for (const part of parts) {
+      at = path.join(at, part);
+      if (!existsSync(at) && !isLink(at)) break;
+      if (isLink(at)) throw new Error("Refused a path through a symlink in the vault.");
+    }
     return full;
   }
   private write(file: string, text: string) {
@@ -366,7 +385,11 @@ export class ObsidianSync {
       const approvedHere = tracked!.digest === "" && tracked!.id === note.id;
       if (editedLocally && !approvedHere) {
         // Keep the member's unshared edit; put the team's newer text beside it.
-        const copy = file.replace(/\.md$/, " (team version).md");
+        // Never overwrite a file of the member's own with that name: only a copy
+        // this sync wrote before (kept in ignored) may be replaced.
+        let copy = file.replace(/\.md$/, " (team version).md");
+        for (let n = 2; existsSync(this.abs(copy)) && !state.ignored.includes(copy); n++)
+          copy = file.replace(/\.md$/, " (team version " + n + ").md");
         this.write(copy, text);
         if (!state.ignored.includes(copy)) state.ignored.push(copy);
         report.conflicts.push(copy);
