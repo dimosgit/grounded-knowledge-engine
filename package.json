@@ -115,14 +115,14 @@
   },
   "dependencies": {
     "@opentelemetry/api": "~1.10.0",
-    "@opentelemetry/context-async-hooks": "^3.1.2",
-    "@opentelemetry/exporter-metrics-otlp-http": "^0.302.0",
-    "@opentelemetry/exporter-trace-otlp-http": "^0.302.0",
+    "@opentelemetry/context-async-hooks": "^3.2.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.303.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.303.0",
     "@opentelemetry/resources": "^3.1.2",
     "@opentelemetry/sdk-metrics": "^3.1.2",
     "@opentelemetry/sdk-trace": "^3.1.2",
     "exceljs": "^4.4.0",
-    "mammoth": "^1.13.0",
+    "mammoth": "^1.13.1",
     "unpdf": "^1.6.2"
   },
   "overrides": {
@@ -133,14 +133,14 @@
     "@eslint/js": "^9.39.4",
     "@types/node": "^25.9.3",
     "@types/pdfkit": "^0.17.6",
-    "docx": "^9.15.4",
+    "docx": "^9.17.0",
     "eslint": "^9.39.4",
     "eslint-config-prettier": "^9.1.2",
     "globals": "^15.15.0",
-    "pdfkit": "^0.20.2",
-    "prettier": "^3.10.1",
-    "tsx": "^4.23.15",
+    "pdfkit": "^0.21.0",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.76.0"
   }
 }
