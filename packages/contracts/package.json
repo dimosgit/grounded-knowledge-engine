@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./grounding": "./src/grounding.ts",
     "./projects": "./src/projects.ts",
     "./decisions": "./src/decisions.ts",
     "./lifecycle": "./src/lifecycle.ts",

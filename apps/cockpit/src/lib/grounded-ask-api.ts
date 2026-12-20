@@ -1,10 +1,8 @@
+import type { EvidenceConfidence } from "@gke/contracts/grounding";
+
 const GROUNDED_ASK_ROOT = "/__gke/ask";
 
-export interface GroundedConfidence {
-  label: "low" | "medium" | "high" | string;
-  score: number;
-  rationale?: string;
-}
+export type GroundedConfidence = EvidenceConfidence;
 
 export interface GroundedGate {
   pass: boolean;

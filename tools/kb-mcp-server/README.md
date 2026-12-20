@@ -36,12 +36,25 @@ The `full` profile additionally exposes:
   questions use the shared atomic mutation service, so exact normalized
   duplicates return `unchanged` instead of adding another entry.
 
+Both answer tools include an **Evidence confidence** footer in compact and
+full text, including fast answers. Clients should preserve the rating, rationale
+and workspace-relative file-and-line citations in the final reply. The score
+describes local evidence strength. It does not estimate the probability that
+a claim is true or current.
+
+The structured answer requires `confidence` and `citations`. Scores range from
+0 to 1 and display as high (75–100), medium (50–74) or low (0–49). When
+nothing matches, `confidence.label` is `ungrounded`, `confidence.score` is
+`null` and `citations` is empty. The footer shows `N/A · Ungrounded`. When the
+strict gate withholds an answer, the footer labels any citations as matches
+only. Other tools such as project resume provide unscored records.
+
 Automatic retention through `kb.answer_and_capture` is update-first. Without
 `noteBody`, `captureStrategy=auto` never writes. With `noteBody` it resolves one
 home in this order and appends the finding there:
 
 1. The project record named by `projectId` (or implied by `notePath` or the top
-   citation): a dated, newest-first entry in `Last meaningful change`, with
+   retrieval hit): a dated, newest-first entry in `Last meaningful change`, with
    `updated` bumped.
 2. An existing `notePath`, the same-slug note, a fuzzy duplicate candidate, or
    the cited topic or term: a dated section appended in place.

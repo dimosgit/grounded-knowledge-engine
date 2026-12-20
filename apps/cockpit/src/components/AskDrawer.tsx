@@ -1,3 +1,4 @@
+import { formatAnswerEvidence } from "@gke/contracts/grounding";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, BookOpenCheck, Check, LoaderCircle, Search, X } from "lucide-react";
@@ -250,40 +251,25 @@ export function AskDrawer({
                   <div className="mt-5 space-y-4">
                     <section className="rounded border border-border-subtle bg-surface-container p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <div className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
-                            {answer.abstained ? "No verified answer" : "Answer"}
-                          </div>
-                          <p className="mt-1 text-sm text-on-surface-variant">
-                            {answer.abstained
-                              ? "The strict evidence gate did not find enough support for a reliable answer."
-                              : "Extracted directly from the best-matching local source."}
-                          </p>
+                        <div className="text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
+                          {answer.abstained ? "No verified answer" : "Answer"}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <StatusBadge
-                            label={`Confidence: ${answer.confidence.label} (${answer.confidence.score})`}
-                            positive={answer.confidence.label === "high"}
-                          />
-                          <StatusBadge
-                            label={
-                              answer.gate.pass ? "Evidence gate passed" : "Evidence gate failed"
-                            }
-                            positive={answer.gate.pass}
-                          />
-                        </div>
+                        <StatusBadge
+                          label={answer.gate.pass ? "Evidence gate passed" : "Evidence gate failed"}
+                          positive={answer.gate.pass}
+                        />
                       </div>
                       <div className="grounded-answer-content mt-5 text-sm leading-6 text-on-surface">
                         {answer.answer}
                       </div>
+                      <AnswerEvidence answer={answer} />
                     </section>
 
                     <details className="rounded border border-border-subtle bg-surface-container p-4">
                       <summary className="cursor-pointer text-sm font-semibold">
-                        Why this answer is grounded
+                        Evidence checks and token usage
                       </summary>
                       <div className="mt-3 space-y-3 text-sm text-on-surface-variant">
-                        {answer.confidence.rationale && <p>{answer.confidence.rationale}</p>}
                         {!answer.gate.pass && answer.gate.reasons.length > 0 && (
                           <ul className="list-disc space-y-1 pl-5 text-amber-200">
                             {answer.gate.reasons.map((reason) => (
@@ -304,29 +290,6 @@ export function AskDrawer({
                           </p>
                         )}
                       </div>
-                    </details>
-
-                    <details className="rounded border border-border-subtle bg-surface-container p-4">
-                      <summary className="cursor-pointer text-sm font-semibold">
-                        View sources ({answer.citations.length})
-                      </summary>
-                      {answer.citations.length > 0 ? (
-                        <div className="mt-3 space-y-2">
-                          {answer.citations.map((citation) => (
-                            <div
-                              key={`${citation.path}:${citation.line}`}
-                              className="break-all font-mono text-xs text-on-surface-variant"
-                            >
-                              {citation.path}:{citation.line}
-                              {citation.score === undefined ? "" : ` · score ${citation.score}`}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mt-3 text-sm text-on-surface-variant">
-                          No citations returned.
-                        </p>
-                      )}
                     </details>
 
                     <details className="rounded border border-border-subtle bg-surface-container p-4">
@@ -427,6 +390,20 @@ export function AskDrawer({
           document.body,
         )}
     </>
+  );
+}
+
+function AnswerEvidence({ answer }: { answer: GroundedAnswer }) {
+  const { rating, sources, rationale } = formatAnswerEvidence(answer);
+  return (
+    <footer className="mt-4 space-y-2 border-t border-border-subtle pt-3 text-sm text-on-surface-variant">
+      <StatusBadge
+        label={rating}
+        positive={!answer.abstained && answer.confidence.label === "high"}
+      />
+      <p className="break-all font-mono text-xs">{sources}</p>
+      <p>{rationale}</p>
+    </footer>
   );
 }
 

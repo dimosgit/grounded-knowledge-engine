@@ -97,9 +97,11 @@ describe("grounded Ask drawer", () => {
     await user.click(screen.getByRole("button", { name: "Ask local knowledge" }));
 
     expect(await screen.findByText(/Routing prefers explicit context/)).toBeInTheDocument();
-    expect(screen.getByText("Confidence: high (0.87)")).toBeInTheDocument();
+    expect(screen.getByText("Evidence confidence · 87/100 · High")).toBeVisible();
+    expect(screen.getByText("Strong local evidence")).toBeVisible();
+    expect(screen.getByText("Sources · kb/topics/capture-routing.md:12")).toBeVisible();
     expect(screen.getByText("Evidence gate passed")).toBeInTheDocument();
-    expect(screen.getAllByText(/capture-routing\.md:12 · score 18\.4/)).toHaveLength(2);
+    expect(screen.getByText(/capture-routing\.md:12 · score 18\.4/)).toBeInTheDocument();
     expect(screen.getByText("Explicit route fields take precedence.")).toBeInTheDocument();
     expect(screen.getByText(/Visible tokens: ~44/)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -144,7 +146,10 @@ describe("grounded Ask drawer", () => {
 
     expect(await screen.findByText("No verified answer")).toBeInTheDocument();
     expect(screen.getByText("no evidence hits")).toBeInTheDocument();
-    expect(screen.getByText("No citations returned.")).toBeInTheDocument();
+    expect(screen.getByText("Evidence confidence · N/A · Ungrounded")).toBeVisible();
+    expect(screen.getByText("Sources · None")).toBeVisible();
+    expect(screen.getByText("No supporting local evidence was found.")).toBeVisible();
+    expect(screen.queryByText(/15\/100/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Capture answer" })).not.toBeInTheDocument();
   });
 });

@@ -86,13 +86,21 @@ const groundedOutputSchema: JsonSchema = {
     answer: { type: "string" },
     abstained: { type: "boolean" },
     citations: { type: "array", items: citationSchema },
-    confidence: { type: "object" },
+    confidence: {
+      type: "object",
+      properties: {
+        label: { enum: ["low", "medium", "high", "ungrounded"] },
+        score: { type: ["number", "null"], minimum: 0, maximum: 1 },
+        rationale: { type: "string" },
+      },
+      required: ["label", "score", "rationale"],
+    },
     tokenUsage: { type: "object" },
     timings: { type: "object" },
     slo: { type: "object" },
     warnings: { type: "array", items: { type: "string" } },
   },
-  required: ["question", "answer", "abstained", "citations"],
+  required: ["question", "answer", "abstained", "confidence", "citations"],
 };
 
 const answerCaptureOutputSchema: JsonSchema = {
@@ -460,8 +468,8 @@ function answerAndCaptureTool(options: CatalogOptions): ToolDefinition {
     name: "kb.answer_and_capture",
     title: "Answer From Grounded Knowledge",
     description: options.writesEnabled
-      ? "Primary grounded Q&A tool. Call directly without pre-search. captureStrategy=auto with noteBody retains a durable finding update-first: it updates the owning project or note and creates one only when no home exists."
-      : "Primary grounded Q&A tool. Call directly without pre-search; retention is unavailable because writes are disabled.",
+      ? "Call directly without pre-search. Show Evidence confidence and citations. Auto retains noteBody in the owning project or note first."
+      : "Call directly without pre-search. Show Evidence confidence and citations. Writes disabled.",
     annotations: options.writesEnabled ? annotations.additiveWrite : annotations.read,
     inputSchema: {
       type: "object",
