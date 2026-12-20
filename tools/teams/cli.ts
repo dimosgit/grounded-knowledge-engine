@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { check, initTeam, Store, type Role, validUser } from "./store.js";
 import { validateConfig, installWork, workConfig, WorkIdentity } from "./identity.js";
 import { copyTeam, inspectTeam, teamStats } from "./operations.js";
-import { privateDestination, replicate } from "./replica.js";
+import { privateDestination, replicate, watchReplica } from "./replica.js";
 import { ImportError, importNotes } from "./import.js";
 import { teamServer } from "./server.js";
 
@@ -82,8 +82,8 @@ async function execute(args: string[]) {
         console.log(JSON.stringify(await replicate(store, operator, target)));
       } else {
         // Continuous copy, run as its own operator process so the token never
-        // reaches the team server. Failures are reported and retried; the
-        // replica keeps its last verified commit meanwhile.
+        // reaches the team server. The replica keeps its last verified commit
+        // while a copy fails.
         const seconds = Number(watch);
         check(Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600);
         let stopping = false;
@@ -91,20 +91,15 @@ async function execute(args: string[]) {
         process.once("SIGINT", stop);
         process.once("SIGTERM", stop);
         console.log("Copying approved notes every " + seconds + " s. Stop with Ctrl+C.");
-        while (!stopping) {
-          try {
-            const result = await replicate(store, operator, target);
-            if (result.changed)
-              console.log(new Date().toISOString() + " copied " + result.activeNotes + " notes");
-          } catch {
-            console.error(
-              new Date().toISOString() +
-                " copy skipped: team paused, destination changed or unreachable; retrying",
-            );
-          }
-          for (let waited = 0; waited < seconds && !stopping; waited++)
-            await new Promise((resolve) => setTimeout(resolve, 1000));
-        }
+        const code = await watchReplica({
+          seconds,
+          copy: () => replicate(store, operator, target),
+          stopped: () => stopping,
+          paused: () => !!store.settings().paused,
+          log: (line) => console.log(line),
+          warn: (line) => console.error(line),
+        });
+        if (code) return code;
       }
     } else if (command === "link" && value && role) {
       const subject = readFileSync(0, "utf8").trim();
