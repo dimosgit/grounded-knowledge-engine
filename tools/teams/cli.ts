@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { check, initTeam, Store, type Role, validUser } from "./store.js";
 import { validateConfig, installWork, workConfig, WorkIdentity } from "./identity.js";
 import { copyTeam, inspectTeam } from "./operations.js";
-import { privateDestination, replicate } from "./replica.js";
+import { privateDestination, replicate, watchReplica } from "./replica.js";
 import { teamServer } from "./server.js";
 
 const help =
@@ -16,7 +16,7 @@ const help =
   "gke team serve DIR [PORT]\n" +
   "gke team pause|resume|audit|stats|doctor DIR\n" +
   "gke team backup|restore DIR NEW_DIRECTORY\n" +
-  "gke team replicate DIR --confirm-private < destination.json\n" +
+  "gke team replicate DIR --confirm-private [--watch SECONDS] < destination.json\n" +
   "gke team block DIR PHRASE\n" +
   "gke team withdraw DIR NOTE_ID";
 
@@ -31,6 +31,10 @@ export async function runTeam(args: string[]) {
 }
 async function execute(args: string[]) {
   const [command, directory, value, role] = args;
+  const option = (name: string) => {
+    const at = args.indexOf(name);
+    return at > 2 ? args[at + 1] : undefined;
+  };
   if (!command || command === "--help") {
     console.log(help);
     return 0;
@@ -69,7 +73,30 @@ async function execute(args: string[]) {
         JSON.parse(readFileSync(0, "utf8")),
         process.env.GKE_TEAM_REPLICA_TOKEN ?? "",
       );
-      console.log(JSON.stringify(await replicate(store, operator, target)));
+      const watch = option("--watch");
+      if (!watch) {
+        console.log(JSON.stringify(await replicate(store, operator, target)));
+      } else {
+        // Continuous copy, run as its own operator process so the token never
+        // reaches the team server. The replica keeps its last verified commit
+        // while a copy fails.
+        const seconds = Number(watch);
+        check(Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600);
+        let stopping = false;
+        const stop = () => (stopping = true);
+        process.once("SIGINT", stop);
+        process.once("SIGTERM", stop);
+        console.log("Copying approved notes every " + seconds + " s. Stop with Ctrl+C.");
+        const code = await watchReplica({
+          seconds,
+          copy: () => replicate(store, operator, target),
+          stopped: () => stopping,
+          paused: () => !!store.settings().paused,
+          log: (line) => console.log(line),
+          warn: (line) => console.error(line),
+        });
+        if (code) return code;
+      }
     } else if (command === "link" && value && role) {
       const subject = readFileSync(0, "utf8").trim();
       check(subject && subject.length <= 512 && !subject.includes("\n") && workConfig(store));
