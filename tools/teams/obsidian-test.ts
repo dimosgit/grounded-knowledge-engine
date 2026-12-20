@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { importNotes } from "./import.js";
 import { teamStats } from "./operations.js";
+import { runTeam } from "./cli.js";
 import { ObsidianSync } from "./obsidian.js";
 import { teamServer } from "./server.js";
 import { initTeam, Store } from "./store.js";
@@ -213,6 +214,56 @@ try {
       !existsSync(path.join(raeVault, "..", "outside.md")),
   );
 
+  // 3e. A local edit is never overwritten by a newer team version, and a
+  // member's own file is never taken for the team's copy.
+  const raeQuote = path.join(raeVault, "calls/2026-11-20-quote-review.md");
+  const mine = "# Mine\n\nRae wrote this file herself.\n";
+  writeFileSync(raeQuote, readFileSync(raeQuote, "utf8") + "\nRae's own reminder.\n");
+  writeFileSync(
+    own,
+    readFileSync(own, "utf8").replace("margin and VAT", "margin, VAT and currency"),
+  );
+  report = await benSync.tick();
+  await decide(report.proposed[0].reviewUrl, "Ben", ben.browser);
+  await wait();
+  await benSync.tick();
+  // An approved replacement is a new note: the edited file stays, the new text
+  // arrives beside it.
+  report = await raeSync.tick();
+  assert.deepEqual(report.written, ["calls/2026-11-20-quote-review (2).md"]);
+  assert.deepEqual(report.removed, [], "the locally edited file is not removed");
+  assert.match(readFileSync(raeQuote, "utf8"), /Rae's own reminder/);
+  assert.doesNotMatch(readFileSync(raeQuote, "utf8"), /currency/);
+  const latest = "calls/2026-11-20-quote-review (2).md";
+  assert.match(readFileSync(path.join(raeVault, latest), "utf8"), /currency/);
+  // The same note arriving in a newer version over a local edit: the team text
+  // goes into a "(team version)" copy, skipping a file of Rae's with that name.
+  const stateFile = path.join(raeVault, ".gke-team-sync.json");
+  const staleTeamVersion = () => {
+    const saved = JSON.parse(readFileSync(stateFile, "utf8"));
+    saved.files[latest].digest = "older";
+    writeFileSync(stateFile, JSON.stringify(saved));
+  };
+  writeFileSync(path.join(raeVault, latest), "# Rae's rewrite\n\nNot shared.\n");
+  const ownCopy = path.join(raeVault, "calls/2026-11-20-quote-review (2) (team version).md");
+  writeFileSync(ownCopy, mine);
+  staleTeamVersion();
+  report = await raeSync.tick();
+  const teamCopy = "calls/2026-11-20-quote-review (2) (team version 2).md";
+  assert.deepEqual(report.conflicts, [teamCopy]);
+  assert.equal(
+    readFileSync(path.join(raeVault, latest), "utf8"),
+    "# Rae's rewrite\n\nNot shared.\n",
+  );
+  assert.equal(readFileSync(ownCopy, "utf8"), mine, "Rae's own file is untouched");
+  assert.match(readFileSync(path.join(raeVault, teamCopy), "utf8"), /currency/);
+  // Next time the sync replaces its own copy instead of adding another.
+  staleTeamVersion();
+  report = await raeSync.tick();
+  assert.deepEqual(report.conflicts, [teamCopy]);
+  assert.equal(readFileSync(ownCopy, "utf8"), mine);
+  assert.equal((await raeSync.tick()).conflicts.length, 0, "an unchanged team adds no copy");
+
   // 4. Cancelled edits stay local and are not proposed again until changed.
   writeFileSync(path.join(benVault, "topics", "Draft.md"), "# Draft idea\n\nNot ready.\n");
   report = await benSync.tick();
@@ -297,6 +348,47 @@ try {
   assert.throws(() => write("notes/escape.md", "x"), /symlink/);
   assert.deepEqual(readdirSync(outside), [], "nothing was written through the symlink");
 
+  // 8c. The `gke team obsidian` command: one pass with --once, and every
+  // setting checked before anything runs.
+  const cliVault = path.join(tmp, "cli-vault");
+  mkdirSync(cliVault);
+  const run = async (bearer: string | undefined, ...extra: string[]) => {
+    const saved = process.env.GKE_TEAM_BEARER;
+    if (bearer === undefined) delete process.env.GKE_TEAM_BEARER;
+    else process.env.GKE_TEAM_BEARER = bearer;
+    const log = console.log;
+    console.log = () => {};
+    try {
+      return await runTeam(["obsidian", cliVault, ...extra]);
+    } finally {
+      console.log = log;
+      if (saved === undefined) delete process.env.GKE_TEAM_BEARER;
+      else process.env.GKE_TEAM_BEARER = saved;
+    }
+  };
+  const onePass = ["--once", "--no-open", "--settle", "0"];
+  assert.equal(await run(rae.mcp, "--url", origin + "/", ...onePass), 0);
+  assert.ok(existsSync(path.join(cliVault, "calls/carrier.md")), "one pass pulled the notes");
+  for (const bad of [
+    "http://example.com",
+    "ftp://127.0.0.1:1",
+    origin + "/mcp",
+    origin + "/?next=x",
+  ])
+    await assert.rejects(run(rae.mcp, "--url", bad, ...onePass), bad);
+  await assert.rejects(run(undefined, "--url", origin, ...onePass), "no bearer");
+  await assert.rejects(run("two words", "--url", origin, ...onePass), "bearer with a space");
+  for (const [flag, value] of [
+    ["--interval", "4"],
+    ["--interval", "3601"],
+    ["--interval", "1.5"],
+    ["--settle", "-1"],
+  ])
+    await assert.rejects(
+      run(rae.mcp, "--url", origin, "--once", "--no-open", flag, value),
+      flag + " " + value,
+    );
+
   // 9. Weekly gate counts: approved shares only, imports and excluded owners left out.
   // Rae's answer above cited Anna's note; Anna citing herself must not count.
   const annaNote = store.all("saved").find((row) => row.actor === "Anna")!;
@@ -304,7 +396,7 @@ try {
   const stats = teamStats(store);
   assert.deepEqual(
     { sharers: stats.sharers, shares: stats.shares, byMember: stats.byMember },
-    { sharers: 1, shares: 6, byMember: [{ member: "Ben", shares: 6 }] },
+    { sharers: 1, shares: 7, byMember: [{ member: "Ben", shares: 7 }] },
     "Ben's approved shares count; the imported notes do not",
   );
   assert.equal(
@@ -317,7 +409,7 @@ try {
   assert.equal(withoutOwner.sharers, 0);
   assert.equal(withoutOwner.colleague_citations, 0);
   console.log(
-    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, symlinked folders, answers and weekly counts.",
+    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, symlinked folders, local-edit copies, the obsidian command, answers and weekly counts.",
   );
 } finally {
   server.close();
