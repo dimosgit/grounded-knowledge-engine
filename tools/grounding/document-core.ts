@@ -77,28 +77,37 @@ export async function readDocumentEntries(
     } catch {
       continue;
     }
-    const { body, frontmatter, bodyLineOffset } = file.relPath.endsWith(".md")
-      ? parseFrontmatter(raw)
-      : { body: raw, frontmatter: {}, bodyLineOffset: 0 };
-    entries.push({
-      file,
-      raw,
-      document: {
-        id: entries.length,
-        relPath: file.relPath,
-        body,
-        bodyLineOffset,
-        frontmatter,
-        title: getDocumentTitle(body, file.relPath),
-        aliases: frontmatterList(frontmatter.aliases),
-        track: inferTrack(file.relPath, frontmatter, domain),
-        module: normalizeScalar(frontmatter.module),
-        sourceKind: inferSourceKind(file.relPath, domain),
-        isArchive: file.relPath.startsWith("kb/archive/"),
-      },
-    });
+    entries.push(markdownEntry(file, raw, entries.length, domain));
   }
   return entries;
+}
+
+export function markdownEntry(
+  file: CandidateFile,
+  raw: string,
+  id: number,
+  domain: DomainProfile = DEFAULT_DOMAIN_PROFILE,
+): DocumentSnapshotEntry {
+  const { body, frontmatter, bodyLineOffset } = file.relPath.endsWith(".md")
+    ? parseFrontmatter(raw)
+    : { body: raw, frontmatter: {}, bodyLineOffset: 0 };
+  return {
+    file,
+    raw,
+    document: {
+      id,
+      relPath: file.relPath,
+      body,
+      bodyLineOffset,
+      frontmatter,
+      title: getDocumentTitle(body, file.relPath),
+      aliases: frontmatterList(frontmatter.aliases),
+      track: inferTrack(file.relPath, frontmatter, domain),
+      module: normalizeScalar(frontmatter.module),
+      sourceKind: inferSourceKind(file.relPath, domain),
+      isArchive: file.relPath.startsWith("kb/archive/"),
+    },
+  };
 }
 
 export async function loadDocumentSnapshot(
@@ -129,7 +138,9 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
 }
 
 export function getDocumentTitle(body: string, relPath: string): string {
-  const heading = body.match(/^#\s+(.+)$/m);
+  // Spaces or tabs only after "#": \s would cross a newline and overlap with
+  // the capture, which CodeQL flags as slow on crafted input.
+  const heading = body.match(/^#[ \t]+(\S.*)$/m);
   if (heading?.[1]) return heading[1].trim();
   return path.basename(relPath, path.extname(relPath));
 }

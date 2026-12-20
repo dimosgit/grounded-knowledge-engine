@@ -14,6 +14,7 @@ function printHelp() {
   console.log(`Grounded Knowledge Engine ${packageJson.version}
 
 Usage:
+  gke team <command>              Run the isolated team sharing pilot
   gke setup [options]             Configure GKE for Codex, Claude, Gemini, and Copilot
   gke setup --scope user          ...and make it available from every folder
   gke setup --help                List every setup option
@@ -108,6 +109,12 @@ async function run() {
   if (command === "setup") return runSetup(rest);
   if (command === "demo") return createDemo(rest);
 
+  if (command === "team") {
+    const { runTeam } = await import(
+      pathToFileURL(path.join(packageRoot, "dist/tools/teams/cli.js")).href
+    );
+    return runTeam(rest);
+  }
   const cliEntry = path.join(packageRoot, "dist", "tools", "cli.js");
   if (!existsSync(cliEntry)) {
     throw new Error("The compiled GKE CLI is missing. Reinstall GKE and try again.");
