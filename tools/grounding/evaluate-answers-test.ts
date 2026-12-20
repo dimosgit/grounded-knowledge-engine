@@ -4,9 +4,11 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { loadWorkspaceContext } from "../workspaces/config.js";
 import {
   checkAnswer,
   evaluateAnswers,
+  formatAnswerReport,
   loadAnswerCases,
   parseAnswerEvalArgs,
 } from "./evaluate-answers.js";
@@ -23,6 +25,7 @@ async function main(): Promise<void> {
   await testCaseValidation();
   await testPatternChecks();
   await testStaleRecordFailsAndFixedRecordPasses();
+  await testWorkspaceModesAndReport();
   console.log("Answer evaluator tests passed.");
 }
 
@@ -143,6 +146,55 @@ async function testStaleRecordFailsAndFixedRecordPasses(): Promise<void> {
         `${result.backend}/${result.id}: the miss is the absent net figure`,
       );
     }
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+}
+
+/**
+ * The CLI answers from the active workspace by default and cases may set any
+ * response mode. Both paths must grade the same record the same way, and the
+ * report must name each failure with the reply that caused it.
+ */
+async function testWorkspaceModesAndReport(): Promise<void> {
+  const loaded = await loadAnswerCases(CASE_FILE);
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), "gke-answer-eval-ws-"));
+  try {
+    await fs.cp(FIXTURE_KB, path.join(directory, "kb"), { recursive: true });
+    const workspace = await loadWorkspaceContext({
+      repoRoot: directory,
+      scanRoots: ["kb"],
+      environment: {},
+    });
+    for (const responseMode of ["auto", "fast", "curate"] as const) {
+      const modeCases = { ...loaded, cases: loaded.cases.map((c) => ({ ...c, responseMode })) };
+      const fixed = await evaluateAnswers({
+        loaded: modeCases,
+        repoRoot: workspace.realRepoRoot,
+        workspace,
+        backends: ["bm25"],
+      });
+      assert.deepEqual(fixed.scanRoots, ["kb"]);
+      assert.ok(
+        fixed.passed,
+        `${responseMode}: fixed record must pass: ${JSON.stringify(fixed.results.filter((r) => !r.passed))}`,
+      );
+    }
+
+    await fs.copyFile(STALE_RECORD, path.join(directory, "kb", RECORD));
+    const stale = await evaluateAnswers({
+      loaded,
+      repoRoot: workspace.realRepoRoot,
+      workspace,
+      backends: ["bm25"],
+    });
+    assert.equal(stale.passed, false);
+    const report = formatAnswerReport(stale);
+    assert.match(report, /^- FAIL \[bm25\] net-figure-not-gross: .*285/m);
+    assert.match(report, /^ {4}answer: /m);
+    assert.match(report, new RegExp(`0/${stale.totalRuns} answer checks passed: FAIL`));
+    const json = JSON.parse(JSON.stringify(stale));
+    assert.equal(json.failedRuns, stale.totalRuns);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
