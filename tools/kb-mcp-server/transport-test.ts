@@ -15,6 +15,7 @@ await testFrameParser();
 await testTransportDispatch();
 for (const legacy of [false, true]) await testImmediateEnd(legacy);
 await testStalledRequest();
+await testOutputFailure();
 await testServerEnd();
 console.log("MCP stdio transport tests passed.");
 
@@ -198,6 +199,26 @@ async function testStalledRequest() {
     input.end(frame({ id: 1, method: "stall" }, false));
   });
   assert.match(error?.message ?? "", /Timed out draining/);
+}
+
+async function testOutputFailure() {
+  const input = new PassThrough();
+  const output = new Writable({
+    write(_chunk, _encoding, done) {
+      done(new Error("EPIPE: reader closed"));
+    },
+  });
+  output.on("error", () => {});
+  const error = await new Promise<Error | undefined>((resolve) => {
+    startJsonRpcStdioTransport({
+      input,
+      output,
+      handleRequest: async (method) => method,
+      onEnd: resolve,
+    });
+    input.end(frame({ id: 1, method: "ping" }, false));
+  });
+  assert.match(error?.message ?? "", /EPIPE|write after|destroyed/);
 }
 
 async function testServerEnd() {
