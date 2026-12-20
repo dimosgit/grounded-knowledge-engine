@@ -4,8 +4,9 @@ import path from "node:path";
 import { readFileSync } from "node:fs";
 import { check, initTeam, Store, type Role, validUser } from "./store.js";
 import { validateConfig, installWork, workConfig, WorkIdentity } from "./identity.js";
-import { copyTeam, inspectTeam } from "./operations.js";
+import { copyTeam, inspectTeam, teamStats } from "./operations.js";
 import { privateDestination, replicate } from "./replica.js";
+import { ImportError, importNotes } from "./import.js";
 import { teamServer } from "./server.js";
 
 const help =
@@ -14,16 +15,19 @@ const help =
   "gke team link DIR USER reader|contributor < subject-file\n" +
   "gke team member DIR USER reader|contributor|revoked\n" +
   "gke team serve DIR [PORT]\n" +
-  "gke team pause|resume|audit|stats|doctor DIR\n" +
+  "gke team pause|resume|audit|doctor DIR\n" +
+  "gke team stats DIR [--exclude USER ...]\n" +
   "gke team backup|restore DIR NEW_DIRECTORY\n" +
   "gke team replicate DIR --confirm-private [--watch SECONDS] < destination.json\n" +
   "gke team block DIR PHRASE\n" +
-  "gke team withdraw DIR NOTE_ID";
+  "gke team withdraw DIR NOTE_ID\n" +
+  "gke team import DIR SOURCE_DIR --as USER [--authors authors.json] [--apply]";
 
 export async function runTeam(args: string[]) {
   try {
     return await execute(args);
-  } catch {
+  } catch (error) {
+    if (error instanceof ImportError) throw error;
     throw new Error(
       "Team operation failed. Check the directory, permissions, configuration and writer lock. Use gke team --help for syntax.",
     );
@@ -133,20 +137,36 @@ async function execute(args: string[]) {
           : "Team connector listening at http://127.0.0.1:" + port + "/mcp",
       );
       await once(server, "close");
+    } else if (command === "import" && value) {
+      const as = option("--as");
+      if (!as) throw new ImportError("gke team import needs --as USER, an active contributor.");
+      const authorsFile = option("--authors");
+      const authors = authorsFile
+        ? (JSON.parse(readFileSync(path.resolve(authorsFile), "utf8")) as Record<string, string>)
+        : undefined;
+      if (authors) check(Object.values(authors).every((name) => typeof name === "string"));
+      const result = importNotes(store, operator, value, {
+        as,
+        authors,
+        apply: args.includes("--apply"),
+      });
+      console.log(JSON.stringify(result, null, 2));
+      if (result.mode === "preview")
+        console.log("Preview only. Nothing was written. Re-run with --apply to import.");
     } else if (command === "withdraw" && value) store.withdraw(operator, value);
     else if (command === "block" && value !== undefined) store.policy(operator, value);
     else if (command === "pause" || command === "resume")
       store.pause(operator, command === "pause");
-    else if (command === "audit" || command === "stats") {
+    else if (command === "stats") {
+      const exclude = args.flatMap((arg, at) =>
+        arg === "--exclude" && at > 1 ? [args[at + 1]] : [],
+      );
+      check(exclude.every((name) => name && validUser(name)));
+      console.log(JSON.stringify(teamStats(store, exclude)));
+    } else if (command === "audit") {
       store.maintain();
-      const query =
-        command === "audit"
-          ? "SELECT * FROM audit ORDER BY at DESC LIMIT 100"
-          : "SELECT COUNT(*) AS colleague_citations, COUNT(DISTINCT a.actor) AS readers FROM audit a JOIN shares s ON s.id=a.id WHERE a.action='cite' AND a.actor<>s.actor AND a.at>=?";
       console.log(
-        JSON.stringify(
-          store.db.prepare(query).all(...(command === "audit" ? [] : [store.now() - 7 * 86400000])),
-        ),
+        JSON.stringify(store.db.prepare("SELECT * FROM audit ORDER BY at DESC LIMIT 100").all()),
       );
     } else throw new Error(help);
     return 0;

@@ -44,17 +44,33 @@ The listener binds only to IPv4 loopback. For a second machine in an approved sy
 
 Use `gke team` or `node scripts/gke.mjs team`. The trusted local operator administers the service through filesystem access. MCP has no administrator or approval tool.
 
-| Command after `gke team`                       | Effect                                                                                                                                                |
-| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `member DIR USER reader\|contributor\|revoked` | Rotate or revoke both credentials and invalidate open previews. Credentials last 24 hours. Never recycle account names.                               |
-| `block DIR PHRASE`                             | Replace the blocked phrase and advance policy. Outstanding previews need review again.                                                                |
-| `pause DIR` / `resume DIR`                     | Stop or restart previews, approvals and new dispatches. Recovery still checks completed commits.                                                      |
-| `withdraw DIR NOTE_ID`                         | Block reads immediately via the durable withdrawal counter. Reconciliation removes the live file. Git history, clones and prior answers remain.       |
-| `audit DIR` / `stats DIR`                      | Inspect the last 100 restricted events or seven-day cross-member citation counts. Counts include test traffic and are unsuitable for adoption claims. |
+| Command after `gke team`                                 | Effect                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member DIR USER reader\|contributor\|revoked`           | Rotate or revoke both credentials and invalidate open previews. Credentials last 24 hours. Never recycle account names.                                                                                                                                                                               |
+| `block DIR PHRASE`                                       | Replace the blocked phrase and advance policy. Outstanding previews need review again.                                                                                                                                                                                                                |
+| `pause DIR` / `resume DIR`                               | Stop or restart previews, approvals and new dispatches. Recovery still checks completed commits.                                                                                                                                                                                                      |
+| `withdraw DIR NOTE_ID`                                   | Block reads immediately via the durable withdrawal counter. Reconciliation removes the live file. Git history, clones and prior answers remain.                                                                                                                                                       |
+| `audit DIR`                                              | Inspect the last 100 restricted events.                                                                                                                                                                                                                                                               |
+| `stats DIR [--exclude USER …]`                           | Seven-day pilot gate counts: members who shared (`sharers`, `shares`, `byMember`) and answers citing a colleague (`colleague_citations`, `readers`). Only shares that reached Git count; imported notes and excluded members (for example the pilot owner) are left out. Counts include test traffic. |
+| `import DIR SOURCE --as USER [--authors FILE] [--apply]` | Bring an existing Markdown notes folder into the team. Previews unless `--apply`. See [Import existing notes](#import-existing-notes).                                                                                                                                                                |
 
 Run one writer on a persistent local filesystem. The service holds an exclusive SQLite writer lease. Git uses a compare-and-swap branch update and bounded retries. Recovery requires the original durable intent, contributor, path, digest and commit marker. Do not edit the bare repository directly. The service polls every five seconds and refreshes after approval. A failed refresh retains the last healthy revision for at most five minutes. Withdrawal invalidates old snapshots immediately. A stale service or unavailable authorization store can temporarily block all reads.
 
 Use the [offline backup and recovery commands](team-operations.md#backup-and-recovery) with the process stopped. The disposable retrieval index rebuilds in memory. A missing operational store cannot be reconstructed from Git alone.
+
+## Import existing notes
+
+An operator can move an existing notes folder, such as an Obsidian team vault, into a team without re-sharing every note by hand. Stop the service first: import needs the writer lock.
+
+```sh
+gke team import "$TEAM" /path/to/old-vault --as Jordan --authors authors.json
+gke team import "$TEAM" /path/to/old-vault --as Jordan --authors authors.json --apply
+```
+
+- **What is read.** The folders listed in the source's `.gke/workspace.json` `scanRoots`, or the whole folder when it has none. Hidden folders such as `.obsidian` and `.git` are skipped.
+- **Authors and dates.** Each note keeps its original author and date from its frontmatter (`updated_by`, `author`, `updated`, `date`), else from the source's Git history, else the file date. `authors.json` maps original names to member aliases, for example `{"Ada Example": "Ada"}`. A mapped author becomes the note's contributor, so answers and `team_recent` show them. Unmapped authors are credited to `--as`, and every imported note starts with a line naming its original file, author and date.
+- **Same safety as a share.** Each note passes the share checks (16 KiB, control characters, secret-like values, the blocked phrase) and is saved through the durable outbox with a normal Git receipt. Refused notes are listed with the reason. The operator running `--apply` is the approver.
+- **Safe to repeat.** Notes already imported are skipped. The source folder is only read.
 
 ## Verification and release gates
 
