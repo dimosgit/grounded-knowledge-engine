@@ -23,7 +23,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,11 +45,11 @@ async function check(name, fn) {
   console.log(`  ✓ ${name}`);
 }
 
-function runLauncher(launcher, env, input = "") {
+function runLauncher(launcher, env, input = "", nodeArgs = []) {
   return new Promise((resolvePromise, reject) => {
     const cleanEnv = { ...process.env };
     for (const key of Object.keys(cleanEnv)) if (key.startsWith("GKE_")) delete cleanEnv[key];
-    const child = spawn(process.execPath, [launcher], {
+    const child = spawn(process.execPath, [...nodeArgs, launcher], {
       env: { ...cleanEnv, ...env },
       stdio: ["pipe", "pipe", "pipe"],
     });
@@ -104,6 +104,7 @@ async function handshake(launcher, env) {
     .map((line) => JSON.parse(line));
   const reply = (id) => replies.find((message) => message.id === id)?.result;
   return {
+    instructions: reply(1)?.instructions ?? "",
     tools: (reply(2)?.tools ?? []).map((tool) => tool.name),
     searchText: reply(3)?.content?.[0]?.text ?? "",
     stderr: result.stderr,
@@ -207,6 +208,51 @@ try {
     });
     assert.match(searchText, /kb\/projects\/router-rollout\//);
     assert.match(stderr, /\(opened project, read-only\); writes off/);
+  });
+
+  await check("a chosen Knowledge folder with writes on lets the server capture", async () => {
+    const on = await handshake(copiedLauncher, {
+      GKE_ENGINE_ROOT: repoRoot,
+      GKE_WORKSPACE_ROOT: demo,
+      GKE_PROJECT_DIR: scratch,
+      GKE_ENABLE_WRITES: "TRUE",
+    });
+    assert.match(on.stderr, /serving \S+; writes on/);
+    assert.doesNotMatch(on.stderr, /read-only/);
+    assert.match(on.instructions, /Writes are enabled/);
+    const off = await handshake(copiedLauncher, {
+      GKE_ENGINE_ROOT: repoRoot,
+      GKE_WORKSPACE_ROOT: demo,
+      GKE_PROJECT_DIR: scratch,
+    });
+    assert.match(off.stderr, /writes off/, "writes stay off unless set to true");
+    assert.match(off.instructions, /Writes are disabled/);
+  });
+
+  await check("GKE_MCP_PROFILE full serves more tools; other values are refused", async () => {
+    const base = { GKE_ENGINE_ROOT: repoRoot, GKE_WORKSPACE_ROOT: demo, GKE_PROJECT_DIR: scratch };
+    const { tools } = await handshake(copiedLauncher, { ...base, GKE_MCP_PROFILE: "Full" });
+    assert.ok(tools.length > 4, tools.join(", "));
+    assert.ok(tools.includes("kb.answer_and_capture"));
+    const result = await runLauncher(copiedLauncher, { ...base, GKE_MCP_PROFILE: "admin" });
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /GKE_MCP_PROFILE must be core or full, not "admin"/);
+  });
+
+  await check("a Node older than 22.13 is refused before the engine starts", async () => {
+    const older = join(scratch, "older-node.mjs");
+    writeFileSync(
+      older,
+      'Object.defineProperty(process.versions, "node", { value: "22.12.0" });\n',
+    );
+    const result = await runLauncher(
+      copiedLauncher,
+      { GKE_ENGINE_ROOT: repoRoot, GKE_WORKSPACE_ROOT: demo, GKE_PROJECT_DIR: scratch },
+      "",
+      ["--import", pathToFileURL(older).href],
+    );
+    assert.equal(result.code, 1);
+    assert.match(result.stderr, /Node 22\.12\.0 is too old: the engine needs Node 22\.13 or newer/);
   });
 
   await check("the engine registry wins over the open project's", async () => {
