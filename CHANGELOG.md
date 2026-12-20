@@ -4,9 +4,21 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Index isolation and MCP reliability
+
+- SQLite keeps a separate index per repository, scan root set and domain.
+  Rebuilds commit atomically. The old default cache is left untouched. If
+  `KB_MCP_SQLITE_PATH` points to a legacy or incompatible cache, unset it or
+  choose a fresh path.
+- Closing stdin lets accepted MCP requests finish and their replies drain
+  before telemetry shutdown. The MCP handshake and server and evaluator
+  telemetry now report the package version.
+
 ### Opt-in OpenTelemetry metrics, retrieval spans and eval traces
 
-- With `GKE_OTEL=1`, the server also exports OTLP metrics: answers by
+- With `GKE_OTEL=1`, a common OTLP endpoint enables both traces and metrics.
+  A signal-specific endpoint enables only that signal and overrides the
+  common URL for it. Server metrics include answers by
   confidence and abstention, captures by action, SLO breaches, stage
   durations and retrieval hits. Retrieval and index rebuilds get their own
   spans (`gke.retrieve`, `gke.index.refresh`).
@@ -27,8 +39,9 @@ All notable changes to Grounded Knowledge Engine are documented here.
 ### Default retrieval backend is now SQLite
 
 - The MCP server, CLI and evaluator default to the `sqlite` backend: BM25
-  ranking over a SQLite FTS5 index on disk. Set
-  `KB_MCP_RETRIEVAL_BACKEND=bm25` to keep the in-memory BM25 backend. Through
+  ranking over a SQLite FTS5 index on disk. For in-memory BM25, set
+  `KB_MCP_RETRIEVAL_BACKEND=bm25` on the MCP server or pass `--backend bm25`
+  to `npm run search --` or `npm run eval --`. Through
   MCP at 82k chunks SQLite answers in 4 ms instead of 21 ms (p50) with a
   seventh of the memory; at 823k chunks the in-memory backend runs out of
   heap and SQLite serves it at 19 ms p50.

@@ -1,10 +1,21 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { PassThrough } from "node:stream";
+import { PassThrough, Writable } from "node:stream";
+import { setTimeout as delay } from "node:timers/promises";
+import { once } from "node:events";
+import { spawnKbServer } from "./mcp-client.js";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
+import fs from "node:fs/promises";
+import os from "node:os";
 import { JsonRpcFrameParser, startJsonRpcStdioTransport } from "./transport.js";
 
 await testFrameParser();
 await testTransportDispatch();
+for (const legacy of [false, true]) await testImmediateEnd(legacy);
+await testStalledRequest();
+await testServerEnd();
 console.log("MCP stdio transport tests passed.");
 
 async function testFrameParser(): Promise<void> {
@@ -120,5 +131,134 @@ async function waitFor(predicate: () => boolean, timeoutMs = 2000): Promise<void
     if (Date.now() - started > timeoutMs)
       throw new Error("Timed out waiting for transport output.");
     await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+
+function frame(message: object, legacy: boolean) {
+  const payload = JSON.stringify({ jsonrpc: "2.0", ...message });
+  return legacy
+    ? `Content-Length: ${Buffer.byteLength(payload)}\r\n\r\n${payload}`
+    : payload + "\n";
+}
+
+async function testImmediateEnd(legacy: boolean) {
+  const input = new PassThrough();
+  let replies = "";
+  let notified = false;
+  const output = new Writable({
+    highWaterMark: 1,
+    write(chunk, _encoding, done) {
+      setTimeout(() => {
+        replies += chunk.toString();
+        done();
+      }, 10);
+    },
+  });
+  await new Promise<void>((resolve, reject) => {
+    startJsonRpcStdioTransport({
+      input,
+      output,
+      handleRequest: async (method) => {
+        if (method === "slow") await delay(25);
+        return method;
+      },
+      handleNotification: async () => {
+        await delay(35);
+        notified = true;
+      },
+      onEnd: (error) => (error ? reject(error) : resolve()),
+    });
+    input.end(
+      frame({ id: 1, method: "slow" }, legacy) +
+        frame({ method: "ready" }, legacy) +
+        frame({ id: 2, method: "fast" }, legacy),
+    );
+  });
+  assert.equal(notified, true);
+  assert.deepEqual(
+    replies
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line).id)
+      .sort(),
+    [1, 2],
+  );
+}
+
+async function testStalledRequest() {
+  const input = new PassThrough();
+  const error = await new Promise<Error | undefined>((resolve) => {
+    startJsonRpcStdioTransport({
+      input,
+      output: new PassThrough(),
+      drainTimeoutMs: 25,
+      handleRequest: () => new Promise(() => {}),
+      onEnd: resolve,
+    });
+    input.end(frame({ id: 1, method: "stall" }, false));
+  });
+  assert.match(error?.message ?? "", /Timed out draining/);
+}
+
+async function testServerEnd() {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "gke-stdio-"));
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith("OTEL_")) delete process.env[key];
+  }
+  let exports = 0;
+  const receiver = http.createServer((request, response) => {
+    request.resume();
+    exports++;
+    response.writeHead(200, { "content-type": "application/json" });
+    response.end("{}");
+  });
+  try {
+    await fs.mkdir(path.join(root, "kb"));
+    await fs.writeFile(path.join(root, "kb", "note.md"), "# Project\n\nProject notes.\n");
+    receiver.listen(0, "127.0.0.1");
+    await once(receiver, "listening");
+    const { port } = receiver.address() as AddressInfo;
+    for (const enabled of [false, true]) {
+      const { child } = spawnKbServer({
+        KB_MCP_REPO_ROOT: root,
+        KB_MCP_SCAN_ROOTS: "kb",
+        KB_MCP_SQLITE_PATH: "",
+        GKE_OTEL: enabled ? "1" : "0",
+        OTEL_EXPORTER_OTLP_ENDPOINT: `http://127.0.0.1:${port}`,
+        OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: "",
+        OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: "",
+      });
+      const closed = once(child, "close");
+      const chunks: Buffer[] = [];
+      child.stdout.on("data", (chunk) => chunks.push(chunk));
+      child.stdin.end(
+        frame({ method: "initialize", id: 1, params: { protocolVersion: "2024-11-05" } }, enabled) +
+          frame({ method: "notifications/initialized" }, enabled) +
+          frame(
+            {
+              method: "tools/call",
+              id: 2,
+              params: { name: "kb.search", arguments: { query: "project" } },
+            },
+            enabled,
+          ),
+      );
+      const [code] = await closed;
+      assert.equal(code, 0);
+      const replies = Buffer.concat(chunks)
+        .toString("utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line));
+      assert.deepEqual(replies.map((reply) => reply.id).sort(), [1, 2]);
+      assert.equal(
+        replies.find((reply) => reply.id === 2).result.structuredContent.hits[0].path,
+        "kb/note.md",
+      );
+      assert.equal(exports > 0, enabled);
+    }
+  } finally {
+    receiver.close();
+    await fs.rm(root, { recursive: true, force: true });
   }
 }

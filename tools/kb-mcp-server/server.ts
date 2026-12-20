@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { packageVersion } from "../version.js";
 import fs from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import { performance } from "node:perf_hooks";
@@ -60,7 +61,7 @@ const repoRoot = workspace.realRepoRoot;
 
 const SERVER_INFO = {
   name: "kb-mcp-server",
-  version: "0.2.1",
+  version: packageVersion,
 };
 
 type JsonObject = Record<string, any>;
@@ -405,8 +406,9 @@ async function main() {
     errorCode: toJsonRpcErrorCode,
     errorMessage: safeErrorMessage,
     log: (message) => log("debug", message),
-    onEnd: () => {
-      void shutdownTelemetry().finally(() => process.exit(0));
+    onEnd: (error) => {
+      if (error) log("error", safeErrorMessage(error));
+      void shutdownTelemetry().finally(() => process.exit(error ? 1 : 0));
     },
   });
 }

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { packageVersion } from "../version.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -312,7 +313,7 @@ Options:
   --limit <n>              Search hit limit per query (default: 8)
   --context <n>            Context radius for search (default: 1)
   --runs <n>               Number of runs per query for latency sampling (default: 1)
-  --backend <bm25|sqlite>  Retrieval backend (default: sqlite)
+  --backend <bm25|sqlite>  Retrieval backend (default: ${DEFAULT_RETRIEVAL_BACKEND})
   --refresh                Force index rebuild before evaluation
   --no-cache               Disable query-result cache during eval
   --traces                 Include top candidate traces in case output
@@ -794,7 +795,7 @@ async function runCli(): Promise<void> {
       : await getKbRetriever(retrieverOptions);
   await startTelemetry({
     serviceName: "gke-eval",
-    serviceVersion: "eval",
+    serviceVersion: packageVersion,
     log: (message) => console.error(message),
   });
   const summary = await withSpan(
