@@ -87,9 +87,7 @@ try {
   await pause(1100);
   scanRootWalks = 0;
   failNextWalk = true;
-  const failed = await Promise.allSettled(
-    Array.from({ length: CONCURRENT_CALLS }, () => open()),
-  );
+  const failed = await Promise.allSettled(Array.from({ length: CONCURRENT_CALLS }, () => open()));
   assert.equal(scanRootWalks, 1, "the failing re-check also ran once");
   assert.ok(
     failed.every((result) => result.status === "rejected"),

@@ -266,9 +266,7 @@ export async function getSqliteKbRetriever(options: RetrieverOptions = {}): Prom
   }
 }
 
-async function recheckSqliteKbRetriever(
-  resolved: ResolvedRetrieverOptions,
-): Promise<KbRetriever> {
+async function recheckSqliteKbRetriever(resolved: ResolvedRetrieverOptions): Promise<KbRetriever> {
   // The re-check always walks and hashes the files, so an outside edit shows
   // on the first call after expiry. When nothing changed, the open database
   // is still current: keep it, and its query cache, rather than reopening it.
