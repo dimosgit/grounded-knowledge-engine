@@ -4,6 +4,13 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Team answers from one strong note
+
+- Team answers can come from one strong note. The team service opts into a
+  single-source evidence rule (two-thirds question coverage, minimum score),
+  which also stops a named title alone from producing an answer. Personal
+  workspaces keep the multi-source rule.
+
 ### Answer-level evals
 
 - `npm run eval:answers` checks the grounded answer text, not only which paths

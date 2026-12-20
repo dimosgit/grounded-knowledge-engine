@@ -36,7 +36,7 @@ export class Snapshot {
   async answer(question: string) {
     const r = this.index.retriever;
     const result = await answerGrounded(
-      { question, responseMode: "curate", strict: true, backend: "sqlite" },
+      { question, responseMode: "curate", strict: true, backend: "sqlite", singleSource: true },
       {
         search: async (args) => ({ ...r.search(args), backend: "sqlite" }),
         listDocuments: async (paths) =>

@@ -53,6 +53,12 @@ export interface GroundedAnswerInput {
   backend?: unknown;
   debug?: boolean;
   debugTopN?: number | string;
+  /**
+   * Accept one strongly matching note as enough evidence. For small curated
+   * corpora (a team's approved notes) where a fact often lives in one note.
+   * Coverage and score floors still apply, and so does the named-term check.
+   */
+  singleSource?: boolean;
 }
 
 export interface GroundedCitation {
@@ -225,7 +231,7 @@ export async function answerGrounded(
   }
 
   const bestEvidence = searchResult.hits.slice(0, Math.min(6, searchResult.hits.length));
-  const assessed = assessGrounding(searchResult);
+  const assessed = assessGrounding(searchResult, input.singleSource === true);
   const { gate } = assessed;
   let { confidence } = assessed;
   const missingTerms =
@@ -944,7 +950,10 @@ async function findMissingNamedTerms(
   return missing;
 }
 
-function assessGrounding(searchResult: SearchResult): {
+function assessGrounding(
+  searchResult: SearchResult,
+  singleSource = false,
+): {
   confidence: ScoredConfidence;
   gate: GroundingGate;
 } {
@@ -967,9 +976,13 @@ function assessGrounding(searchResult: SearchResult): {
     ? signals.dominantSourceShare
     : estimateDominantSourceShare(topHits);
   const focusedCanonicalHit = findFocusedCanonicalHit(topHits, queryTokens);
-  const thresholds = focusedCanonicalHit
-    ? buildFocusedCanonicalGateThresholds()
-    : buildGateThresholds();
+  // Single-source mode replaces both other rules: naming a note's title is
+  // not enough on its own when one note may be the whole answer.
+  const thresholds = singleSource
+    ? buildSingleSourceGateThresholds()
+    : focusedCanonicalHit
+      ? buildFocusedCanonicalGateThresholds()
+      : buildGateThresholds();
   const minTopScore = thresholds.minTopScore;
   const reasons: string[] = [];
   if (hitCount < thresholds.minHits)
@@ -1053,6 +1066,24 @@ function buildFocusedCanonicalGateThresholds() {
     minUniqueSources: 1,
     minTopScore: 4,
     maxDominantSourceShare: 1,
+  };
+}
+
+/**
+ * Opt-in rule for corpora where one note is often the whole answer. One source
+ * is enough, but the evidence must cover at least two thirds of the question's
+ * words: measured on team questions, answerable ones covered 0.67 or more and
+ * near misses (right topic, unanswered detail) 0.6 or less
+ * (tools/teams/single-source-test.ts).
+ */
+function buildSingleSourceGateThresholds() {
+  return {
+    ...buildGateThresholds(),
+    minHits: 1,
+    minUniqueSources: 1,
+    maxDominantSourceShare: 1,
+    minTokenCoverage: 0.65,
+    minTopScore: 4,
   };
 }
 
