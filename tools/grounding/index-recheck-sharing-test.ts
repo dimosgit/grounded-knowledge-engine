@@ -18,7 +18,9 @@ import type { KbRetriever, RetrieverOptions } from "./types.js";
  */
 const CONCURRENT_CALLS = 32;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const root = await fs.mkdtemp(path.join(os.tmpdir(), "gke-index-recheck-"));
+// The engine resolves the repository root through realpath, and on macOS the
+// temp folder is a symlink, so count walks against the real path.
+const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "gke-index-recheck-")));
 const kbRoot = path.join(root, "kb");
 const originalReaddir = fs.readdir;
 let scanRootWalks = 0;
