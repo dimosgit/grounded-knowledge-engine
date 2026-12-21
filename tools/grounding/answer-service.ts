@@ -80,6 +80,8 @@ export interface GroundingGate {
     tokenCoverage: number;
     topScore: number;
     dominantSourceShare?: number;
+    /** Share of the question's words that the single top note contains. */
+    topNoteCoverage?: number;
   };
 }
 
@@ -994,6 +996,21 @@ function assessGrounding(
   if (topScore < minTopScore) reasons.push(`top score ${topScore} < ${minTopScore}`);
   if (dominantSourceShare > thresholds.maxDominantSourceShare)
     reasons.push(`source dominance ${dominantSourceShare} > ${thresholds.maxDominantSourceShare}`);
+  // Word coverage across five notes is nearly always high in a large vault; the
+  // note that would be cited must itself hold most of the question. Measured on
+  // real vaults and FreshStack (docs/retrieval-quality-real-text.md).
+  const topNoteCoverage = queryTokens.length
+    ? Number(
+        (
+          queryTokens.filter((token) => topHits[0]?.matchedTokens?.includes(token)).length /
+          queryTokens.length
+        ).toFixed(3),
+      )
+    : 1;
+  if (topNoteCoverage < thresholds.minTopNoteCoverage)
+    reasons.push(
+      `top note covers ${topNoteCoverage} of the question < ${thresholds.minTopNoteCoverage}`,
+    );
 
   const score = Number(
     (
@@ -1002,7 +1019,7 @@ function assessGrounding(
       0.25 * Math.min(1, uniqueSources / 3)
     ).toFixed(2),
   );
-  const confidence: ScoredConfidence =
+  const scored: ScoredConfidence =
     focusedCanonicalHit && reasons.length === 0
       ? {
           label: "high",
@@ -1026,6 +1043,15 @@ function assessGrounding(
               score,
               rationale: "The evidence is weak. Narrow the question or name a specific record.",
             };
+  const confidence: ScoredConfidence =
+    scored.label === "high" && topNoteCoverage < thresholds.highTopNoteCoverage
+      ? {
+          label: "medium",
+          score: Math.min(scored.score, 0.74),
+          rationale:
+            "The best note covers only part of the question. Verify the answer against the cited source.",
+        }
+      : scored;
   return {
     confidence,
     gate: {
@@ -1038,6 +1064,7 @@ function assessGrounding(
         tokenCoverage: Number(tokenCoverage.toFixed(3)),
         topScore: Number(topScore.toFixed(3)),
         dominantSourceShare: Number(dominantSourceShare.toFixed(3)),
+        topNoteCoverage,
       },
     },
   };
@@ -1050,6 +1077,10 @@ function buildGateThresholds() {
     minTokenCoverage: 0.45,
     minTopScore: 14,
     maxDominantSourceShare: 0.9,
+    /** Below this, the note that would be cited misses most of the question: decline. */
+    minTopNoteCoverage: 0.5,
+    /** Below this, an answer is at most medium confidence. */
+    highTopNoteCoverage: 0.75,
   };
 }
 
