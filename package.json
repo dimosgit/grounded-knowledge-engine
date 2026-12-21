@@ -135,7 +135,7 @@
     "@types/pdfkit": "^0.17.6",
     "docx": "^9.17.0",
     "eslint": "^9.39.4",
-    "eslint-config-prettier": "^9.1.2",
+    "eslint-config-prettier": "^10.2.0",
     "globals": "^15.15.0",
     "pdfkit": "^0.21.0",
     "prettier": "^3.10.3",
