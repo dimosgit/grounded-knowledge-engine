@@ -3,9 +3,11 @@
 Date: 2026-11-28
 
 Status: **measured on one laptop from 8k to 1M chunks, in-process and through
-the MCP server.** Not a production deployment: HTTP serving, concurrent
-clients and multi-tenant isolation are not measured yet (see
-[Limits](#limits)).
+the MCP server, with one client and with up to 64 calls in flight.** Not a
+production deployment: HTTP serving and multi-tenant isolation are not
+measured yet (see [Limits](#limits)).
+
+Updated 2026-12-21 with [Concurrent calls](#concurrent-calls).
 
 ## Question
 
@@ -133,6 +135,61 @@ in-process tables above, before them.
   cause was a SQLite scoring bug, fix 8 below; after it SQLite declines 36
   and 19. On the eval set both backends score 240/240.
 
+## Concurrent calls
+
+Every measurement above sends one call at a time. An agent host can send
+several at once, and a long-running server sees them in bursts with idle time
+between. `npm run bench:mcp -- --corpus DIR --concurrency 1,4,16,64` runs
+that shape through the same stdio server with its default settings. Before
+each stage it waits out the 15-second index re-check window, as happens
+between bursts, then sends 100 strict `kb.answer_and_capture` questions with
+that many in flight. Every question is unique across the ramp, so the query
+cache never answers.
+
+10. **Every call in a burst re-checked the index on its own.** When the
+    re-check window had expired, each call that arrived walked and hashed the
+    whole workspace itself, with no shared in-progress re-check. With 64 calls
+    in flight that meant 64 walks competing for the same disk and threads, and
+    all of them finished late. The cause was found in OpenTelemetry traces of
+    a load test: in the slowest call, about 2.5 s passed before retrieval
+    started, and retrieval itself took 3 ms. **Fix:** concurrent calls share
+    one re-check. A forced refresh still runs its own, so it always sees
+    the files as they are when it was asked. A failed re-check rejects every
+    caller waiting on it and is not kept. `npm run test:index-recheck-sharing`
+    checks that 32 calls after expiry do exactly one walk, and covers an edit,
+    a failure and a forced refresh.
+
+Before is the same code with fix 10 reverted, after is the code with it. The two ran
+alternately, twice each per size. Ranges span the two runs. Latencies are at
+the client, in ms. There were no errors in any run.
+
+| Chunks  | In flight | p95 before    | p95 after   | Max before    | Max after   | Answers/s before | Answers/s after |
+| ------- | --------- | ------------- | ----------- | ------------- | ----------- | ---------------- | --------------- |
+| 82,090  | 1         | 9–18          | 9–37        | 59–74         | 70–98       | 109–194          | 69–171          |
+| 82,090  | 4         | 117–128       | 30–42       | 359–396       | 82–107      | 53–62            | 121–171         |
+| 82,090  | 16        | 769–843       | 348–363     | 849–934       | 349–363     | 57–71            | 94–108          |
+| 82,090  | 64        | 2,688–4,459   | 624–1,282   | 2,898–4,857   | 624–1,283   | 21–35            | 78–160          |
+| 822,986 | 1         | 71–75         | 69–70       | 440–646       | 400–411     | 28–33            | 35–36           |
+| 822,986 | 4         | 210–285       | 201–203     | 1,548–1,569   | 597–629     | 23–24            | 31–32           |
+| 822,986 | 16        | 5,438–5,459   | 758–811     | 5,592         | 814–909     | 12               | 28              |
+| 822,986 | 64        | 26,044–26,634 | 4,094–4,145 | 26,408–26,855 | 4,095–4,145 | 3.5–3.6          | 24              |
+
+- **Before, throughput fell as calls were added.** At 823k chunks, 64 calls
+  in flight managed 3.5 answers a second, a tenth of the one-at-a-time rate,
+  and the slowest waited 27 s. After, throughput holds near the one-at-a-time
+  rate at every level: 24 to 36 answers a second at 823k chunks.
+- **One call is unaffected,** as expected: with one call in flight there is
+  only one walk either way. The single-client tables above still hold. At
+  82k chunks the one-at-a-time rows vary between runs by up to two times on
+  this laptop, in both versions.
+- **Latency still grows with calls in flight.** At 823k chunks, 64 calls in
+  flight wait about 4 s at p95: each waits for the calls ahead of it,
+  about 40 ms apiece under that load. A search runs synchronously on Node's
+  main thread (`node:sqlite`'s `DatabaseSync`), so calls queue instead of
+  running in parallel. The fix
+  removed the waste. It did not add parallelism. Serving many agents at that
+  size needs search off the main thread or more than one server process.
+
 ## What was wrong, and the fixes
 
 1. **Every search read every matching chunk row.** The query joined each
@@ -245,9 +302,11 @@ needs no flag from Node 22.13, so that is now the minimum version.
   malware scanner active throughout. CPU time per operation is reported next
   to wall time because it is less affected. Wall times for builds in
   particular include scanner overhead.
-- **One client.** Latencies are in-process and through the stdio MCP server
-  with one client. HTTP serving, concurrent clients and multi-tenant
-  isolation are not measured yet.
+- **One server, stdio.** Latencies are in-process and through the stdio MCP
+  server, with one client except in [Concurrent calls](#concurrent-calls),
+  where one client keeps up to 64 calls in flight. Searches run one at a time
+  on the server's main thread. HTTP serving, several server processes and
+  multi-tenant isolation are not measured yet.
 - **Synthetic text.** Pseudo-words with a Zipf distribution, not real prose;
   the default mode approximates natural word frequencies, the harsh mode
   bounds the worst case.
@@ -276,3 +335,11 @@ npm run bench:mcp -- --corpus .cache/scale-bench/100000 --backend bm25
 ```
 
 Results are written to `<corpus>/results-mcp-<backend>.json`.
+
+The concurrency ramp, through the MCP server:
+
+```bash
+npm run bench:mcp -- --corpus .cache/scale-bench/100000 --concurrency 1,4,16,64 --per-stage 100
+```
+
+Results are written to `<corpus>/results-mcp-<backend>-concurrency.json`.
