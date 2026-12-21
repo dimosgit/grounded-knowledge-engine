@@ -65,10 +65,13 @@ const SPECIALIZED: WorkspaceDomainConfig = {
 function testDefaultProfileReproducesHistoricalBehavior(): void {
   const profile = DEFAULT_DOMAIN_PROFILE;
   assert.equal(profile.label, "Domain");
-  assert.deepEqual(profile.queryExpansions, {
-    mcp: ["model", "context", "protocol"],
-    kb: ["knowledge", "base"],
-  });
+  assert.deepEqual(
+    { ...profile.queryExpansions },
+    {
+      mcp: ["model", "context", "protocol"],
+      kb: ["knowledge", "base"],
+    },
+  );
   assert.equal(profile.textNormalizations.length, 0);
   assert.equal(profile.defaultTrack, "domain");
   assert.equal(profile.projectQueryPattern.test("about the project"), true);
@@ -263,7 +266,22 @@ async function testWorkspaceWithoutDomainUsesDefaults(): Promise<void> {
   }
 }
 
+function testQuestionWordsNeverHitObjectPrototype(): void {
+  // Regression: "How do I use a constructor?" crashed search with
+  // "expansions is not iterable" because the lookup returned Object.prototype.constructor.
+  for (const profile of [
+    DEFAULT_DOMAIN_PROFILE,
+    resolveDomainProfile({ queryExpansions: { merge: "replace", entries: {} } }),
+  ]) {
+    for (const word of ["constructor", "toString", "valueOf", "hasOwnProperty", "__proto__"]) {
+      assert.equal(profile.queryExpansions[word], undefined, `queryExpansions[${word}]`);
+      assert.equal(resolveModeAlias(profile, word), word.toLowerCase(), `modeAlias ${word}`);
+    }
+  }
+}
+
 testDefaultProfileReproducesHistoricalBehavior();
+testQuestionWordsNeverHitObjectPrototype();
 testSpecializedProfile();
 testScoringRuleGates();
 testFingerprintTracksVocabulary();

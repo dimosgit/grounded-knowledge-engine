@@ -88,12 +88,18 @@ export function resolveDomainProfile(config: WorkspaceDomainConfig = {}): Domain
 
   const merge = config.queryExpansions?.merge ?? "extend";
   const configuredExpansions = config.queryExpansions?.entries ?? {};
-  const queryExpansions: Record<string, readonly string[]> =
-    merge === "replace"
-      ? { ...configuredExpansions }
-      : { ...DEFAULT_QUERY_EXPANSIONS, ...configuredExpansions };
+  // Null-prototype maps: lookups are keyed by words from the user's question, and a
+  // word such as "constructor" must not resolve to an Object.prototype member.
+  const queryExpansions: Record<string, readonly string[]> = Object.assign(
+    Object.create(null),
+    merge === "replace" ? configuredExpansions : DEFAULT_QUERY_EXPANSIONS,
+    merge === "replace" ? {} : configuredExpansions,
+  );
 
-  const modeAliases: Record<string, InternalSearchMode> = { ...(config.modeAliases ?? {}) };
+  const modeAliases: Record<string, InternalSearchMode> = Object.assign(
+    Object.create(null),
+    config.modeAliases ?? {},
+  );
 
   return Object.freeze({
     label,
