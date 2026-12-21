@@ -1,0 +1,91 @@
+{
+  "transport": "mcp",
+  "backend": "sqlite",
+  "corpus": {
+    "seed": 20261128,
+    "targetChunks": 100000,
+    "documents": 4065,
+    "paragraphs": 82340,
+    "bytes": 53615790,
+    "cases": 240,
+    "queries": 600,
+    "vocabulary": 126491,
+    "stopwords": true
+  },
+  "node": "v24.21.0",
+  "startedAt": "2026-12-21T14:11:52.032Z",
+  "serverCacheTtlMs": "server default",
+  "initializeMs": 132,
+  "firstCall": {
+    "milliseconds": 156,
+    "serverRssMb": 93
+  },
+  "concurrency": {
+    "perStage": 100,
+    "waitBeforeStageMs": 16000,
+    "stages": [
+      {
+        "inFlight": 1,
+        "errors": 0,
+        "wallSeconds": 0.919,
+        "requestsPerSecond": 108.77,
+        "latency": {
+          "count": 100,
+          "p50": 8.18,
+          "p95": 17.63,
+          "p99": 21.83,
+          "max": 74.22,
+          "mean": 9.19,
+          "perSecond": 108.82
+        }
+      },
+      {
+        "inFlight": 4,
+        "errors": 0,
+        "wallSeconds": 1.876,
+        "requestsPerSecond": 53.31,
+        "latency": {
+          "count": 100,
+          "p50": 63.34,
+          "p95": 128.13,
+          "p99": 372.2,
+          "max": 396.24,
+          "mean": 74.48,
+          "perSecond": 13.43
+        }
+      },
+      {
+        "inFlight": 16,
+        "errors": 0,
+        "wallSeconds": 1.741,
+        "requestsPerSecond": 57.44,
+        "latency": {
+          "count": 100,
+          "p50": 170.93,
+          "p95": 842.6,
+          "p99": 924.72,
+          "max": 934.35,
+          "mean": 272.31,
+          "perSecond": 3.67
+        }
+      },
+      {
+        "inFlight": 64,
+        "errors": 0,
+        "wallSeconds": 4.858,
+        "requestsPerSecond": 20.58,
+        "latency": {
+          "count": 100,
+          "p50": 3802.42,
+          "p95": 4459.47,
+          "p99": 4857.24,
+          "max": 4857.24,
+          "mean": 2970.38,
+          "perSecond": 0.34
+        }
+      }
+    ]
+  },
+  "peakServerRssMb": 697,
+  "finishedAt": "2026-12-21T14:13:05.735Z"
+}

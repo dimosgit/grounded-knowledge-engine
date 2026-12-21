@@ -1,0 +1,91 @@
+{
+  "transport": "mcp",
+  "backend": "sqlite",
+  "corpus": {
+    "seed": 20261128,
+    "targetChunks": 100000,
+    "documents": 4065,
+    "paragraphs": 82340,
+    "bytes": 53615790,
+    "cases": 240,
+    "queries": 600,
+    "vocabulary": 126491,
+    "stopwords": true
+  },
+  "node": "v24.21.0",
+  "startedAt": "2026-12-21T14:13:06.276Z",
+  "serverCacheTtlMs": "server default",
+  "initializeMs": 101,
+  "firstCall": {
+    "milliseconds": 137,
+    "serverRssMb": 93
+  },
+  "concurrency": {
+    "perStage": 100,
+    "waitBeforeStageMs": 16000,
+    "stages": [
+      {
+        "inFlight": 1,
+        "errors": 0,
+        "wallSeconds": 1.459,
+        "requestsPerSecond": 68.55,
+        "latency": {
+          "count": 100,
+          "p50": 11.75,
+          "p95": 36.61,
+          "p99": 45.33,
+          "max": 97.97,
+          "mean": 14.58,
+          "perSecond": 68.57
+        }
+      },
+      {
+        "inFlight": 4,
+        "errors": 0,
+        "wallSeconds": 0.83,
+        "requestsPerSecond": 120.54,
+        "latency": {
+          "count": 100,
+          "p50": 30.2,
+          "p95": 41.63,
+          "p99": 107.04,
+          "max": 107.09,
+          "mean": 32.84,
+          "perSecond": 30.45
+        }
+      },
+      {
+        "inFlight": 16,
+        "errors": 0,
+        "wallSeconds": 0.922,
+        "requestsPerSecond": 108.42,
+        "latency": {
+          "count": 100,
+          "p50": 116.27,
+          "p95": 347.91,
+          "p99": 348.63,
+          "max": 348.8,
+          "mean": 141.77,
+          "perSecond": 7.05
+        }
+      },
+      {
+        "inFlight": 64,
+        "errors": 0,
+        "wallSeconds": 0.625,
+        "requestsPerSecond": 159.99,
+        "latency": {
+          "count": 100,
+          "p50": 484.42,
+          "p95": 623.77,
+          "p99": 624.17,
+          "max": 624.22,
+          "mean": 390.34,
+          "perSecond": 2.56
+        }
+      }
+    ]
+  },
+  "peakServerRssMb": 126,
+  "finishedAt": "2026-12-21T14:14:14.365Z"
+}

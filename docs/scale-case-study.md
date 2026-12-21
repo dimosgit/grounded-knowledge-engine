@@ -161,7 +161,8 @@ cache never answers.
 
 Before is the same code with fix 10 reverted, after is the code with it. The two ran
 alternately, twice each per size. Ranges span the two runs. Latencies are at
-the client, in ms. There were no errors in any run.
+the client, in ms. There were no errors in any run. The eight raw results
+are in [`scale-case-study-data/concurrency/`](scale-case-study-data/concurrency/).
 
 | Chunks  | In flight | p95 before    | p95 after   | Max before    | Max after   | Answers/s before | Answers/s after |
 | ------- | --------- | ------------- | ----------- | ------------- | ----------- | ---------------- | --------------- |

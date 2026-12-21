@@ -85,7 +85,7 @@ export function summarizeLatencies(values: number[]): LatencySummary {
   };
 }
 
-function parseArgs(argv: string[]): BenchArgs {
+export function parseArgs(argv: string[]): BenchArgs {
   const args: BenchArgs = {
     corpus: "",
     backend: "sqlite",
@@ -115,15 +115,26 @@ function parseArgs(argv: string[]): BenchArgs {
     else if (arg === "--transport") args.transport = next() === "mcp" ? "mcp" : "inprocess";
     else if (arg === "--cache-ttl-ms") args.cacheTtlMs = Number(next());
     else if (arg === "--concurrency") {
-      args.concurrency = next()
-        .split(",")
-        .map(Number)
-        .filter((value) => Number.isInteger(value) && value > 0);
-    } else if (arg === "--per-stage") args.perStage = Number(next());
-    else throw new Error(`Unknown argument: ${arg}`);
+      const value = next();
+      args.concurrency = value.split(",").map((part) => positiveInteger(arg, part, value));
+    } else if (arg === "--per-stage") {
+      const value = next();
+      args.perStage = positiveInteger(arg, value, value);
+    } else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!args.corpus) throw new Error("--corpus is required");
+  if (args.concurrency.length && args.transport !== "mcp") {
+    throw new Error("--concurrency needs --transport mcp");
+  }
   return args;
+}
+
+function positiveInteger(flag: string, part: string, whole: string): number {
+  const value = Number(part.trim());
+  if (!part.trim() || !Number.isInteger(value) || value < 1) {
+    throw new Error(`${flag} takes positive whole numbers, got "${whole}"`);
+  }
+  return value;
 }
 
 function peakRssMb(): number {
@@ -233,7 +244,7 @@ async function runMcp(
     log(`first call ${JSON.stringify(result.firstCall)}`);
 
     if (args.concurrency.length) {
-      await runConcurrencyRamp(args, queries, result, log, (question) =>
+      result.concurrency = await runConcurrencyRamp(args, queries, log, (question) =>
         call("kb.answer_and_capture", answerArgs(question)),
       );
       return;
@@ -336,6 +347,14 @@ async function runMcp(
   }
 }
 
+export interface ConcurrencyStage {
+  inFlight: number;
+  errors: number;
+  wallSeconds: number;
+  requestsPerSecond: number;
+  latency: LatencySummary;
+}
+
 /** Server default for KB_MCP_CACHE_TTL_MS (tools/kb-mcp-server/server.ts). */
 const DEFAULT_SERVER_CACHE_TTL_MS = 15_000;
 
@@ -344,22 +363,23 @@ const DEFAULT_SERVER_CACHE_TTL_MS = 15_000;
  * re-check window has expired, so its first calls find a stale index, and uses
  * questions no earlier stage asked, so the query cache never answers.
  */
-async function runConcurrencyRamp(
-  args: BenchArgs,
+export async function runConcurrencyRamp(
+  args: Pick<BenchArgs, "concurrency" | "perStage" | "cacheTtlMs">,
   queries: string[],
-  result: Record<string, unknown>,
   log: (message: string) => void,
   answer: (question: string) => Promise<unknown>,
-): Promise<void> {
+  wait: (milliseconds: number) => Promise<void> = (milliseconds) =>
+    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+): Promise<{ perStage: number; waitBeforeStageMs: number; stages: ConcurrencyStage[] }> {
   const unique = [...new Set(queries)];
   const needed = args.perStage * args.concurrency.length;
   if (unique.length < needed) {
     throw new Error(`need ${needed} unique queries for the ramp, the corpus has ${unique.length}`);
   }
   const waitMs = (args.cacheTtlMs ?? DEFAULT_SERVER_CACHE_TTL_MS) + 1_000;
-  const stages: Record<string, unknown>[] = [];
+  const stages: ConcurrencyStage[] = [];
   for (const [index, inFlight] of args.concurrency.entries()) {
-    await new Promise((resolve) => setTimeout(resolve, waitMs));
+    await wait(waitMs);
     const questions = unique.slice(index * args.perStage, (index + 1) * args.perStage);
     const latencies: number[] = [];
     let next = 0;
@@ -389,7 +409,7 @@ async function runConcurrencyRamp(
     stages.push(stage);
     log(`concurrency ${JSON.stringify(stage)}`);
   }
-  result.concurrency = { perStage: args.perStage, waitBeforeStageMs: waitMs, stages };
+  return { perStage: args.perStage, waitBeforeStageMs: waitMs, stages };
 }
 
 async function main(): Promise<void> {
