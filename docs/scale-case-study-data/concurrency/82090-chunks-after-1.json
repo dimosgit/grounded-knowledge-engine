@@ -1,0 +1,91 @@
+{
+  "transport": "mcp",
+  "backend": "sqlite",
+  "corpus": {
+    "seed": 20261128,
+    "targetChunks": 100000,
+    "documents": 4065,
+    "paragraphs": 82340,
+    "bytes": 53615790,
+    "cases": 240,
+    "queries": 600,
+    "vocabulary": 126491,
+    "stopwords": true
+  },
+  "node": "v24.21.0",
+  "startedAt": "2026-12-21T14:10:43.605Z",
+  "serverCacheTtlMs": "server default",
+  "initializeMs": 99,
+  "firstCall": {
+    "milliseconds": 167,
+    "serverRssMb": 93
+  },
+  "concurrency": {
+    "perStage": 100,
+    "waitBeforeStageMs": 16000,
+    "stages": [
+      {
+        "inFlight": 1,
+        "errors": 0,
+        "wallSeconds": 0.585,
+        "requestsPerSecond": 170.86,
+        "latency": {
+          "count": 100,
+          "p50": 4.83,
+          "p95": 9.03,
+          "p99": 14.74,
+          "max": 70.27,
+          "mean": 5.85,
+          "perSecond": 170.95
+        }
+      },
+      {
+        "inFlight": 4,
+        "errors": 0,
+        "wallSeconds": 0.585,
+        "requestsPerSecond": 170.81,
+        "latency": {
+          "count": 100,
+          "p50": 21.98,
+          "p95": 29.82,
+          "p99": 81.91,
+          "max": 81.97,
+          "mean": 23.27,
+          "perSecond": 42.97
+        }
+      },
+      {
+        "inFlight": 16,
+        "errors": 0,
+        "wallSeconds": 1.066,
+        "requestsPerSecond": 93.79,
+        "latency": {
+          "count": 100,
+          "p50": 136.93,
+          "p95": 362.99,
+          "p99": 363.23,
+          "max": 363.33,
+          "mean": 157.68,
+          "perSecond": 6.34
+        }
+      },
+      {
+        "inFlight": 64,
+        "errors": 0,
+        "wallSeconds": 1.284,
+        "requestsPerSecond": 77.88,
+        "latency": {
+          "count": 100,
+          "p50": 1010.24,
+          "p95": 1281.99,
+          "p99": 1282.6,
+          "max": 1282.8,
+          "mean": 819.4,
+          "perSecond": 1.22
+        }
+      }
+    ]
+  },
+  "peakServerRssMb": 158,
+  "finishedAt": "2026-12-21T14:11:51.410Z"
+}

@@ -12,9 +12,16 @@
  * agent sees them, and scores the eval cases through the server. Writes
  * `<corpus>/results-mcp-<backend>.json`.
  *
+ * With `--transport mcp --concurrency 1,4,16,64` it runs a concurrency ramp
+ * instead: each stage waits for the server's index re-check window to expire,
+ * as it does between an agent's bursts, then sends `--per-stage` unique
+ * questions through `kb.answer_and_capture` with that many in flight. Writes
+ * `<corpus>/results-mcp-<backend>-concurrency.json`.
+ *
  * Usage: tsx tools/grounding/bench/scale-bench.ts --corpus DIR [--backend sqlite|bm25]
  *          [--transport inprocess|mcp] [--searches N] [--answers N] [--skip-eval]
  *          [--skip-build] [--cache-ttl-ms N]
+ *          [--concurrency 1,4,16,64] [--per-stage N]
  */
 import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
@@ -44,6 +51,9 @@ interface BenchArgs {
   transport: "inprocess" | "mcp";
   /** MCP only: the server's index re-check interval; unset keeps the server default. */
   cacheTtlMs: number | null;
+  /** MCP only: run a concurrency ramp with these in-flight counts instead of the timings. */
+  concurrency: number[];
+  perStage: number;
 }
 
 export interface LatencySummary {
@@ -75,7 +85,7 @@ export function summarizeLatencies(values: number[]): LatencySummary {
   };
 }
 
-function parseArgs(argv: string[]): BenchArgs {
+export function parseArgs(argv: string[]): BenchArgs {
   const args: BenchArgs = {
     corpus: "",
     backend: "sqlite",
@@ -85,6 +95,8 @@ function parseArgs(argv: string[]): BenchArgs {
     skipBuild: false,
     transport: "inprocess",
     cacheTtlMs: null,
+    concurrency: [],
+    perStage: 100,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -102,10 +114,27 @@ function parseArgs(argv: string[]): BenchArgs {
     else if (arg === "--skip-build") args.skipBuild = true;
     else if (arg === "--transport") args.transport = next() === "mcp" ? "mcp" : "inprocess";
     else if (arg === "--cache-ttl-ms") args.cacheTtlMs = Number(next());
-    else throw new Error(`Unknown argument: ${arg}`);
+    else if (arg === "--concurrency") {
+      const value = next();
+      args.concurrency = value.split(",").map((part) => positiveInteger(arg, part, value));
+    } else if (arg === "--per-stage") {
+      const value = next();
+      args.perStage = positiveInteger(arg, value, value);
+    } else throw new Error(`Unknown argument: ${arg}`);
   }
   if (!args.corpus) throw new Error("--corpus is required");
+  if (args.concurrency.length && args.transport !== "mcp") {
+    throw new Error("--concurrency needs --transport mcp");
+  }
   return args;
+}
+
+function positiveInteger(flag: string, part: string, whole: string): number {
+  const value = Number(part.trim());
+  if (!part.trim() || !Number.isInteger(value) || value < 1) {
+    throw new Error(`${flag} takes positive whole numbers, got "${whole}"`);
+  }
+  return value;
 }
 
 function peakRssMb(): number {
@@ -214,6 +243,13 @@ async function runMcp(
     };
     log(`first call ${JSON.stringify(result.firstCall)}`);
 
+    if (args.concurrency.length) {
+      result.concurrency = await runConcurrencyRamp(args, queries, log, (question) =>
+        call("kb.answer_and_capture", answerArgs(question)),
+      );
+      return;
+    }
+
     const searchLatencies: number[] = [];
     for (const query of queries.slice(0, args.searches)) {
       startedAt = performance.now();
@@ -311,6 +347,71 @@ async function runMcp(
   }
 }
 
+export interface ConcurrencyStage {
+  inFlight: number;
+  errors: number;
+  wallSeconds: number;
+  requestsPerSecond: number;
+  latency: LatencySummary;
+}
+
+/** Server default for KB_MCP_CACHE_TTL_MS (tools/kb-mcp-server/server.ts). */
+const DEFAULT_SERVER_CACHE_TTL_MS = 15_000;
+
+/**
+ * Concurrency ramp through the MCP server. Every stage starts after the index
+ * re-check window has expired, so its first calls find a stale index, and uses
+ * questions no earlier stage asked, so the query cache never answers.
+ */
+export async function runConcurrencyRamp(
+  args: Pick<BenchArgs, "concurrency" | "perStage" | "cacheTtlMs">,
+  queries: string[],
+  log: (message: string) => void,
+  answer: (question: string) => Promise<unknown>,
+  wait: (milliseconds: number) => Promise<void> = (milliseconds) =>
+    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+): Promise<{ perStage: number; waitBeforeStageMs: number; stages: ConcurrencyStage[] }> {
+  const unique = [...new Set(queries)];
+  const needed = args.perStage * args.concurrency.length;
+  if (unique.length < needed) {
+    throw new Error(`need ${needed} unique queries for the ramp, the corpus has ${unique.length}`);
+  }
+  const waitMs = (args.cacheTtlMs ?? DEFAULT_SERVER_CACHE_TTL_MS) + 1_000;
+  const stages: ConcurrencyStage[] = [];
+  for (const [index, inFlight] of args.concurrency.entries()) {
+    await wait(waitMs);
+    const questions = unique.slice(index * args.perStage, (index + 1) * args.perStage);
+    const latencies: number[] = [];
+    let next = 0;
+    let errors = 0;
+    const startedAt = performance.now();
+    const worker = async () => {
+      while (next < questions.length) {
+        const question = questions[next++];
+        const callStartedAt = performance.now();
+        try {
+          await answer(question);
+        } catch {
+          errors += 1;
+        }
+        latencies.push(performance.now() - callStartedAt);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(inFlight, questions.length) }, worker));
+    const wallMs = performance.now() - startedAt;
+    const stage = {
+      inFlight,
+      errors,
+      wallSeconds: Math.round(wallMs) / 1000,
+      requestsPerSecond: Math.round((questions.length * 100_000) / wallMs) / 100,
+      latency: summarizeLatencies(latencies),
+    };
+    stages.push(stage);
+    log(`concurrency ${JSON.stringify(stage)}`);
+  }
+  return { perStage: args.perStage, waitBeforeStageMs: waitMs, stages };
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const manifest = JSON.parse(await fs.readFile(path.join(args.corpus, "manifest.json"), "utf8"));
@@ -329,7 +430,8 @@ async function main(): Promise<void> {
       console.error(`[scale-bench mcp ${args.backend}] ${message}`),
     );
     result.finishedAt = new Date().toISOString();
-    const out = path.join(args.corpus, `results-mcp-${args.backend}.json`);
+    const suffix = args.concurrency.length ? "-concurrency" : "";
+    const out = path.join(args.corpus, `results-mcp-${args.backend}${suffix}.json`);
     await fs.writeFile(out, `${JSON.stringify(result, null, 2)}\n`);
     console.log(out);
     return;

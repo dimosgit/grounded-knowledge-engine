@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { generateCorpus, vocabularySizeFor } from "./generate-corpus.js";
-import { summarizeLatencies } from "./scale-bench.js";
+import { parseArgs, runConcurrencyRamp, summarizeLatencies } from "./scale-bench.js";
 
 async function digest(dir: string): Promise<string> {
   const hash = crypto.createHash("sha256");
@@ -31,6 +31,73 @@ assert.equal(latencies.p99, 99);
 assert.equal(latencies.max, 100);
 assert.equal(latencies.mean, 50.5);
 assert.equal(summarizeLatencies([]).count, 0);
+
+// The concurrency ramp's flags are checked, not silently dropped.
+const ramp = parseArgs("--corpus c --transport mcp --concurrency 1,4,16 --per-stage 5".split(" "));
+assert.deepEqual(ramp.concurrency, [1, 4, 16]);
+assert.equal(ramp.perStage, 5);
+assert.deepEqual(parseArgs(["--corpus", "c"]).concurrency, []);
+for (const bad of [
+  ["--transport", "mcp", "--concurrency", "4,x"],
+  ["--transport", "mcp", "--concurrency", "0"],
+  ["--transport", "mcp", "--concurrency", ""],
+  ["--transport", "mcp", "--per-stage", "abc"],
+  ["--transport", "mcp", "--per-stage", "2.5"],
+  ["--concurrency", "4"],
+]) {
+  assert.throws(() => parseArgs(["--corpus", "c", ...bad]), Error, bad.join(" "));
+}
+
+// Each stage waits out the re-check window, keeps the asked number of calls in
+// flight, asks only questions no stage asked before, and counts failures.
+{
+  const asked: string[] = [];
+  const waits: number[] = [];
+  let inFlight = 0;
+  let peak = 0;
+  const peaks: number[] = [];
+  const questions = Array.from({ length: 40 }, (_, i) => `question ${i % 30}`);
+  const summary = await runConcurrencyRamp(
+    { concurrency: [1, 4, 8], perStage: 8, cacheTtlMs: 2_000 },
+    questions,
+    () => {},
+    async (question) => {
+      asked.push(question);
+      inFlight += 1;
+      peak = Math.max(peak, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 2));
+      inFlight -= 1;
+      if (question === "question 9") throw new Error("server error");
+    },
+    async (milliseconds) => {
+      waits.push(milliseconds);
+      peaks.push(peak);
+      peak = 0;
+    },
+  );
+  peaks.push(peak);
+  assert.deepEqual(waits, [3_000, 3_000, 3_000], "waits out the window before every stage");
+  assert.deepEqual(peaks.slice(1), [1, 4, 8], "peak calls in flight per stage");
+  assert.equal(asked.length, 24);
+  assert.equal(new Set(asked).size, 24, "no question is asked twice");
+  assert.deepEqual(
+    summary.stages.map((stage) => [stage.inFlight, stage.latency.count, stage.errors]),
+    [
+      [1, 8, 0],
+      [4, 8, 1],
+      [8, 8, 0],
+    ],
+  );
+  await assert.rejects(
+    runConcurrencyRamp(
+      { concurrency: [1, 4], perStage: 20, cacheTtlMs: null },
+      questions,
+      () => {},
+      async () => {},
+    ),
+    /need 40 unique queries/,
+  );
+}
 
 // Vocabulary follows Heaps' law with beta 0.5.
 assert.equal(vocabularySizeFor(10_000), 40_000);
