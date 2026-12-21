@@ -15,7 +15,7 @@ import path from "node:path";
 import { importNotes } from "./import.js";
 import { teamStats } from "./operations.js";
 import { runTeam } from "./cli.js";
-import { ObsidianSync } from "./obsidian.js";
+import { markedForSharing, ObsidianSync } from "./obsidian.js";
 import { teamServer } from "./server.js";
 import { initTeam, Store } from "./store.js";
 
@@ -88,12 +88,19 @@ try {
   const benVault = path.join(tmp, "ben-vault");
   const raeVault = path.join(tmp, "rae-vault");
   const opened: string[] = [];
+  const previewsSent: string[] = [];
   const benSync = new ObsidianSync({
     vault: benVault,
     url: origin,
     bearer: ben.mcp,
     open: (url) => opened.push(url),
     settleMs: 0,
+    shareFolder: "topics",
+    request: (input, init) => {
+      const body = typeof init?.body === "string" ? init.body : "";
+      if (body.includes('"team_share_preview"')) previewsSent.push(body);
+      return fetch(input, init);
+    },
   });
   const raeSync = new ObsidianSync({ vault: raeVault, url: origin, bearer: rae.mcp, settleMs: 0 });
 
@@ -110,6 +117,29 @@ try {
     /^---\nteam_note: [0-9a-f-]{36}\ncontributor: Ben\ndate: 2026-11-20\n---\n# Quote review call\n/,
   );
   assert.equal((await benSync.tick()).written.length, 0, "an unchanged team writes nothing");
+
+  // 1b. Only notes marked for sharing are ever sent: a private note outside the
+  // share folder, without share: true, never reaches the server.
+  assert.equal(markedForSharing("topics/A.md", "# A\n", "topics"), true);
+  assert.equal(markedForSharing("topicsX/A.md", "# A\n", "topics"), false);
+  assert.equal(markedForSharing("diary/A.md", "---\nshare: true\n---\n# A\n"), true);
+  assert.equal(markedForSharing("diary/A.md", "---\r\nshare: TRUE\r\n---\r\n# A\r\n"), true);
+  assert.equal(markedForSharing("diary/A.md", "---\nshare: false\n---\n# A\n"), false);
+  assert.equal(
+    markedForSharing("diary/A.md", "# A\n\nshare: true\n"),
+    false,
+    "body text is not frontmatter",
+  );
+  assert.throws(
+    () => new ObsidianSync({ vault: benVault, url: origin, bearer: ben.mcp, shareFolder: "../up" }),
+    /plain folder/,
+  );
+  mkdirSync(path.join(benVault, "diary"), { recursive: true });
+  writeFileSync(path.join(benVault, "diary", "Salary talk.md"), "# Salary talk\n\nPrivate.\n");
+  writeFileSync(path.join(benVault, "Loose idea.md"), "# Loose idea\n\nshare: true\n");
+  report = await benSync.tick();
+  assert.equal(report.proposed.length, 0, "private notes are not proposed");
+  assert.deepEqual(previewsSent, [], "private notes are never sent to the server");
 
   // 2. Push a new vault note: it waits for browser approval, then everyone has it.
   mkdirSync(path.join(benVault, "topics"), { recursive: true });
@@ -159,6 +189,7 @@ try {
     url: origin,
     bearer: ben.mcp,
     settleMs: 60000,
+    shareFolder: "topics",
     now: () => clock,
   });
   writeFileSync(path.join(benVault, "topics", "Typing.md"), "# Typing\n\nHalf a sent");
@@ -369,6 +400,7 @@ try {
   const onePass = ["--once", "--no-open", "--settle", "0"];
   assert.equal(await run(rae.mcp, "--url", origin + "/", ...onePass), 0);
   assert.ok(existsSync(path.join(cliVault, "calls/carrier.md")), "one pass pulled the notes");
+  assert.equal(await run(rae.mcp, "--url", origin, "--share-folder", "team/", ...onePass), 0);
   for (const bad of [
     "http://example.com",
     "ftp://127.0.0.1:1",
@@ -383,6 +415,9 @@ try {
     ["--interval", "3601"],
     ["--interval", "1.5"],
     ["--settle", "-1"],
+    ["--share-folder", "../team"],
+    ["--share-folder", ".hidden"],
+    ["--share-folder", "--once"],
   ])
     await assert.rejects(
       run(rae.mcp, "--url", origin, "--once", "--no-open", flag, value),
@@ -409,7 +444,7 @@ try {
   assert.equal(withoutOwner.sharers, 0);
   assert.equal(withoutOwner.colleague_citations, 0);
   console.log(
-    "Team Obsidian sync checks passed: import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, symlinked folders, local-edit copies, the obsidian command, answers and weekly counts.",
+    "Team Obsidian sync checks passed: share scope, import, pull, approval per edit, replace, cancel, revision, reader, policy, withdrawal, settle time, edits after preview, vault confinement, symlinked folders, local-edit copies, the obsidian command, answers and weekly counts.",
   );
 } finally {
   server.close();

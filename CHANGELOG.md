@@ -19,6 +19,9 @@ All notable changes to Grounded Knowledge Engine are documented here.
 - `gke team obsidian` keeps a member's vault in sync with the team. Vault edits
   become share previews that the member approves in the browser; nothing is
   shared without that approval.
+- Only notes marked for sharing are sent to the team server: notes in the
+  folder given by `--share-folder`, notes with `share: true` frontmatter, and
+  edits to team notes. Other vault notes stay on the member's computer.
 - `/health` now names the signed-in member.
 
 ### Team notes: import and pilot stats

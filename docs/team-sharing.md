@@ -77,11 +77,12 @@ gke team import "$TEAM" /path/to/old-vault --as Jordan --authors authors.json --
 Each member can keep the team notes in their own Obsidian vault. The sync runs on the member's computer and uses only that member's MCP bearer, so it can do exactly what their assistant can do.
 
 ```sh
-GKE_TEAM_BEARER=… gke team obsidian ~/TeamVault --url http://127.0.0.1:8787
+GKE_TEAM_BEARER=… gke team obsidian ~/TeamVault --url http://127.0.0.1:8787 --share-folder team
 ```
 
 - **Team to vault.** Every active note is written into the vault every 20 seconds (`--interval`), with `team_note`, `contributor` and `date` frontmatter. Imported notes return to their original folders; other notes go to `notes/`. Withdrawn and superseded notes are removed unless edited locally.
-- **Vault to team, with approval.** A new or changed note becomes a share preview and its review page opens in the member's browser (`--no-open` prints the link only). Nothing reaches the team until the member approves the exact text. Editing your own note replaces it on approval. Editing a colleague's note proposes a separate note titled `… (revised)`. A cancelled or refused edit stays local and is not proposed again until it changes.
+- **What is sent.** Only notes marked for sharing ever leave the computer: notes in the share folder (`--share-folder team` means `team/`), notes with `share: true` in their frontmatter, and edits to team notes the sync wrote. Every other note in the vault, such as a diary or private drafts, is never read for sharing and never sent to the team server, not even as a preview.
+- **Vault to team, with approval.** A marked note, or an edited team note, becomes a share preview and its review page opens in the member's browser (`--no-open` prints the link only). Nothing reaches the team until the member approves the exact text. Editing your own note replaces it on approval. Editing a colleague's note proposes a separate note titled `… (revised)`. A cancelled or refused edit stays local and is not proposed again until it changes.
 - **Conflicts.** If the team's copy changes while you have an unshared edit, your edit is kept and the team's text is written beside it as `… (team version).md`.
 - **Limits.** Readers only receive notes. Deleting a file locally does not withdraw it; withdrawal is an operator action, and the next sync restores the file. Sync state is kept in `.gke-team-sync.json` in the vault.
 
