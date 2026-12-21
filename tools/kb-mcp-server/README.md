@@ -278,11 +278,11 @@ writes even if `KB_MCP_ENABLE_WRITES=true`.
 Telemetry is off by default. To export data over OTLP/HTTP, set `GKE_OTEL=1`
 and configure at least one endpoint.
 
-| Variable                             | Destination                                                          |
-| ------------------------------------ | -------------------------------------------------------------------- |
+| Variable                              | Destination                                                            |
+| ------------------------------------- | ---------------------------------------------------------------------- |
 | `OTEL_EXPORTER_OTLP_ENDPOINT`         | Base URL for both signals. The SDK adds `/v1/traces` or `/v1/metrics`. |
-| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`  | Full URL for traces. Overrides the base URL for traces only.          |
-| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | Full URL for metrics. Overrides the base URL for metrics only.        |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`  | Full URL for traces. Overrides the base URL for traces only.           |
+| `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT` | Full URL for metrics. Overrides the base URL for metrics only.         |
 
 Without a base URL, only signals with their own endpoint are enabled.
 An invalid HTTP or HTTPS destination disables the affected signal.
@@ -305,20 +305,22 @@ result.
 When enabled, metrics are exported every `OTEL_METRIC_EXPORT_INTERVAL` ms
 (default 60000) and on shutdown.
 
-| Metric               | Type          | Attributes                                  |
-| -------------------- | ------------- | ------------------------------------------- |
-| `gke.answers`        | counter       | backend, confidence, abstained              |
-| `gke.captures`       | counter       | strategy, action                            |
-| `gke.slo.breaches`   | counter       | none                                        |
-| `gke.stage.duration` | histogram, ms | `gke.stage` (retrieval, synthesis, capture) |
-| `gke.retrieval.hits` | histogram     | backend                                     |
-| `gke.eval.cases`     | counter       | suite, backend, passed                      |
+| Metric               | Type          | Attributes                                                                                          |
+| -------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| `gke.answers`        | counter       | backend, confidence, abstained                                                                      |
+| `gke.captures`       | counter       | strategy, action                                                                                    |
+| `gke.slo.breaches`   | counter       | none                                                                                                |
+| `gke.stage.duration` | histogram, ms | `gke.stage` (retrieval, synthesis, capture)                                                         |
+| `gke.retrieval.hits` | histogram     | backend                                                                                             |
+| `gke.eval.cases`     | counter       | suite, backend, passed, category, confidence label, answered wrong, confident wrong, optional label |
 
 Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
 latency) and index rebuilds in `gke.index.refresh` (document and chunk
 counts). With traces enabled, `npm run eval` also exports a `gke.eval.run`
-span with recall, top-1, MRR, pass rate and floor result, plus one
-`gke.eval.case` span per case (pass, rank, abstention). Case IDs can name
+span with recall, top-1, MRR, pass rate, wrong-answer and confident-wrong
+rates and floor result, plus one `gke.eval.case` span per case (pass, rank,
+abstention, confidence label, confident wrong). `GKE_EVAL_LABEL` tags a run.
+See [Send GKE telemetry to Dash0](../../docs/integrations/dash0.md). Case IDs can name
 private topics, so they are attached only with `GKE_OTEL_EVAL_CASE_IDS=1`.
 Queries are never exported.
 

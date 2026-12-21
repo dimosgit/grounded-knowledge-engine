@@ -121,6 +121,13 @@ export interface EvalCaseResult {
   abstained: boolean;
   expectAbstention: boolean | null;
   abstentionMatched: boolean | null;
+  /** Confidence label and score the grounded answer reported. */
+  confidenceLabel: string;
+  confidenceScore: number | null;
+  /** Answered (not abstained) but no citation is an expected path, or a negative case was answered. */
+  answeredWrong: boolean;
+  /** answeredWrong with a high confidence label: what a user would trust and be misled by. */
+  confidentWrong: boolean;
   latencyMs: number | null;
   expectedPathPatterns: string[];
   expectedCitationPathPatterns: string[];
@@ -142,6 +149,10 @@ export interface EvaluationMetrics {
   citationResolvableRate: number | null;
   abstentionAccuracy: number | null;
   forbiddenHitRateAtK: number;
+  /** Share of all cases answered with a wrong citation (or answered when it should abstain). */
+  wrongAnswerRate: number | null;
+  /** Share of all cases answered wrong with high confidence. */
+  confidentWrongRate: number | null;
   hardNegative: {
     caseCount: number;
     cleanRateAtK: number | null;
@@ -503,6 +514,16 @@ export async function evaluateRetrieval(options: {
     const abstentionMatched =
       testCase.expectAbstention === null ? null : answer.abstained === testCase.expectAbstention;
     const positivePass = positive ? hitAtK : true;
+    const citationPatterns = testCase.expectedCitationPathPatterns.length
+      ? testCase.expectedCitationPathPatterns
+      : testCase.expectedPathPatterns;
+    const answeredWrong =
+      !answer.abstained &&
+      (!positive ||
+        !answer.citations.some((citation) => matchesAnyPattern(citation.path, citationPatterns)));
+    const confidenceLabel = String(answer.confidence?.label ?? "unknown");
+    const confidenceScore =
+      typeof answer.confidence?.score === "number" ? round(answer.confidence.score) : null;
 
     caseResults.push({
       id: testCase.id,
@@ -525,6 +546,10 @@ export async function evaluateRetrieval(options: {
       abstained: answer.abstained,
       expectAbstention: testCase.expectAbstention,
       abstentionMatched,
+      confidenceLabel,
+      confidenceScore,
+      answeredWrong,
+      confidentWrong: answeredWrong && confidenceLabel === "high",
       latencyMs: args.deterministic ? null : round(mean(perCaseLatencies), 2),
       expectedPathPatterns: testCase.expectedPathPatterns,
       expectedCitationPathPatterns: testCase.expectedCitationPathPatterns,
@@ -631,6 +656,12 @@ function calculateMetrics(results: EvalCaseResult[]): EvaluationMetrics {
     forbiddenHitRateAtK: results.length
       ? round(results.filter((result) => result.forbiddenAtK).length / results.length)
       : 0,
+    wrongAnswerRate: results.length
+      ? round(results.filter((result) => result.answeredWrong).length / results.length)
+      : null,
+    confidentWrongRate: results.length
+      ? round(results.filter((result) => result.confidentWrong).length / results.length)
+      : null,
     hardNegative: {
       caseCount: hardNegatives.length,
       cleanRateAtK: hardNegatives.length
@@ -707,6 +738,8 @@ export function formatEvaluationReport(summary: EvaluationSummary, k: number): s
     `Citation path coverage: ${formatMetric(summary.metrics.citationPathCoverage)}`,
     `Citation resolvable rate: ${formatMetric(summary.metrics.citationResolvableRate)}`,
     `Abstention accuracy: ${formatMetric(summary.metrics.abstentionAccuracy)}`,
+    `Wrong answer rate: ${formatMetric(summary.metrics.wrongAnswerRate)}`,
+    `Confident-wrong rate: ${formatMetric(summary.metrics.confidentWrongRate)}`,
     `nDCG@${k}: ${formatMetric(summary.metrics.ndcgAtK)}`,
     `Forbidden hit rate@${k}: ${formatMetric(summary.metrics.forbiddenHitRateAtK)}`,
   );
@@ -727,7 +760,7 @@ export function formatEvaluationReport(summary: EvaluationSummary, k: number): s
   for (const category of Object.keys(summary.categories).sort()) {
     const item = summary.categories[category];
     lines.push(
-      `- ${category}: cases=${item.totalCases}, pass@${k}=${item.metrics.passRateAtK}, recall@${k}=${formatMetric(item.metrics.recallAtK)}, citation=${formatMetric(item.metrics.citationPathCoverage)}, abstention=${formatMetric(item.metrics.abstentionAccuracy)}`,
+      `- ${category}: cases=${item.totalCases}, pass@${k}=${item.metrics.passRateAtK}, recall@${k}=${formatMetric(item.metrics.recallAtK)}, citation=${formatMetric(item.metrics.citationPathCoverage)}, abstention=${formatMetric(item.metrics.abstentionAccuracy)}, confident-wrong=${formatMetric(item.metrics.confidentWrongRate)}`,
     );
   }
 
@@ -975,6 +1008,21 @@ if (isMain) {
   });
 }
 
+/** Case categories safe to export: generic kinds, never topic names. */
+const PUBLIC_EVAL_CATEGORIES = [
+  "exact",
+  "paraphrase",
+  "multi-note",
+  "unanswerable",
+  "trap",
+  "freshstack-title",
+];
+
+/** Optional run label for telemetry (for example a corpus name); lowercase slug only. */
+const EVAL_LABEL = /^[a-z0-9][a-z0-9-]{0,39}$/.test(process.env.GKE_EVAL_LABEL || "")
+  ? (process.env.GKE_EVAL_LABEL as string)
+  : "";
+
 /**
  * Eval results as telemetry (only when GKE_OTEL is on): run-level metrics on
  * the run span, one child span and one counter per case. Case ids can name
@@ -983,15 +1031,21 @@ if (isMain) {
 function traceEvaluation(summary: EvaluationSummary, backend: string): void {
   const m = summary.metrics;
   annotateActiveSpan(
-    safeAttributes({
-      "gke.eval.cases": summary.totalCases,
-      "gke.eval.recall_at_k": m.recallAtK,
-      "gke.eval.top1_accuracy": m.top1Accuracy,
-      "gke.eval.mrr_at_k": m.mrrAtK,
-      "gke.eval.pass_rate_at_k": m.passRateAtK,
-      "gke.eval.forbidden_hit_rate_at_k": m.forbiddenHitRateAtK,
-      "gke.eval.floors_passed": summary.floorsPassed,
-    }),
+    safeAttributes(
+      {
+        "gke.eval.cases": summary.totalCases,
+        "gke.eval.recall_at_k": m.recallAtK,
+        "gke.eval.top1_accuracy": m.top1Accuracy,
+        "gke.eval.mrr_at_k": m.mrrAtK,
+        "gke.eval.pass_rate_at_k": m.passRateAtK,
+        "gke.eval.forbidden_hit_rate_at_k": m.forbiddenHitRateAtK,
+        "gke.eval.wrong_answer_rate": m.wrongAnswerRate,
+        "gke.eval.confident_wrong_rate": m.confidentWrongRate,
+        "gke.eval.floors_passed": summary.floorsPassed,
+        ...(EVAL_LABEL ? { "gke.eval.label": EVAL_LABEL } : {}),
+      },
+      EVAL_LABEL ? { "gke.eval.label": [EVAL_LABEL] } : {},
+    ),
   );
   const includeIds = ["1", "true", "yes", "on"].includes(
     String(process.env.GKE_OTEL_EVAL_CASE_IDS || "").toLowerCase(),
@@ -1005,12 +1059,20 @@ function traceEvaluation(summary: EvaluationSummary, backend: string): void {
         "gke.eval.passed": item.passAtK,
         "gke.eval.rank": item.rank ?? undefined,
         "gke.eval.abstained": item.abstained,
+        "gke.eval.answered_wrong": item.answeredWrong,
+        "gke.eval.confident_wrong": item.confidentWrong,
+        "gke.eval.confidence_label": item.confidenceLabel,
+        "gke.eval.category": item.category,
+        ...(EVAL_LABEL ? { "gke.eval.label": EVAL_LABEL } : {}),
         ...(includeIds ? { "gke.eval.case_id": item.id } : {}),
       },
       {
         "gke.eval.suite": ["retrieval"],
         "gke.retrieval.backend": ["bm25", "sqlite"],
         "gke.eval.case_id": includeIds ? ids : [],
+        "gke.eval.confidence_label": ["high", "medium", "low", "unknown"],
+        "gke.eval.category": PUBLIC_EVAL_CATEGORIES,
+        "gke.eval.label": EVAL_LABEL ? [EVAL_LABEL] : [],
       },
     );
     recordChildSpan("gke.eval.case", attributes);
