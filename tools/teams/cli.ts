@@ -7,7 +7,7 @@ import { validateConfig, installWork, workConfig, WorkIdentity } from "./identit
 import { copyTeam, inspectTeam, teamStats } from "./operations.js";
 import { privateDestination, replicate, watchReplica } from "./replica.js";
 import { ImportError, importNotes } from "./import.js";
-import { ObsidianSync, type SyncReport } from "./obsidian.js";
+import { ObsidianSync, safeRelative, type SyncReport } from "./obsidian.js";
 import { spawn } from "node:child_process";
 import { teamServer } from "./server.js";
 
@@ -24,7 +24,7 @@ const help =
   "gke team block DIR PHRASE\n" +
   "gke team withdraw DIR NOTE_ID\n" +
   "gke team import DIR SOURCE_DIR --as USER [--authors authors.json] [--apply]\n" +
-  "gke team obsidian VAULT_DIR [--url URL] [--interval SECONDS] [--settle SECONDS] [--once] [--no-open]  (bearer in GKE_TEAM_BEARER)";
+  "gke team obsidian VAULT_DIR [--url URL] [--share-folder FOLDER] [--interval SECONDS] [--settle SECONDS] [--once] [--no-open]  (bearer in GKE_TEAM_BEARER)";
 
 export async function runTeam(args: string[]) {
   try {
@@ -227,10 +227,17 @@ async function obsidian(vault: string, args: string[]) {
   check(Number.isInteger(seconds) && seconds >= 5 && seconds <= 3600);
   const settle = Number(option("--settle") ?? 60);
   check(Number.isInteger(settle) && settle >= 0 && settle <= 3600);
+  const shareFolder = option("--share-folder")?.replace(/\/+$/, "");
+  if (
+    args.includes("--share-folder") &&
+    (!shareFolder || shareFolder.startsWith("-") || !safeRelative(shareFolder))
+  )
+    throw new ImportError("--share-folder must be a plain folder inside the vault, such as team.");
   const sync = new ObsidianSync({
     vault,
     url,
     bearer,
+    shareFolder,
     settleMs: settle * 1000,
     open: args.includes("--no-open") ? undefined : openInBrowser,
   });
@@ -242,6 +249,11 @@ async function obsidian(vault: string, args: string[]) {
   process.once("SIGINT", () => (stopping = true));
   process.once("SIGTERM", () => (stopping = true));
   console.log("Syncing " + vault + " with " + url + " every " + seconds + " s. Stop with Ctrl+C.");
+  console.log(
+    "New notes are proposed only " +
+      (shareFolder ? "from " + shareFolder + "/ or " : "") +
+      "with share: true in their frontmatter; other notes stay on this computer.",
+  );
   while (!stopping) {
     try {
       describe(await sync.tick());

@@ -16,9 +16,10 @@ import path from "node:path";
 // Two-way sync between a team connector and an Obsidian vault, for one member.
 //
 // Pull: every active team note is written into the vault and kept current.
-// Push: a new or changed note in the vault becomes a share preview, and its
-// review page opens in the member's browser. Nothing reaches the team until
-// the member approves the exact text there. The sync only uses the member's
+// Push: a changed team note, or a new note the member marked for sharing,
+// becomes a share preview, and its review page opens in the member's browser.
+// Nothing reaches the team until the member approves the exact text there.
+// Other vault notes are never read for sharing and never sent to the server. The sync only uses the member's
 // own MCP bearer, so it can do exactly what that member's assistant can do.
 
 const STATE = ".gke-team-sync.json";
@@ -78,6 +79,18 @@ export interface SyncOptions {
    */
   settleMs?: number;
   now?: () => number;
+  /**
+   * Vault-relative folder whose new notes may be proposed, for example "team".
+   * Without it, a new note is proposed only when its frontmatter says
+   * `share: true`. Team notes the sync wrote may always be edited and proposed.
+   */
+  shareFolder?: string;
+}
+
+/** True when a vault file the team does not know yet may be proposed. */
+export function markedForSharing(file: string, text: string, shareFolder?: string) {
+  if (shareFolder && file.startsWith(shareFolder + "/")) return true;
+  return frontmatter(text.replace(/\r\n?/g, "\n")).fields.share?.toLowerCase() === "true";
 }
 
 function frontmatter(text: string) {
@@ -158,6 +171,8 @@ export class ObsidianSync {
   private rpcId = 0;
   constructor(readonly options: SyncOptions) {
     this.request = options.request ?? fetch;
+    if (options.shareFolder !== undefined && !safeRelative(options.shareFolder))
+      throw new Error("The share folder must be a plain folder inside the vault.");
     mkdirSync(options.vault, { recursive: true });
   }
 
@@ -415,6 +430,7 @@ export class ObsidianSync {
         const hash = sha(text);
         const tracked = state.files[file];
         if (tracked && (tracked.written === hash || tracked.digest === "")) continue;
+        if (!tracked && !markedForSharing(file, text, this.options.shareFolder)) continue;
         if (state.declined[file] === hash) continue;
         const { title, draft } = draftFromFile(file, text);
         if (!draft) continue;
