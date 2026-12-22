@@ -20,6 +20,9 @@ All notable changes to Grounded Knowledge Engine are documented here.
 - Optional, with two small local models: search by meaning, and a judge that reads
   the best notes and decides whether they answer. Run `gke semantic build`, then
   set `GKE_SEMANTIC=1`. Off by default; nothing is sent anywhere.
+- The vector file of the optional search by meaning obeys the workspace path policy,
+  as the search index does. Before, a link planted in a notes folder could make
+  `gke semantic build` write to a database outside it. No release had this.
 - Two versions of a note with different numbers are both shown (with the model).
 - Evaluation scores are exported as OpenTelemetry gauges.
 - `npm run eval:golden` holds both backends to 338 labelled questions over 309

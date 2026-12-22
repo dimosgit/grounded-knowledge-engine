@@ -885,7 +885,7 @@ async function runCli(): Promise<void> {
     args.backend === "sqlite"
       ? await getSqliteRetriever(retrieverOptions)
       : await getKbRetriever(retrieverOptions);
-  const search = args.semantic ? await semanticSearch(retriever) : undefined;
+  const search = args.semantic ? await semanticSearch(retriever, workspace) : undefined;
   await startTelemetry({
     serviceName: "gke-eval",
     serviceVersion: packageVersion,
@@ -1058,11 +1058,13 @@ function unique<T>(items: T[]): T[] {
 /** Words and meaning together, with every passage embedded before the first question. */
 async function semanticSearch(
   retriever: KbRetriever,
+  workspace?: WorkspaceContext,
 ): Promise<(args: SearchArgs) => Promise<SearchResult>> {
   const { loadLocalEmbedder, loadLocalJudge } = await import("./semantic/models.js");
   const { SemanticIndex } = await import("./semantic/semantic-index.js");
   const { hybridSearch } = await import("./semantic/hybrid-search.js");
   const semantic = new SemanticIndex(await loadLocalEmbedder({ allowDownload: true }), {
+    workspace,
     judge: await loadLocalJudge({ allowDownload: true }),
     // An evaluation must measure semantic search, never its fallback.
     log: (message) => {

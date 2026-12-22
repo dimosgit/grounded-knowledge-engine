@@ -125,7 +125,7 @@ const groundingService = createGroundingApplicationService({
   backend: DEFAULT_RETRIEVAL_BACKEND,
   telemetry: otelHooks,
   semantic: semanticFromEnv({
-    writable: !workspace.readOnly,
+    workspace,
     log: (message) => log("error", message),
   }),
 });

@@ -36,7 +36,7 @@ export async function runSemanticCli(argv: string[], cwd = process.cwd()): Promi
   });
   const retriever = await getSqliteKbRetriever({ workspace });
   const embedder = await loadLocalEmbedder({ allowDownload: command === "build" });
-  const semantic = new SemanticIndex(embedder, { writable: !workspace.readOnly });
+  const semantic = new SemanticIndex(embedder, { workspace });
   if (command === "status") {
     const { passages, embedded } = await semantic.coverage(retriever);
     console.log(`${embedded} of ${passages} passages can be found by meaning.`);

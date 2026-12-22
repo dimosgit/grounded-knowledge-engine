@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { answerGrounded } from "../answer-service.js";
 import { createGroundingApplicationService } from "../grounding-application-service.js";
 import { getSqliteKbRetriever } from "../sqlite-index.js";
 import type { SearchArgs } from "../types.js";
+import { loadWorkspaceContext } from "../../workspaces/config.js";
 import { judgeCandidates, readsAsEnglish } from "./answer-judge.js";
 import { semanticFromEnv } from "./host.js";
 import { hybridSearch } from "./hybrid-search.js";
@@ -428,6 +430,31 @@ try {
   assert.ok((await paths(locked, { query: QUESTION })).length > 0, "falls back to words");
   assert.match(logged.at(-1) ?? "", /damaged/);
 
+  // The vector file obeys the same path policy as the index: a planted link leads nowhere.
+  const workspace = await loadWorkspaceContext({ repoRoot: root, scanRoots: ["kb"] });
+  const outside = await fs.mkdtemp(path.join(os.tmpdir(), "gke-outside-"));
+  try {
+    for (const target of ["existing.sqlite", "missing.sqlite"]) {
+      const victim = path.join(outside, target);
+      if (target.startsWith("existing")) new DatabaseSync(victim).close();
+      const before = await fs.readdir(outside);
+      const planted = path.join(root, ".cache", `planted-${target}`);
+      await fs.mkdir(path.dirname(planted), { recursive: true });
+      await fs.symlink(victim, planted);
+      const guarded = new SemanticIndex(embedder, { workspace, vectorPath: planted, log });
+      await assert.rejects(guarded.build(retriever));
+      assert.ok((await paths(guarded, { query: QUESTION })).length > 0, "falls back to words");
+      await assert.rejects(guarded.coverage(retriever));
+      assert.deepEqual(await fs.readdir(outside), before, "nothing is created outside");
+      if (target.startsWith("existing")) assert.equal((await fs.stat(victim)).size, 0);
+    }
+    const inside = path.join(root, ".cache", "inside.vectors.sqlite");
+    const allowed = new SemanticIndex(embedder, { workspace, vectorPath: inside, log });
+    assert.ok((await allowed.build(retriever)).embedded > 0);
+  } finally {
+    await fs.rm(outside, { recursive: true, force: true });
+  }
+
   // An edit re-embeds only the changed note, and removed text is dropped.
   embedder.embedded = [];
   await fs.writeFile(path.join(root, "kb/bread.md"), "# Rye loaf\n\nA dense bread, baked cold.");
@@ -486,7 +513,7 @@ try {
 
   delete process.env.GKE_SEMANTIC;
   assert.equal(
-    semanticFromEnv({ writable: true, log: () => {} }),
+    semanticFromEnv({ workspace, log: () => {} }),
     undefined,
     "off unless GKE_SEMANTIC is set",
   );

@@ -1,5 +1,6 @@
 import { loadLocalEmbedder, loadLocalJudge, SemanticUnavailableError } from "./models.js";
 import { SemanticIndex } from "./semantic-index.js";
+import type { WorkspaceContext } from "../../workspaces/types.js";
 
 export type SemanticProvider = () => Promise<SemanticIndex | null>;
 
@@ -16,8 +17,8 @@ export function semanticEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
  * logged once and every search keeps working by words.
  */
 export function semanticFromEnv(options: {
-  /** False for a read-only workspace, where GKE writes nothing, not even its index. */
-  writable: boolean;
+  /** Guards the vector file. When it is read-only, GKE writes nothing, not even its index. */
+  workspace: WorkspaceContext;
   log: (message: string) => void;
 }): SemanticProvider | undefined {
   if (!semanticEnabled()) return undefined;
@@ -31,7 +32,7 @@ export function semanticFromEnv(options: {
           log('The model that judges answers is missing. Run "gke semantic build" once.');
           return undefined;
         });
-        return new SemanticIndex(embedder, { writable: options.writable, log, judge });
+        return new SemanticIndex(embedder, { workspace: options.workspace, log, judge });
       },
       (error: unknown) => {
         const reason =
