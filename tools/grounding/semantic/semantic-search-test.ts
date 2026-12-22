@@ -245,10 +245,65 @@ try {
   assert.ok((await likelihood([4, -2], { rarityCoverage: 0.2 })) < usual);
   assert.ok((await likelihood([4, -2], {}, 9)) < usual);
 
+  // A copy of the first note does not make the answer less likely.
+  const text = "Dunst shows notifications sent by programs on the desktop";
+  const withThird = async (passage: string) =>
+    (
+      await judgeCandidates(
+        { score: async () => [4, 3.9, -8] },
+        "q",
+        [
+          { path: "a", wordRank: 0, meaningRank: 0, passages: [`Dunst\n${text}`] },
+          { path: "b", wordRank: 1, meaningRank: 1, passages: [`Digest\n${passage}`] },
+          { path: "c", wordRank: 2, meaningRank: 2, passages: ["Other\nsomething else"] },
+        ],
+        { rarityCoverage: 0.6, askedWords: 2 },
+      )
+    ).answerLikelihood;
+  assert.ok((await withThird(`${text}.`)) > (await withThird("Mako is another daemon")));
+
+  // The verdict is about the first note: a better one below it does not count for it.
+  const outvoted = await judgeCandidates(
+    { score: async () => [-4, 5] },
+    "q",
+    [
+      { path: "a", wordRank: 0, meaningRank: 0, passages: ["a"] },
+      { path: "b", passages: ["b"] },
+    ],
+    { rarityCoverage: 0.8, askedWords: 4 },
+  );
+  assert.ok(outvoted.answerLikelihood < usual);
+  await assert.rejects(
+    judgeCandidates({ score: async () => [NaN] }, "q", [{ path: "a", passages: ["a"] }], {
+      rarityCoverage: 1,
+      askedWords: 1,
+    }),
+    /no usable scores/,
+  );
+
+  // The text quoted comes from the note the judge approved, not the best by words.
+  const quoted = await answer({
+    ...high,
+    hits: [other, bread, ...strong.hits.slice(1)],
+    answerLikelihood: 0.95,
+  });
+  assert.equal(quoted.citations[0].path, other.path);
+  assert.ok(!quoted.answer.includes("Proof the dough") || quoted.answer.indexOf(other.path) >= 0);
+
   // The model knows English; other languages keep the word rules.
-  for (const text of ["When is my flight?", "sourdough loaf", "What does el Niño do to the crop?"])
+  for (const text of [
+    "When is my flight?",
+    "What was decided?",
+    "sourdough loaf",
+    "What does el Niño do to the crop?",
+  ])
     assert.ok(readsAsEnglish(text), text);
-  for (const text of ["¿Cuándo es la reunión?", "Wie viele Räder sind im Lager?", "Кога е срещата"])
+  for (const text of [
+    "Was ist Dunst?",
+    "¿Cuándo es la reunión?",
+    "Wie viele Räder sind im Lager?",
+    "Кога е срещата",
+  ])
     assert.ok(!readsAsEnglish(text), text);
   const spanish = await hybridSearch(retriever, judgedBy(favours), {
     query: "por que el cliente charged twice",

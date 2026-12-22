@@ -275,7 +275,12 @@ export async function answerGrounded(
   const directAnswerLines =
     shouldAbstain || confidence.label === "low"
       ? []
-      : await extractDirectAnswerLines(question, bestEvidence, dependencies.listDocuments);
+      : await extractDirectAnswerLines(
+          question,
+          bestEvidence,
+          dependencies.listDocuments,
+          gate.measured.answerLikelihood === undefined ? undefined : bestEvidence[0]?.path,
+        );
   let answer: string;
 
   if (shouldAbstain) {
@@ -349,9 +354,11 @@ async function extractDirectAnswerLines(
   question: string,
   evidence: SearchHit[],
   listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>,
+  /** A model read this note and found the answer in it: quote no other. */
+  judgedPath?: string,
 ): Promise<{ text: string; citation: GroundedCitation }[]> {
   try {
-    const sourcePaths = [...new Set(evidence.map((hit) => hit.path))];
+    const sourcePaths = judgedPath ? [judgedPath] : [...new Set(evidence.map((hit) => hit.path))];
     if (!sourcePaths.length) return [];
     const sourceRanks = new Map(sourcePaths.map((path, index) => [path, index]));
     const bestScores = new Map<string, number>();
@@ -1120,7 +1127,7 @@ function assessGrounding(
 /** Below this, the notes more likely miss the question than answer it. */
 const MIN_ANSWER_LIKELIHOOD = 0.5;
 /** From here on, about 19 of 20 answers were right (docs/retrieval-quality.md). */
-const HIGH_ANSWER_LIKELIHOOD = 0.87;
+const HIGH_ANSWER_LIKELIHOOD = 0.88;
 
 /** What a model read in the passages replaces what the word rules guess about them. */
 function applyJudgement(
