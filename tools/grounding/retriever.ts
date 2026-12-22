@@ -20,6 +20,7 @@ import {
   foldWithMap,
   textHasWordOrFamily,
   type TermIndex,
+  questionCoverage,
 } from "./word-match.js";
 import {
   readDocumentEntries,
@@ -675,7 +676,10 @@ function createRetriever(indexed: RetrieverIndex, options: ResolvedRetrieverOpti
     }
 
     const queryTokenList = [...tokenWeights.keys()];
-    const evidenceSignals = buildEvidenceSignals(hits, queryTokenList);
+    const evidenceSignals = {
+      ...buildEvidenceSignals(hits, queryTokenList),
+      ...questionCoverage(tokenWeights, hits[0], (token) => docFreq.get(token) || 0, chunks.length),
+    };
     const debugPayload = debug
       ? {
           queryTokens: [...tokenWeights.entries()].map(([token, weight]) => ({
@@ -1245,6 +1249,9 @@ function normalizeForTokenization(text: string, domain: DomainProfile): string {
     .toLowerCase()
     .replace(/\bbrown[\s-]+field\b/g, " brownfield ")
     .replace(/\bgreen[\s-]+field\b/g, " greenfield ")
+    // "can't" says nothing a note could hold; "Nia's" and "what's" are Nia and what.
+    .replace(/\b[a-z]+n[’']t\b/g, " ")
+    .replace(/[’'](?:s|re|ve|ll|d|m)\b/g, " ")
     .replace(/[’']/g, "")
     .replace(/[\u2013\u2014]/g, "-");
   for (const rule of domain.textNormalizations) {

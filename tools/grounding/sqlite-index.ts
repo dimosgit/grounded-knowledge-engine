@@ -16,9 +16,11 @@ import {
   resolveModeAlias,
 } from "../workspaces/domain-profile.js";
 import {
+  MIN_ASKED_WEIGHT,
   VARIANT_FACTORS,
   foldText,
   foldWithMap,
+  questionCoverage,
   relatedWordKind,
   textHasWordOrFamily,
   umlautAlternates,
@@ -38,6 +40,7 @@ import {
 } from "./document-core.js";
 import type {
   CandidateFile,
+  ChunkRecord,
   DocumentSnapshotEntry,
   IndexedDocument,
   KbRetriever,
@@ -255,8 +258,9 @@ export function openMarkdownSnapshot(notes: readonly { path: string; markdown: s
   const db = new DatabaseSync(":memory:");
   try {
     rebuildDatabase(db, options, entries, "isolated");
-    db.exec("PRAGMA query_only=ON");
+    // Before the lock: the retriever sets up its connection-local tables.
     const retriever = createSqliteRetriever(db, options);
+    db.exec("PRAGMA query_only=ON");
     return { retriever, close: () => db.close() };
   } catch (error) {
     db.close();
@@ -688,6 +692,11 @@ function rebuildDatabase(
 }
 
 function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetriever {
+  // Here and not on first use: a caller may set the connection to query-only,
+  // which also forbids temporary tables.
+  db.exec(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS temp.fts_term_frequency USING fts5vocab(main, fts_chunks, row)",
+  );
   const queryCache = new Map<string, { createdAt: number; value: SearchResult }>();
   let buildId: string | undefined;
   // Validate before even a query-cache hit. All evidence reads use the same
@@ -816,19 +825,7 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
       seenHitKeys.add(hitKey);
       pathHitCounts.set(item.path, pathCount + 1);
 
-      const hit: SearchHit = {
-        path: item.path,
-        score: Number(item.score.toFixed(2)),
-        lineNumber: anchor.lineNumber,
-        endLine: item.endLine + 1,
-        title: item.title,
-        sourceKind: item.sourceKind,
-        track: item.track,
-        module: item.module,
-        snippet: buildSnippet(item.text, query, tokenWeights),
-        matchedTokens: item.matchedTerms,
-        context: buildChunkContext(item, anchor.lineOffset, contextRadius),
-      };
+      const hit = toSearchHit(item, anchor, query, tokenWeights, contextRadius);
       if (debug) {
         hit.debug = {
           baseScore: round(item.baseScore),
@@ -857,7 +854,10 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
         latencyMs: Date.now() - startedAt,
         cache: { hit: false, ttlMs: options.queryCacheTtlMs },
       },
-      signals: buildEvidenceSignals(hits, queryTokenList),
+      signals: {
+        ...buildEvidenceSignals(hits, queryTokenList),
+        ...questionCoverage(tokenWeights, hits[0], passagesWith, passageCount()),
+      },
       hitCount: hits.length,
       hits,
     };
@@ -935,6 +935,80 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
       .map(toIndexedDocument);
   }
 
+  let termFrequency: ReturnType<DatabaseSync["prepare"]> | null = null;
+  /** Passages that contain the word, read from the full-text index's own vocabulary. */
+  function passagesWith(token: string): number {
+    termFrequency ??= db.prepare("SELECT doc FROM temp.fts_term_frequency WHERE term = ?");
+    // The index stores "Prüfung" as "prufung"; question words write it out.
+    return Math.max(
+      ...[token, ...umlautAlternates(token)].map((spelling) =>
+        Number(termFrequency!.get(spelling)?.doc || 0),
+      ),
+    );
+  }
+
+  let passages: { buildId: string | undefined; count: number } | null = null;
+  function passageCount(): number {
+    if (!passages || passages.buildId !== buildId) {
+      const row = db.prepare("SELECT COUNT(*) AS count FROM chunks").get();
+      passages = { buildId, count: Number(row?.count || 0) };
+    }
+    return passages.count;
+  }
+
+  function listChunks(): { buildId: string; chunks: ChunkRecord[] } {
+    const rows = db
+      .prepare(
+        "SELECT id, path, title, track, module, is_archive AS isArchive, text FROM chunks ORDER BY id",
+      )
+      .all() as unknown as Array<Omit<ChunkRecord, "isArchive"> & { isArchive: number }>;
+    return {
+      buildId: String(buildId),
+      chunks: rows.map((row) => ({
+        id: Number(row.id),
+        path: row.path,
+        title: row.title,
+        track: row.track || "",
+        module: row.module || "",
+        isArchive: Boolean(row.isArchive),
+        text: row.text,
+      })),
+    };
+  }
+
+  function getChunkHits(expectedBuild: string, ids: readonly number[], args: SearchArgs) {
+    if (expectedBuild !== buildId || !ids.length) return [];
+    const query = normalizeScalar(args.query);
+    if (!query) throw new Error("Missing required argument: query");
+    const mode = inferMode(query, normalizeScalar(args.mode) || "auto", options.domain);
+    const contextRadius = parsePositiveInt(args.context, 1, 0, MAX_CONTEXT);
+    const tokenWeights = buildWeightedQueryTokens(query, options.domain);
+    const matchWord = createWordMatcher();
+    const rows = db
+      .prepare(
+        `SELECT id, path, title, source_kind AS sourceKind, module, track, start_line AS startLine,
+           end_line AS endLine, text, token_count AS tokenCount, is_archive AS isArchive, 0 AS rank
+         FROM chunks WHERE id IN (SELECT value FROM json_each(?))`,
+      )
+      .all(JSON.stringify([...new Set(ids)])) as unknown as SqliteChunkRow[];
+    const byId = new Map(rows.map((row) => [Number(row.id), row]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      if (!row) return [];
+      const item = rerankRow({
+        row,
+        query,
+        mode,
+        tokenWeights,
+        debug: false,
+        domain: options.domain,
+        matchWord,
+      });
+      const anchor = chooseAnchorLine(item, query, tokenWeights);
+      return [toSearchHit(item, anchor, query, tokenWeights, contextRadius)];
+    });
+  }
+
   let phraseLookup: ReturnType<DatabaseSync["prepare"]> | null = null;
   function containsTerm(text: string): boolean {
     const phrase = `${text || ""}`.replace(/"/g, " ").trim();
@@ -993,6 +1067,9 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     getDocumentsByPath: (paths) => read(() => getDocumentsByPath(paths)),
     getDocument: (file) => read(() => getDocument(file)),
     containsTerm: (text) => read(() => containsTerm(text)),
+    listChunks: () => read(listChunks),
+    getBuildId: () => read(() => String(buildId)),
+    getChunkHits: (build, ids, args) => read(() => getChunkHits(build, ids, args)),
     getStats: () => read(getStats),
     meta: {
       backend: "sqlite",
@@ -1000,6 +1077,28 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
       repoRoot: options.repoRoot,
       cachePath: options.cachePath,
     },
+  };
+}
+
+function toSearchHit(
+  item: RankedSqliteRow,
+  anchor: AnchorLine,
+  query: string,
+  tokenWeights: QueryWeights,
+  contextRadius: number,
+): SearchHit {
+  return {
+    path: item.path,
+    score: Number(item.score.toFixed(2)),
+    lineNumber: anchor.lineNumber,
+    endLine: item.endLine + 1,
+    title: item.title,
+    sourceKind: item.sourceKind,
+    track: item.track,
+    module: item.module,
+    snippet: buildSnippet(item.text, query, tokenWeights),
+    matchedTokens: item.matchedTerms,
+    context: buildChunkContext(item, anchor.lineOffset, contextRadius),
   };
 }
 
@@ -1014,7 +1113,7 @@ const BROAD_MATCH_RANK_FACTOR = 0.7;
  */
 const SQLITE_SCORE_SCALE = 100;
 /** Query words weighted below this (expansions) join only the broad FTS query. */
-const MIN_EXACT_QUERY_WEIGHT = 0.85;
+const MIN_EXACT_QUERY_WEIGHT = MIN_ASKED_WEIGHT;
 
 export function runFtsQuery(
   db: DatabaseSync,
@@ -1674,6 +1773,9 @@ function normalizeForTokenization(text: string, domain: DomainProfile): string {
     .toLowerCase()
     .replace(/\bbrown[\s-]+field\b/g, " brownfield ")
     .replace(/\bgreen[\s-]+field\b/g, " greenfield ")
+    // "can't" says nothing a note could hold; "Nia's" and "what's" are Nia and what.
+    .replace(/\b[a-z]+n[’']t\b/g, " ")
+    .replace(/[’'](?:s|re|ve|ll|d|m)\b/g, " ")
     .replace(/[’']/g, "")
     .replace(/[\u2013\u2014]/g, "-");
   for (const rule of domain.textNormalizations) {

@@ -5,7 +5,7 @@ import { normalizeScalar, parsePositiveInt } from "./document-core.js";
 import { DEFAULT_DOMAIN_PROFILE, resolveModeAlias } from "../workspaces/domain-profile.js";
 import type { DomainProfile } from "../workspaces/types.js";
 import type { IndexedDocument, SearchArgs, SearchHit, SearchResult } from "./types.js";
-import { foldText, wordStem } from "./word-match.js";
+import { asksForDefinition, foldText, wordStem } from "./word-match.js";
 
 const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 30;
@@ -80,8 +80,10 @@ export interface GroundingGate {
     tokenCoverage: number;
     topScore: number;
     dominantSourceShare?: number;
-    /** Share of the question's words that the single top note contains. */
+    /** Share of the question's words that the best passage contains. */
     topNoteCoverage?: number;
+    /** The same share with rare words counting more; decides whether to answer. */
+    rarityCoverage?: number;
   };
 }
 
@@ -232,8 +234,16 @@ export async function answerGrounded(
     });
   }
 
-  const bestEvidence = searchResult.hits.slice(0, Math.min(6, searchResult.hits.length));
-  const assessed = assessGrounding(searchResult, input.singleSource === true);
+  // With semantic search the notes found by meaning come on top of those found
+  // by words, so the evidence has room for both.
+  const bestEvidence = searchResult.hits.slice(0, searchResult.wordEvidence ? 8 : 6);
+  // Meaning finds notes but cannot tell whether they answer the question, so
+  // the gate reads the word evidence, exactly as without semantic search.
+  const { wordEvidence } = searchResult;
+  const assessed = assessGrounding(
+    wordEvidence ? { ...searchResult, ...wordEvidence } : searchResult,
+    input.singleSource === true,
+  );
   const { gate } = assessed;
   let { confidence } = assessed;
   const missingTerms =
@@ -251,10 +261,11 @@ export async function answerGrounded(
       rationale: "The question names a term that no local note contains",
     };
   }
-  const evidenceBullets = bestEvidence
-    .slice(0, 4)
-    .map((hit) => `${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
   const shouldAbstain = strict && !gate.pass;
+  // A refusal hands the reader the search result, so it shows more of it.
+  const evidenceBullets = bestEvidence
+    .slice(0, shouldAbstain || wordEvidence ? 6 : 4)
+    .map((hit) => `${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
   const directAnswerLines =
     shouldAbstain || confidence.label === "low"
       ? []
@@ -268,7 +279,8 @@ export async function answerGrounded(
     answer =
       "Grounded answer withheld (strict evidence gate):\n" +
       `- Reason: ${reasonText}.\n` +
-      "- Your notes do not answer this well enough. Name the specific record, project, or term, or capture the answer once you know it.\n" +
+      "- These are the closest notes; it is not confirmed that they answer the question. Read them before concluding: the answer can be there in other words. If it is not, say that the notes do not cover it.\n" +
+      "- If you know the specific record, project, or term, name it. Capture the answer once you know it.\n" +
       "\nBest matching local evidence:\n" +
       evidenceBullets.map((line) => `- ${line}`).join("\n") +
       "\n\nNote: Strict mode avoids weakly-grounded synthesis.";
@@ -993,24 +1005,47 @@ function assessGrounding(
     reasons.push(`unique sources ${uniqueSources} < ${thresholds.minUniqueSources}`);
   if (tokenCoverage < thresholds.minTokenCoverage)
     reasons.push(`token coverage ${tokenCoverage} < ${thresholds.minTokenCoverage}`);
-  if (topScore < minTopScore) reasons.push(`top score ${topScore} < ${minTopScore}`);
   if (dominantSourceShare > thresholds.maxDominantSourceShare)
     reasons.push(`source dominance ${dominantSourceShare} > ${thresholds.maxDominantSourceShare}`);
-  // Word coverage across five notes is nearly always high in a large vault; the
-  // note that would be cited must itself hold most of the question. Measured on
-  // real vaults and FreshStack (docs/retrieval-quality-real-text.md).
-  const topNoteCoverage = queryTokens.length
-    ? Number(
-        (
-          queryTokens.filter((token) => topHits[0]?.matchedTokens?.includes(token)).length /
-          queryTokens.length
-        ).toFixed(3),
-      )
-    : 1;
-  if (topNoteCoverage < thresholds.minTopNoteCoverage)
-    reasons.push(
-      `top note covers ${topNoteCoverage} of the question < ${thresholds.minTopNoteCoverage}`,
-    );
+  // Word coverage across five notes is nearly always high in a large vault, and
+  // an absolute match score grows with the vault: 14 refused most good answers
+  // among 130 notes and hardly any bad ones among 6,000. So the passage that
+  // would be cited must itself hold the question, its rare words above all.
+  // Measured in docs/retrieval-quality.md.
+  const topNoteCoverage =
+    signals?.askedCoverage ??
+    (queryTokens.length
+      ? Number(
+          (
+            queryTokens.filter((token) => topHits[0]?.matchedTokens?.includes(token)).length /
+            queryTokens.length
+          ).toFixed(3),
+        )
+      : 1);
+  const rarityCoverage = signals?.rarityCoverage;
+  const { askedWords = 0, askedWordsInName = 0 } = signals ?? {};
+  const isShort = rarityCoverage !== undefined && askedWords <= SHORT_QUESTION_WORDS;
+  if (rarityCoverage === undefined) {
+    // A search service without rarity data keeps the absolute rules.
+    if (topScore < minTopScore) reasons.push(`top score ${topScore} < ${minTopScore}`);
+    if (topNoteCoverage < thresholds.minTopNoteCoverage)
+      reasons.push(
+        `top note covers ${topNoteCoverage} of the question < ${thresholds.minTopNoteCoverage}`,
+      );
+  } else {
+    if (topScore < MIN_ANY_SCORE) reasons.push(`top score ${topScore} < ${MIN_ANY_SCORE}`);
+    if (rarityCoverage < thresholds.minRarityCoverage)
+      reasons.push(
+        `best note covers ${rarityCoverage} of the question, rare words weighted, < ${thresholds.minRarityCoverage}`,
+      );
+    // One or two words are easily covered by a note about something else:
+    // "When is my flight?" finds every flight. The note must be named for one,
+    // or hold all the words of a question like "What is singleflight?".
+    // The single-source rule has its own measured bar for word coverage.
+    const isDefinition = topNoteCoverage === 1 && asksForDefinition(searchResult.query);
+    if (!singleSource && isShort && askedWordsInName === 0 && !isDefinition)
+      reasons.push("the question is short and no word of it is in the best note's title");
+  }
 
   const score = Number(
     (
@@ -1043,8 +1078,12 @@ function assessGrounding(
               score,
               rationale: "The evidence is weak. Narrow the question or name a specific record.",
             };
+  // A few words match by chance, so a short question needs a note named for all.
+  const coversQuestion =
+    topNoteCoverage >= thresholds.highTopNoteCoverage &&
+    (singleSource || !isShort || askedWordsInName === askedWords);
   const confidence: ScoredConfidence =
-    scored.label === "high" && topNoteCoverage < thresholds.highTopNoteCoverage
+    scored.label === "high" && (reasons.length > 0 || !coversQuestion)
       ? {
           label: "medium",
           score: Math.min(scored.score, 0.74),
@@ -1065,10 +1104,15 @@ function assessGrounding(
         topScore: Number(topScore.toFixed(3)),
         dominantSourceShare: Number(dominantSourceShare.toFixed(3)),
         topNoteCoverage,
+        ...(rarityCoverage === undefined ? {} : { rarityCoverage }),
       },
     },
   };
 }
+
+/** Any match worth showing scores at least this, in a vault of any size. */
+const MIN_ANY_SCORE = 4;
+const SHORT_QUESTION_WORDS = 2;
 
 function buildGateThresholds() {
   return {
@@ -1078,9 +1122,11 @@ function buildGateThresholds() {
     minTopScore: 14,
     maxDominantSourceShare: 0.9,
     /** Below this, the note that would be cited misses most of the question: decline. */
+    minRarityCoverage: 0.45,
+    /** The same rule, and `minTopScore`, where a search service gives no rarity data. */
     minTopNoteCoverage: 0.5,
     /** Below this, an answer is at most medium confidence. */
-    highTopNoteCoverage: 0.75,
+    highTopNoteCoverage: 0.8,
   };
 }
 

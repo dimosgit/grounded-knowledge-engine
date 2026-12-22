@@ -1,7 +1,10 @@
+import { openMarkdownSnapshot } from "./sqlite-index.js";
 import assert from "node:assert/strict";
 import {
   buildTermIndex,
   foldText,
+  asksForDefinition,
+  isWordInName,
   relatedWordKind,
   textHasWordOrFamily,
   umlautAlternates,
@@ -136,5 +139,33 @@ assert.equal(textHasWordOrFamily("nothing here", "approves"), null);
 // SQLite stores umlauts without the e
 assert.deepEqual(umlautAlternates("pruefung"), ["prufung"]);
 assert.deepEqual(umlautAlternates("approval"), []);
+
+// A caller-owned snapshot is query-only; search must need no write there.
+const snapshot = openMarkdownSnapshot([
+  { path: "kb/release.md", markdown: "# Release checklist\n\nIt requires indigo approval." },
+  { path: "kb/lunch.md", markdown: "# Lunch rota\n\nThe team eats at noon." },
+]);
+try {
+  const { hits, signals } = snapshot.retriever.search({ query: "release checklist approval" });
+  assert.equal(hits[0].path, "kb/release.md");
+  assert.equal(signals.askedCoverage, 1);
+  const ask = (query: string) => snapshot.retriever.search({ query }).signals;
+  assert.equal(ask("What's the lunch rota?").askedWords, 2, "'s and filler words are not asked");
+  assert.equal(ask("Where can't the team eat?").askedWords, 2, "nor is a negated auxiliary");
+  assert.equal(ask("When is the approval?").askedWordsInName, 0);
+  assert.equal(ask("the release approval").askedWordsInName, 1);
+} finally {
+  snapshot.close();
+}
+
+for (const question of ["What is singleflight?", "Who's Dov?", "what are textons"]) {
+  assert.ok(asksForDefinition(question), question);
+}
+for (const question of ["What is the rent?", "Who is my manager?", "What is in Module 3?"]) {
+  assert.ok(!asksForDefinition(question), question);
+}
+assert.ok(isWordInName("curriculum", "Module list", "notes/Kernel Curriculum.md"));
+assert.ok(isWordInName("accessreview", "Local Access Review", "notes/a.md"));
+assert.ok(!isWordInName("notes", "Module list", "notes/a.md"), "a folder does not name the note");
 
 console.log("word-match tests passed");
