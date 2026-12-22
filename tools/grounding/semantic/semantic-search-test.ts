@@ -330,8 +330,9 @@ try {
     );
   }
   const imported = await open(true);
-  const partly = new SemanticIndex(embedder, { log });
-  await hybridSearch(imported, partly, { query: QUESTION, disableCache: true });
+  const partly = new SemanticIndex(embedder, { log, judge: favours });
+  const partial = await hybridSearch(imported, partly, { query: QUESTION, disableCache: true });
+  assert.equal(partial.answerLikelihood, undefined, "no verdict on a part of the notes");
   const after = await partly.coverage(imported);
   assert.equal(after.passages - after.embedded, 6);
   assert.match(logged.at(-1) ?? "", /semantic build/);

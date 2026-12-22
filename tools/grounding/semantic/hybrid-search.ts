@@ -120,7 +120,8 @@ async function readBest(
   const { judge } = semantic;
   const { rarityCoverage, askedWords } = words.signals;
   if (!judge || !retriever.getPassageText || !readsAsEnglish(words.query)) return null;
-  if (rarityCoverage === undefined || askedWords === undefined) return null;
+  // Whether words and meaning agree says nothing while passages are missing.
+  if (!ranking.complete || rarityCoverage === undefined || askedWords === undefined) return null;
   const wordRank = new Map([...wordHits.keys()].map((path, index) => [path, index]));
   const near = ranking.notes.slice(0, MEANING_READ_POOL);
   const meaningRank = new Map(near.map((note, index) => [note.path, index]));

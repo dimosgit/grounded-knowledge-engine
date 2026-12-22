@@ -19,6 +19,8 @@ export interface SemanticNote {
 
 export interface SemanticRanking {
   buildId: string;
+  /** Every passage could be found; false until "gke semantic build" is done. */
+  complete: boolean;
   notes: SemanticNote[];
 }
 
@@ -107,6 +109,7 @@ export class SemanticIndex {
     }
     return {
       buildId: matrix.buildId,
+      complete: matrix.missing === 0,
       notes: [...best]
         .sort(([a, x], [b, y]) => y.similarity - x.similarity || a.localeCompare(b))
         .slice(0, limit)
