@@ -81,6 +81,7 @@ captures in the optional [Operator Cockpit](apps/cockpit/README.md)
 [Data model](docs/workspace-data-architecture.md) ·
 [Copilot](docs/integrations/github-copilot.md) ·
 [Agent workflows](docs/agent-workflows.md) ·
+[Retrieval quality](docs/retrieval-quality.md) ·
 [Scale test · 19 ms median search at 823k chunks](docs/scale-case-study.md) ·
 [Contributing](CONTRIBUTING.md)
 

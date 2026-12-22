@@ -182,6 +182,7 @@ async function testCategoriesFloorsAbstentionAndCitations(): Promise<void> {
     noCache: true,
     traces: false,
     deterministic: true,
+    semantic: false,
     help: false,
   };
   const loaded: LoadedCases = {

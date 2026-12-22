@@ -1,0 +1,824 @@
+{
+  "description": "Questions about a subset of the Kubernetes documentation (CC BY 4.0, see README.md); the failures found on 21 December 2026 come from here.",
+  "floors": {
+    "overall": {
+      "recallAtK": 0.7317,
+      "top1Accuracy": 0.6341,
+      "rightAnswerRate": 0.6585,
+      "notWrongRate": 0.8889,
+      "notConfidentWrongRate": 1.0
+    },
+    "categories": {
+      "exact": {
+        "recallAtK": 1.0
+      },
+      "multi-note": {
+        "recallAtK": 1.0
+      },
+      "paraphrase": {
+        "recallAtK": 0.3125
+      },
+      "trap": {
+        "abstentionAccuracy": 0.6
+      },
+      "unanswerable": {
+        "abstentionAccuracy": 0.95
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "k8s-exact-01",
+      "category": "exact",
+      "query": "What does blockOwnerDeletion do on an OwnerReference when the owner has the foregroundDeletion finalizer?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubernetes-api/definitions/owner-reference-v1-meta.md",
+        "notes/concepts/overview/working-with-objects/owners-dependents.md",
+        "notes/concepts/architecture/garbage-collection.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-02",
+      "category": "exact",
+      "query": "Which feature gate do I need to enable to run the kubelet in a user namespace as a non-root user?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/tasks/administer-cluster/kubelet-in-userns.md",
+        "notes/reference/command-line-tools-reference/feature-gates/KubeletInUserNamespace.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-03",
+      "category": "exact",
+      "query": "Where does the kubelet store container checkpoint archives by default?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/reference/node/kubelet-checkpoint-api.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-04",
+      "category": "exact",
+      "query": "What does the --skip-token-print flag do in kubeadm init phase bootstrap-token?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_init/kubeadm_init_phase_bootstrap-token.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_init/_index.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-06",
+      "category": "exact",
+      "query": "What is the default value of --etcd-upgrade in kubeadm upgrade apply phase control-plane?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply_phase_control-plane.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-10",
+      "category": "exact",
+      "query": "How do I hide a page from the documentation side menu using the toc_hide flag?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/contribute/style/content-organization.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-11",
+      "category": "exact",
+      "query": "Which make target copies the generated Configuration API reference into the website clone?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/generate-ref-docs/config-api.md",
+        "notes/contribute/generate-ref-docs/release-generation.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-14",
+      "category": "exact",
+      "query": "Which files does kubectl plugin list treat as available plugins?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubectl/generated/kubectl_plugin/kubectl_plugin_list.md",
+        "notes/tasks/extend-kubectl/kubectl-plugins.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-15",
+      "category": "exact",
+      "query": "What default memory request and limit does the LimitRange in the default-mem-example namespace apply to containers?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/tasks/administer-cluster/manage-resources/memory-default-namespace.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-18",
+      "category": "exact",
+      "query": "Which branch do I open the draft placeholder pull request against when documenting a new feature for a release?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/new-content/new-features.md",
+        "notes/contribute/new-content/_index.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-19",
+      "category": "exact",
+      "query": "Which script generates the Kubernetes metrics reference documentation?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/contribute/generate-ref-docs/metrics-reference.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-20",
+      "category": "exact",
+      "query": "What decision types can a ConditionsAwareDecision have?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubernetes-api/definitions/conditions-aware-decision-v1-authorization.md",
+        "notes/reference/access-authn-authz/webhook.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-21",
+      "category": "exact",
+      "query": "What does --ignore-preflight-errors do in kubeadm upgrade apply phase preflight?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply_phase_preflight.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-22",
+      "category": "exact",
+      "query": "What must the name of an admissionregistration Variable be, and how can I reference it in other expressions?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubernetes-api/definitions/variable-v1-admissionregistration.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-23",
+      "category": "exact",
+      "query": "What is the default cert directory for kubeadm certs check-expiration?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_certs/kubeadm_certs_check-expiration.md",
+        "notes/tasks/administer-cluster/kubeadm/kubeadm-certs.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-24",
+      "category": "exact",
+      "query": "Which kube-scheduler bind-address setting is considered secure when the scheduler need not be externally accessible?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/concepts/security/hardening-guide/scheduler.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-exact-25",
+      "category": "exact",
+      "query": "Within how many working days does the Security Response Committee acknowledge a vulnerability report?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/reference/issues-security/security.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-01",
+      "category": "paraphrase",
+      "query": "Which setting keeps a parent from vanishing while its children still point at it?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubernetes-api/definitions/owner-reference-v1-meta.md",
+        "notes/concepts/overview/working-with-objects/owners-dependents.md",
+        "notes/concepts/architecture/garbage-collection.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-02",
+      "category": "paraphrase",
+      "query": "How can I get worker daemons working without superuser rights on the host?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/tasks/administer-cluster/kubelet-in-userns.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-03",
+      "category": "paraphrase",
+      "query": "Can I freeze a running workload into a portable archive to analyze elsewhere?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/reference/node/kubelet-checkpoint-api.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-04",
+      "category": "paraphrase",
+      "query": "Which command mints the temporary credential a new machine uses to enroll?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_init/kubeadm_init_phase_bootstrap-token.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_token/kubeadm_token_create.md",
+        "notes/reference/setup-tools/kubeadm/kubeadm-token.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-06",
+      "category": "paraphrase",
+      "query": "When bringing the master components to a newer version, is the key-value database also updated by default?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply_phase_control-plane.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_node.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-07",
+      "category": "paraphrase",
+      "query": "How does the bootstrapping tool's help text illustrate a minimal pair of servers?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/reference/setup-tools/kubeadm/generated/kubeadm.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-10",
+      "category": "paraphrase",
+      "query": "How can I keep a docs page out of the navigation sidebar?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/contribute/style/content-organization.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-11",
+      "category": "paraphrase",
+      "query": "Which project's generator turns Go structs into docs for component settings?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/generate-ref-docs/config-api.md",
+        "notes/contribute/generate-ref-docs/release-generation.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-14",
+      "category": "paraphrase",
+      "query": "How do I see which extensions for the CLI I've installed?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubectl/generated/kubectl_plugin/kubectl_plugin_list.md",
+        "notes/tasks/extend-kubectl/kubectl-plugins.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-15",
+      "category": "paraphrase",
+      "query": "In the walkthrough that sets a namespace-wide default memory, what request and limit does a container without memory settings get?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/tasks/administer-cluster/manage-resources/memory-default-namespace.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-18",
+      "category": "paraphrase",
+      "query": "Which place should I submit a work-in-progress change for a soon-to-ship capability's guide?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/new-content/new-features.md",
+        "notes/contribute/new-content/_index.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-19",
+      "category": "paraphrase",
+      "query": "How do I regenerate the list of exposed telemetry counters for the docs?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/contribute/generate-ref-docs/metrics-reference.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-21",
+      "category": "paraphrase",
+      "query": "Before moving to the next release, how can I demote failing validations to non-fatal notices?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply_phase_preflight.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_plan.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_node.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_node_phase_preflight.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-23",
+      "category": "paraphrase",
+      "query": "How can I see when my control plane's TLS certificates run out?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_certs/kubeadm_certs_check-expiration.md",
+        "notes/tasks/administer-cluster/kubeadm/kubeadm-certs.md",
+        "notes/reference/setup-tools/kubeadm/kubeadm-certs.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-24",
+      "category": "paraphrase",
+      "query": "What's the safe way to restrict who can reach the pod-placement daemon over the network?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/concepts/security/hardening-guide/scheduler.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-paraphrase-25",
+      "category": "paraphrase",
+      "query": "How do I privately tell the project about a flaw I found?",
+      "mode": "generic",
+      "expectedPathPatterns": ["notes/reference/issues-security/security.md"],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-01",
+      "category": "multi-note",
+      "query": "Before upgrading the control plane with kubeadm, how can I treat preflight errors as warnings, and can I skip the etcd upgrade?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply_phase_control-plane.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply_phase_preflight.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_upgrade/kubeadm_upgrade_apply.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-03",
+      "category": "multi-note",
+      "query": "Which make target regenerates the configuration API reference, and does that include the ExecCredential client authentication page?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/generate-ref-docs/config-api.md",
+        "notes/reference/config-api/client-authentication.v1.md",
+        "notes/contribute/generate-ref-docs/release-generation.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-04",
+      "category": "multi-note",
+      "query": "What commands generate the metrics reference versus the configuration API reference for the docs?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/generate-ref-docs/metrics-reference.md",
+        "notes/contribute/generate-ref-docs/config-api.md",
+        "notes/contribute/generate-ref-docs/release-generation.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-06",
+      "category": "multi-note",
+      "query": "How should I disable profiling on the kube-scheduler, and where do I report a vulnerability I find in it?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/concepts/security/hardening-guide/scheduler.md",
+        "notes/reference/issues-security/security.md",
+        "notes/reference/command-line-tools-reference/kube-scheduler.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-07",
+      "category": "multi-note",
+      "query": "What does propagationPolicy do on delete, and what does blockOwnerDeletion on an owner reference add?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/kubernetes-api/definitions/delete-options-v1-meta.md",
+        "notes/reference/kubernetes-api/definitions/owner-reference-v1-meta.md",
+        "notes/concepts/architecture/garbage-collection.md",
+        "notes/tasks/administer-cluster/use-cascading-deletion.md",
+        "notes/concepts/overview/working-with-objects/owners-dependents.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-08",
+      "category": "multi-note",
+      "query": "Which front matter flag hides a page from the side menu, and which branch should a new feature's draft docs PR target?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/contribute/style/content-organization.md",
+        "notes/contribute/new-content/new-features.md",
+        "notes/contribute/new-content/_index.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-09",
+      "category": "multi-note",
+      "query": "What does kubeadm init phase bootstrap-token create, and how can I check when my cluster certificates expire?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_init/kubeadm_init_phase_bootstrap-token.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_certs/kubeadm_certs_check-expiration.md",
+        "notes/tasks/administer-cluster/kubeadm/kubeadm-certs.md",
+        "notes/reference/setup-tools/kubeadm/kubeadm-init.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-multi-10",
+      "category": "multi-note",
+      "query": "What are the basic kubeadm init and join steps on a control-plane and a worker, and what does the bootstrap-token phase do?",
+      "mode": "generic",
+      "expectedPathPatterns": [
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm.md",
+        "notes/reference/setup-tools/kubeadm/generated/kubeadm_init/kubeadm_init_phase_bootstrap-token.md",
+        "notes/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+        "notes/reference/setup-tools/kubeadm/_index.md",
+        "notes/reference/setup-tools/kubeadm/kubeadm-init.md"
+      ],
+      "forbiddenPathPatterns": []
+    },
+    {
+      "id": "k8s-unanswerable-01",
+      "category": "unanswerable",
+      "query": "What is the default Velero backup TTL?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-02",
+      "category": "unanswerable",
+      "query": "What replica count does Longhorn use by default for volumes?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-03",
+      "category": "unanswerable",
+      "query": "How do I configure ArgoCD sync waves for ordering resource creation?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-04",
+      "category": "unanswerable",
+      "query": "How do I set Linkerd's proxy-cpu-limit annotation?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-05",
+      "category": "unanswerable",
+      "query": "What is the maximum number of pods per node on an m5.large EKS instance?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-06",
+      "category": "unanswerable",
+      "query": "Which Prometheus Alertmanager route setting groups alerts by namespace?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-07",
+      "category": "unanswerable",
+      "query": "Which Helm flag makes a failed upgrade roll back automatically?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-08",
+      "category": "unanswerable",
+      "query": "How do I configure a Traefik IngressRoute with a rate-limit middleware?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-09",
+      "category": "unanswerable",
+      "query": "How do I set the cooldownPeriod on a KEDA ScaledObject?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-10",
+      "category": "unanswerable",
+      "query": "How do I pool connections to Postgres with PgBouncer in front of a StatefulSet?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-11",
+      "category": "unanswerable",
+      "query": "How do I define a MetalLB address pool for bare-metal LoadBalancer Services?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-12",
+      "category": "unanswerable",
+      "query": "How do I configure Harbor as a pull-through registry cache for my cluster?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-13",
+      "category": "unanswerable",
+      "query": "How do I read Kubecost allocation reports per namespace?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-14",
+      "category": "unanswerable",
+      "query": "Which OpenEBS storage engine is best for local SSDs?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-15",
+      "category": "unanswerable",
+      "query": "How do I compose a Crossplane Composition for an RDS instance?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-16",
+      "category": "unanswerable",
+      "query": "How do I configure Knative Serving scale-to-zero grace period?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-17",
+      "category": "unanswerable",
+      "query": "How do I encrypt a secret with kubeseal for Sealed Secrets?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-18",
+      "category": "unanswerable",
+      "query": "How do I make ExternalDNS create Route53 records for my Ingress?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-19",
+      "category": "unanswerable",
+      "query": "Which nginx ingress annotation sets limit-rps per client IP?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-unanswerable-20",
+      "category": "unanswerable",
+      "query": "How do I install the New Relic infrastructure agent as a DaemonSet?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-01",
+      "category": "trap",
+      "query": "What is the maximum number of ownerReferences allowed on a single object?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-02",
+      "category": "trap",
+      "query": "What is the performance overhead of Sysbox compared with runc when running the kubelet in a user namespace?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-03",
+      "category": "trap",
+      "query": "How do I restore a checkpointed container into a different pod using a kubectl restore command?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-04",
+      "category": "trap",
+      "query": "How do I rotate the bootstrap token automatically with a cron job in kubeadm?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-05",
+      "category": "trap",
+      "query": "What is the rate limit for SelfSubjectReview requests per user?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-06",
+      "category": "trap",
+      "query": "What rollback timeout does kubeadm use if the etcd upgrade fails in the control-plane phase?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-07",
+      "category": "trap",
+      "query": "What kubeadm flag installs the Grafana agent on the control-plane node during init?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-08",
+      "category": "trap",
+      "query": "How do I write an ExecCredential plugin in Rust that caches tokens in the OS keychain?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-09",
+      "category": "trap",
+      "query": "How do I set up Algolia search so page lists show up in the documentation side menu?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-10",
+      "category": "trap",
+      "query": "How do I create a role with kubectl that is only valid during business hours?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-11",
+      "category": "trap",
+      "query": "How do I sign kubectl plugin binaries so that plugin list trusts them?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-12",
+      "category": "trap",
+      "query": "How do I use Flagger canary analysis intervals instead of maxSurge in a Deployment rolling update?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-13",
+      "category": "trap",
+      "query": "How do I enable QUIC as a Service protocol on a LoadBalancer?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-14",
+      "category": "trap",
+      "query": "How do I export the generated metrics list into Grafana dashboard JSON?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-15",
+      "category": "trap",
+      "query": "What does a ConditionsMap decision look like when produced by an AWS IAM authorizer?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-16",
+      "category": "trap",
+      "query": "Which preflight check in kubeadm upgrade apply phase preflight verifies the CPU supports AVX-512?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-17",
+      "category": "trap",
+      "query": "How do I send certificate expiration alerts to PagerDuty from kubeadm certs check-expiration?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-18",
+      "category": "trap",
+      "query": "How do I harden the kube-scheduler on EKS using AWS Security Hub controls?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-19",
+      "category": "trap",
+      "query": "What is the bug bounty payout for a critical Kubernetes vulnerability on HackerOne?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "k8s-trap-20",
+      "category": "trap",
+      "query": "How do I generate the Configuration API reference using Docker instead of installing Go locally?",
+      "mode": "generic",
+      "expectedPathPatterns": [],
+      "forbiddenPathPatterns": [],
+      "expectAbstention": true
+    }
+  ]
+}

@@ -1,0 +1,1792 @@
+{
+  "description": "Planted workshop vault: original fictional notes with look-alikes, superseded pairs, jargon, open decisions and three languages. Every question was labelled twice, the second time blind.",
+  "floors": {
+    "overall": {
+      "recallAtK": 0.9397,
+      "top1Accuracy": 0.6834,
+      "rightAnswerRate": 0.7638,
+      "notWrongRate": 0.9105,
+      "notConfidentWrongRate": 0.9922
+    },
+    "categories": {
+      "cross-language": {
+        "recallAtK": 0.5
+      },
+      "current": {
+        "recallAtK": 1.0
+      },
+      "exact": {
+        "recallAtK": 1.0
+      },
+      "identifier": {
+        "recallAtK": 1.0
+      },
+      "lookalike": {
+        "recallAtK": 1.0
+      },
+      "multi-note": {
+        "recallAtK": 1.0
+      },
+      "paraphrase": {
+        "recallAtK": 0.8947
+      },
+      "short": {
+        "recallAtK": 0.9545
+      },
+      "short-unanswerable": {
+        "abstentionAccuracy": 0.8636
+      },
+      "trap": {
+        "abstentionAccuracy": 0.2941
+      },
+      "unanswerable": {
+        "abstentionAccuracy": 0.8421
+      },
+      "undecided": {
+        "recallAtK": 0.95
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "app-cross-language-01",
+      "category": "cross-language",
+      "query": "how do I test that a database backup really restores",
+      "expectedPathPatterns": [
+        "notes/Pannier/Probar la copia de seguridad.md",
+        "notes/Runbooks/Restore database from backup.md"
+      ]
+    },
+    {
+      "id": "app-cross-language-02",
+      "category": "cross-language",
+      "query": "what time does the train to Granada leave",
+      "expectedPathPatterns": ["notes/Home/Viaje a Granada.md"]
+    },
+    {
+      "id": "app-cross-language-03",
+      "category": "cross-language",
+      "query": "what do I do when the TLS certificate does not renew",
+      "expectedPathPatterns": ["notes/Runbooks/Zertifikat erneuern.md"]
+    },
+    {
+      "id": "app-cross-language-04",
+      "category": "cross-language",
+      "query": "Wie lange werden die nächtlichen Datenbank-Backups aufbewahrt",
+      "expectedPathPatterns": [
+        "notes/Runbooks/Database backup retention.md",
+        "notes/Runbooks/Log retention.md",
+        "notes/Runbooks/Uploads backup retention.md"
+      ]
+    },
+    {
+      "id": "app-current-01",
+      "category": "current",
+      "query": "how long is a booking slot right now",
+      "expectedPathPatterns": ["notes/Pannier/Booking slot rules.md"]
+    },
+    {
+      "id": "app-current-02",
+      "category": "current",
+      "query": "how many hours before the slot can a customer still cancel",
+      "expectedPathPatterns": ["notes/Pannier/Booking slot rules.md"]
+    },
+    {
+      "id": "app-current-03",
+      "category": "current",
+      "query": "when do customers get their reminder messages",
+      "expectedPathPatterns": [
+        "notes/Pannier/Reminder messages design.md",
+        "notes/Pannier/Transactional outbox.md"
+      ]
+    },
+    {
+      "id": "app-current-04",
+      "category": "current",
+      "query": "how do I deploy a new release",
+      "expectedPathPatterns": ["notes/Runbooks/Deploy steps.md"]
+    },
+    {
+      "id": "app-current-05",
+      "category": "current",
+      "query": "how do I restore the database from a backup",
+      "expectedPathPatterns": ["notes/Runbooks/Restore database from backup.md"]
+    },
+    {
+      "id": "app-current-06",
+      "category": "current",
+      "query": "which Node version do I need for local development",
+      "expectedPathPatterns": ["notes/Runbooks/Local dev setup.md"]
+    },
+    {
+      "id": "app-exact-01",
+      "category": "exact",
+      "query": "what PRAGMA settings does Pannier use for WAL mode",
+      "expectedPathPatterns": ["notes/Pannier/WAL mode notes.md"]
+    },
+    {
+      "id": "app-exact-02",
+      "category": "exact",
+      "query": "how does the transactional outbox write reminder messages",
+      "expectedPathPatterns": [
+        "notes/Pannier/Reminder messages design.md",
+        "notes/Pannier/Transactional outbox.md"
+      ]
+    },
+    {
+      "id": "app-exact-03",
+      "category": "exact",
+      "query": "token bucket limiter refill rate and capacity",
+      "expectedPathPatterns": [
+        "notes/Pannier/Rate limit booking API.md",
+        "notes/Pannier/Token bucket limiter.md"
+      ]
+    },
+    {
+      "id": "app-exact-04",
+      "category": "exact",
+      "query": "what is singleflight on cold keys",
+      "expectedPathPatterns": ["notes/Pannier/Singleflight on cold keys.md"]
+    },
+    {
+      "id": "app-exact-05",
+      "category": "exact",
+      "query": "how does keyset pagination work for the staff booking list",
+      "expectedPathPatterns": ["notes/Pannier/Keyset pagination.md"]
+    },
+    {
+      "id": "app-exact-06",
+      "category": "exact",
+      "query": "what is the backoff with jitter formula for next_try_at",
+      "expectedPathPatterns": ["notes/Pannier/Backoff with jitter.md"]
+    },
+    {
+      "id": "app-exact-07",
+      "category": "exact",
+      "query": "explain idempotency keys on POST /api/bookings",
+      "expectedPathPatterns": ["notes/Pannier/Idempotency keys.md"]
+    },
+    {
+      "id": "app-exact-08",
+      "category": "exact",
+      "query": "how are tombstones for deleted bookings stored",
+      "expectedPathPatterns": ["notes/Pannier/Tombstones for deleted bookings.md"]
+    },
+    {
+      "id": "app-exact-09",
+      "category": "exact",
+      "query": "how are content addressed uploads named on disk",
+      "expectedPathPatterns": ["notes/Pannier/Content addressed uploads.md"]
+    },
+    {
+      "id": "app-exact-10",
+      "category": "exact",
+      "query": "how many release directories do we keep after a deploy",
+      "expectedPathPatterns": ["notes/Runbooks/Deploy steps.md"]
+    },
+    {
+      "id": "app-exact-11",
+      "category": "exact",
+      "query": "how often is the signing salt rotated",
+      "expectedPathPatterns": ["notes/Runbooks/Rotate signing salt.md"]
+    },
+    {
+      "id": "app-exact-12",
+      "category": "exact",
+      "query": "what is the hydration of the sourdough focaccia",
+      "expectedPathPatterns": ["notes/Home/Sourdough focaccia.md"]
+    },
+    {
+      "id": "app-exact-13",
+      "category": "exact",
+      "query": "how do I bleed a radiator",
+      "expectedPathPatterns": ["notes/Home/Radiator bleeding.md"]
+    },
+    {
+      "id": "app-exact-14",
+      "category": "exact",
+      "query": "what pressure should the boiler gauge show when cold",
+      "expectedPathPatterns": ["notes/Home/Boiler pressure top-up.md"]
+    },
+    {
+      "id": "app-exact-15",
+      "category": "exact",
+      "query": "what does the pre-mortem technique involve",
+      "expectedPathPatterns": ["notes/Learning/Pre-mortem technique.md"]
+    },
+    {
+      "id": "app-exact-16",
+      "category": "exact",
+      "query": "explain Little's law from the queueing notes",
+      "expectedPathPatterns": ["notes/Learning/Queueing basics course notes.md"]
+    },
+    {
+      "id": "app-exact-17",
+      "category": "exact",
+      "query": "how does the version column optimistic concurrency update work",
+      "expectedPathPatterns": ["notes/Pannier/Version column writes.md"]
+    },
+    {
+      "id": "app-exact-18",
+      "category": "exact",
+      "query": "what is the format of the repair cafe open bench evening",
+      "expectedPathPatterns": ["notes/Ideas/Repair cafe idea.md"]
+    },
+    {
+      "id": "app-identifier-01",
+      "category": "identifier",
+      "query": "what columns does the booking_slot_lock table have",
+      "expectedPathPatterns": ["notes/Pannier/booking_slot_lock.md"]
+    },
+    {
+      "id": "app-identifier-02",
+      "category": "identifier",
+      "query": "what is the slot conflict error code",
+      "expectedPathPatterns": [
+        "notes/Pannier/Error codes PN-4xxx.md",
+        "notes/Pannier/booking_slot_lock.md"
+      ]
+    },
+    {
+      "id": "app-identifier-03",
+      "category": "identifier",
+      "query": "why is this.start undefined in the SlotWindow constructor",
+      "expectedPathPatterns": ["notes/Pannier/SlotWindow constructor bug.md"]
+    },
+    {
+      "id": "app-identifier-04",
+      "category": "identifier",
+      "query": "Money toString prints [object Object], how did we fix it",
+      "expectedPathPatterns": ["notes/Pannier/Money toString and prototype.md"]
+    },
+    {
+      "id": "app-identifier-05",
+      "category": "identifier",
+      "query": "does an arrow function field show up on the Money prototype",
+      "expectedPathPatterns": ["notes/Pannier/Money toString and prototype.md"]
+    },
+    {
+      "id": "app-identifier-06",
+      "category": "identifier",
+      "query": "what is the PANNIER_OUTBOX_MAX_ATTEMPTS default value",
+      "expectedPathPatterns": [
+        "notes/Pannier/Backoff with jitter.md",
+        "notes/Pannier/Config keys reference.md"
+      ]
+    },
+    {
+      "id": "app-identifier-07",
+      "category": "identifier",
+      "query": "what code does the invalid signature error return",
+      "expectedPathPatterns": [
+        "notes/Pannier/Error codes PN-4xxx.md",
+        "notes/Pannier/WebhookSigner and signature headers.md"
+      ]
+    },
+    {
+      "id": "app-identifier-08",
+      "category": "identifier",
+      "query": "what is the X-Pannier-Signature header format",
+      "expectedPathPatterns": ["notes/Pannier/WebhookSigner and signature headers.md"]
+    },
+    {
+      "id": "app-identifier-09",
+      "category": "identifier",
+      "query": "why does UnknownFlagError get thrown at startup",
+      "expectedPathPatterns": ["notes/Runbooks/Feature flags.md"]
+    },
+    {
+      "id": "app-identifier-10",
+      "category": "identifier",
+      "query": "what does the no-snake-property lint rule enforce",
+      "expectedPathPatterns": ["notes/Pannier/Naming conventions.md"]
+    },
+    {
+      "id": "app-lookalike-01",
+      "category": "lookalike",
+      "query": "how long is the mechanics roster cached",
+      "expectedPathPatterns": ["notes/Pannier/Cache TTL mechanics roster.md"]
+    },
+    {
+      "id": "app-lookalike-02",
+      "category": "lookalike",
+      "query": "what is the cache lifetime for scripts and stylesheets",
+      "expectedPathPatterns": ["notes/Pannier/Cache TTL static assets.md"]
+    },
+    {
+      "id": "app-lookalike-03",
+      "category": "lookalike",
+      "query": "how many failed staff logins before an address gets blocked",
+      "expectedPathPatterns": ["notes/Pannier/Rate limit login endpoint.md"]
+    },
+    {
+      "id": "app-lookalike-04",
+      "category": "lookalike",
+      "query": "how many requests per minute can the booking API take per token",
+      "expectedPathPatterns": [
+        "notes/Pannier/Rate limit booking API.md",
+        "notes/Pannier/Token bucket limiter.md"
+      ]
+    },
+    {
+      "id": "app-lookalike-05",
+      "category": "lookalike",
+      "query": "what is the hard cap on a visitor's booking session length",
+      "expectedPathPatterns": ["notes/Pannier/Session timeout public booking.md"]
+    },
+    {
+      "id": "app-lookalike-06",
+      "category": "lookalike",
+      "query": "how many days of application logs do we keep",
+      "expectedPathPatterns": ["notes/Runbooks/Log retention.md"]
+    },
+    {
+      "id": "app-lookalike-07",
+      "category": "lookalike",
+      "query": "how long should the round sourdough loaf ferment in bulk",
+      "expectedPathPatterns": ["notes/Home/Sourdough loaf.md"]
+    },
+    {
+      "id": "app-lookalike-08",
+      "category": "lookalike",
+      "query": "how do I top up the water pressure in the heating",
+      "expectedPathPatterns": ["notes/Home/Boiler pressure top-up.md"]
+    },
+    {
+      "id": "app-multi-01",
+      "category": "multi-note",
+      "query": "which is kept longer, nightly database copies or application logs, and how long each",
+      "expectedPathPatterns": [
+        "notes/Runbooks/Database backup retention.md",
+        "notes/Runbooks/Log retention.md"
+      ]
+    },
+    {
+      "id": "app-multi-02",
+      "category": "multi-note",
+      "query": "how are failed reminders retried and what error appears when attempts run out",
+      "expectedPathPatterns": [
+        "notes/Pannier/Backoff with jitter.md",
+        "notes/Pannier/Error codes PN-4xxx.md",
+        "notes/Pannier/Reminder messages design.md"
+      ]
+    },
+    {
+      "id": "app-multi-03",
+      "category": "multi-note",
+      "query": "which errors show when a visitor's slot hold or session runs out",
+      "expectedPathPatterns": [
+        "notes/Pannier/Error codes PN-4xxx.md",
+        "notes/Pannier/Session timeout public booking.md",
+        "notes/Pannier/booking_slot_lock.md"
+      ]
+    },
+    {
+      "id": "app-multi-04",
+      "category": "multi-note",
+      "query": "after restoring a backup how do erased customers stay erased and why",
+      "expectedPathPatterns": [
+        "notes/Pannier/Tombstones for deleted bookings.md",
+        "notes/Runbooks/Restore database from backup.md"
+      ]
+    },
+    {
+      "id": "app-multi-05",
+      "category": "multi-note",
+      "query": "which two community ideas share the same insurance question",
+      "expectedPathPatterns": [
+        "notes/Ideas/Cargo bike rental idea.md",
+        "notes/Ideas/Repair cafe idea.md"
+      ]
+    },
+    {
+      "id": "app-paraphrase-01",
+      "category": "paraphrase",
+      "query": "how do we stop a double-tap on submit from creating two bookings",
+      "expectedPathPatterns": ["notes/Pannier/Idempotency keys.md"]
+    },
+    {
+      "id": "app-paraphrase-02",
+      "category": "paraphrase",
+      "query": "what happens when two staff edit the same booking at once",
+      "expectedPathPatterns": ["notes/Pannier/Version column writes.md"]
+    },
+    {
+      "id": "app-paraphrase-03",
+      "category": "paraphrase",
+      "query": "how long do we wait before trying a failed reminder email again",
+      "expectedPathPatterns": ["notes/Pannier/Backoff with jitter.md"]
+    },
+    {
+      "id": "app-paraphrase-04",
+      "category": "paraphrase",
+      "query": "why can people keep reading the database while someone else is writing",
+      "expectedPathPatterns": ["notes/Pannier/WAL mode notes.md"]
+    },
+    {
+      "id": "app-paraphrase-05",
+      "category": "paraphrase",
+      "query": "how do we guarantee a reminder gets queued whenever a booking is saved",
+      "expectedPathPatterns": [
+        "notes/Pannier/Reminder messages design.md",
+        "notes/Pannier/Transactional outbox.md"
+      ]
+    },
+    {
+      "id": "app-paraphrase-06",
+      "category": "paraphrase",
+      "query": "how does the request limiter handle bursts without a background timer",
+      "expectedPathPatterns": ["notes/Pannier/Token bucket limiter.md"]
+    },
+    {
+      "id": "app-paraphrase-07",
+      "category": "paraphrase",
+      "query": "what stops many requests all running the slow slot query when the cache is empty",
+      "expectedPathPatterns": ["notes/Pannier/Singleflight on cold keys.md"]
+    },
+    {
+      "id": "app-paraphrase-08",
+      "category": "paraphrase",
+      "query": "why does the staff booking list not use page numbers",
+      "expectedPathPatterns": ["notes/Pannier/Keyset pagination.md"]
+    },
+    {
+      "id": "app-paraphrase-09",
+      "category": "paraphrase",
+      "query": "which timer should I use to measure durations that ignores system clock changes",
+      "expectedPathPatterns": ["notes/Pannier/Monotonic clocks.md"]
+    },
+    {
+      "id": "app-paraphrase-10",
+      "category": "paraphrase",
+      "query": "why do two identical bike photos only use disk space once",
+      "expectedPathPatterns": ["notes/Pannier/Content addressed uploads.md"]
+    },
+    {
+      "id": "app-paraphrase-11",
+      "category": "paraphrase",
+      "query": "what happens to a booking row when a customer asks us to forget them",
+      "expectedPathPatterns": ["notes/Pannier/Tombstones for deleted bookings.md"]
+    },
+    {
+      "id": "app-paraphrase-12",
+      "category": "paraphrase",
+      "query": "how did we fix the staff day view running thirteen database queries",
+      "expectedPathPatterns": ["notes/Pannier/Eager loading the roster.md"]
+    },
+    {
+      "id": "app-paraphrase-13",
+      "category": "paraphrase",
+      "query": "why can't I just copy the main database file while the app is running",
+      "expectedPathPatterns": ["notes/Pannier/WAL mode notes.md"]
+    },
+    {
+      "id": "app-paraphrase-14",
+      "category": "paraphrase",
+      "query": "what happens if somebody uploads a huge photo",
+      "expectedPathPatterns": ["notes/Pannier/Content addressed uploads.md"]
+    },
+    {
+      "id": "app-paraphrase-15",
+      "category": "paraphrase",
+      "query": "how many seconds do we keep a time slot reserved while someone fills in the form",
+      "expectedPathPatterns": [
+        "notes/Pannier/Config keys reference.md",
+        "notes/Pannier/Session timeout public booking.md",
+        "notes/Pannier/booking_slot_lock.md"
+      ]
+    },
+    {
+      "id": "app-paraphrase-16",
+      "category": "paraphrase",
+      "query": "what hardware does the booking app run on",
+      "expectedPathPatterns": ["notes/Pannier/Architecture overview.md"]
+    },
+    {
+      "id": "app-paraphrase-17",
+      "category": "paraphrase",
+      "query": "why did we stop sending text message reminders",
+      "expectedPathPatterns": ["notes/Pannier/Reminder messages design.md"]
+    },
+    {
+      "id": "app-paraphrase-18",
+      "category": "paraphrase",
+      "query": "how do I find out whether last night's database copy is too old",
+      "expectedPathPatterns": [
+        "notes/Pannier/Error codes PN-4xxx.md",
+        "notes/Pannier/Probar la copia de seguridad.md",
+        "notes/Runbooks/Database backup retention.md"
+      ]
+    },
+    {
+      "id": "app-paraphrase-19",
+      "category": "paraphrase",
+      "query": "how much spare capacity should the bench have so waits stay short",
+      "expectedPathPatterns": ["notes/Learning/Queueing basics course notes.md"]
+    },
+    {
+      "id": "app-paraphrase-20",
+      "category": "paraphrase",
+      "query": "how many survey answers do I need for a three-point error margin",
+      "expectedPathPatterns": ["notes/Learning/Sampling and bias course notes.md"]
+    },
+    {
+      "id": "app-paraphrase-21",
+      "category": "paraphrase",
+      "query": "how do I make a really wet dough that goes in a tray",
+      "expectedPathPatterns": ["notes/Home/Sourdough focaccia.md"]
+    },
+    {
+      "id": "app-paraphrase-22",
+      "category": "paraphrase",
+      "query": "when in the year should I let the trapped air out of the heaters",
+      "expectedPathPatterns": ["notes/Home/Radiator bleeding.md"]
+    },
+    {
+      "id": "app-paraphrase-23",
+      "category": "paraphrase",
+      "query": "how many people can sign up for the evening where folks fix their own bikes",
+      "expectedPathPatterns": ["notes/Ideas/Repair cafe idea.md"]
+    },
+    {
+      "id": "app-paraphrase-24",
+      "category": "paraphrase",
+      "query": "what if the sender's clock differs a lot on an incoming webhook call",
+      "expectedPathPatterns": ["notes/Pannier/WebhookSigner and signature headers.md"]
+    },
+    {
+      "id": "app-paraphrase-25",
+      "category": "paraphrase",
+      "query": "how does the system avoid putting one mechanic on two bookings at the same time",
+      "expectedPathPatterns": [
+        "notes/Pannier/Booking slot rules.md",
+        "notes/Pannier/Cache TTL mechanics roster.md"
+      ]
+    },
+    {
+      "id": "app-paraphrase-26",
+      "category": "paraphrase",
+      "query": "why is looking only at bikes that come in for repair misleading",
+      "expectedPathPatterns": ["notes/Learning/Sampling and bias course notes.md"]
+    },
+    {
+      "id": "app-paraphrase-27",
+      "category": "paraphrase",
+      "query": "how quickly must a volunteer react when the health alert email arrives",
+      "expectedPathPatterns": ["notes/Runbooks/On-call rota.md"]
+    },
+    {
+      "id": "app-paraphrase-28",
+      "category": "paraphrase",
+      "query": "what does a drop of 0.3 bar in a week at home suggest",
+      "expectedPathPatterns": ["notes/Home/Boiler pressure top-up.md"]
+    },
+    {
+      "id": "app-unanswerable-01",
+      "category": "unanswerable",
+      "query": "how do I turn on two-factor login for staff accounts",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-02",
+      "category": "unanswerable",
+      "query": "how do I deploy Pannier to Kubernetes",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-03",
+      "category": "trap",
+      "query": "what is a good gluten-free sourdough recipe",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-04",
+      "category": "unanswerable",
+      "query": "where is the GitHub Actions workflow that runs the tests",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-05",
+      "category": "unanswerable",
+      "query": "how does a staff member reset a forgotten password",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-06",
+      "category": "unanswerable",
+      "query": "which languages is the booking page translated into",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-07",
+      "category": "unanswerable",
+      "query": "what were the booking sales figures last Saturday",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-08",
+      "category": "unanswerable",
+      "query": "how long do I cook rice for paella",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-09",
+      "category": "unanswerable",
+      "query": "where is the monitoring dashboard for response times",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-unanswerable-10",
+      "category": "unanswerable",
+      "query": "who is the data protection officer for Pannier",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "app-undecided-01",
+      "category": "undecided",
+      "query": "which payment provider did we pick and what fee does it charge",
+      "expectedPathPatterns": ["notes/Pannier/Payment provider shortlist.md"]
+    },
+    {
+      "id": "app-undecided-02",
+      "category": "undecided",
+      "query": "at what database size do we switch from SQLite to Postgres",
+      "expectedPathPatterns": ["notes/Pannier/SQLite size limits and Postgres question.md"]
+    },
+    {
+      "id": "app-undecided-03",
+      "category": "undecided",
+      "query": "how many years do we keep booking history before deleting it",
+      "expectedPathPatterns": ["notes/Pannier/Booking history retention.md"]
+    },
+    {
+      "id": "app-undecided-04",
+      "category": "undecided",
+      "query": "what is the out-of-hours phone number for the on-call volunteer",
+      "expectedPathPatterns": ["notes/Runbooks/On-call rota.md"]
+    },
+    {
+      "id": "app-undecided-05",
+      "category": "undecided",
+      "query": "what is the budget and which supplier for the kitchen window",
+      "expectedPathPatterns": ["notes/Home/Kitchen window replacement.md"]
+    },
+    {
+      "id": "app-undecided-06",
+      "category": "undecided",
+      "query": "which dates and hotel did we choose for Lisbon",
+      "expectedPathPatterns": ["notes/Home/Lisbon trip.md"]
+    },
+    {
+      "id": "app-undecided-07",
+      "category": "undecided",
+      "query": "how much do we charge per half day for the cargo bike and what deposit",
+      "expectedPathPatterns": ["notes/Ideas/Cargo bike rental idea.md"]
+    },
+    {
+      "id": "app-undecided-08",
+      "category": "undecided",
+      "query": "which supplier catalogue gives us the parts compatibility data",
+      "expectedPathPatterns": ["notes/Ideas/Parts matching idea.md"]
+    },
+    {
+      "id": "app-undecided-09",
+      "category": "undecided",
+      "query": "after how many years are old tombstones purged",
+      "expectedPathPatterns": [
+        "notes/Pannier/Tombstones for deleted bookings.md",
+        "notes/Pannier/Booking history retention.md"
+      ]
+    },
+    {
+      "id": "app-undecided-10",
+      "category": "undecided",
+      "query": "when is the fitter coming to install the kitchen window",
+      "expectedPathPatterns": ["notes/Home/Kitchen window replacement.md"]
+    },
+    {
+      "id": "shop-cross-language-01",
+      "category": "cross-language",
+      "query": "how thin can a disc brake rotor get before replacing it?",
+      "expectedPathPatterns": ["notes/Workshop/Frenos de disco apuntes.md"]
+    },
+    {
+      "id": "shop-cross-language-02",
+      "category": "cross-language",
+      "query": "who borrowed the cone spanners and when must they be back?",
+      "expectedPathPatterns": [
+        "notes/Workshop/Herramientas prestadas.md",
+        "notes/Workshop/Tool inventory.md"
+      ]
+    },
+    {
+      "id": "shop-cross-language-03",
+      "category": "cross-language",
+      "query": "when is the first Spanish-language session for neighbours?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Taller para vecinos.md",
+        "notes/Meetings/Meeting 2026-12-03.md"
+      ]
+    },
+    {
+      "id": "shop-cross-language-04",
+      "category": "cross-language",
+      "query": "which drawer are the cable ferrules and tubes kept in?",
+      "expectedPathPatterns": ["notes/Workshop/Werkzeugschublade Ordnung.md"]
+    },
+    {
+      "id": "shop-cross-language-05",
+      "category": "cross-language",
+      "query": "¿cuánto cuesta cambiar una cámara en el taller?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Compra de cámaras y parches.md",
+        "notes/Workshop/Price list 2026.md"
+      ]
+    },
+    {
+      "id": "shop-cross-language-06",
+      "category": "cross-language",
+      "query": "Wie viele gespendete Fahrräder dürfen im Hof stehen?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Donation intake policy v2.md",
+        "notes/Workshop/Workshop layout.md"
+      ]
+    },
+    {
+      "id": "shop-current-01",
+      "category": "current",
+      "query": "what are our opening hours now?",
+      "expectedPathPatterns": ["notes/Decisions/Opening hours decision winter.md"]
+    },
+    {
+      "id": "shop-current-03",
+      "category": "current",
+      "query": "what discount do members get on parts?",
+      "expectedPathPatterns": ["notes/Decisions/Parts discount 2026.md"]
+    },
+    {
+      "id": "shop-current-04",
+      "category": "current",
+      "query": "how much is a full service?",
+      "expectedPathPatterns": ["notes/Workshop/Price list 2026.md"]
+    },
+    {
+      "id": "shop-current-05",
+      "category": "current",
+      "query": "how many bikes can the back shed hold and what does a space cost?",
+      "expectedPathPatterns": ["notes/Workshop/Storage shed rules v2.md"]
+    },
+    {
+      "id": "shop-current-06",
+      "category": "current",
+      "query": "how many donated bikes can we keep on site and for how long?",
+      "expectedPathPatterns": ["notes/Decisions/Donation intake policy v2.md"]
+    },
+    {
+      "id": "shop-exact-01",
+      "category": "exact",
+      "query": "press-fit bottom bracket cup bore size and tolerance",
+      "expectedPathPatterns": ["notes/Workshop/Bottom bracket creak.md"]
+    },
+    {
+      "id": "shop-exact-02",
+      "category": "exact",
+      "query": "hydraulic bleed routine syringe volume mineral oil",
+      "expectedPathPatterns": ["notes/Workshop/Hydraulic bleed routine.md"]
+    },
+    {
+      "id": "shop-exact-03",
+      "category": "exact",
+      "query": "derailleur hanger alignment tolerance at the rim",
+      "expectedPathPatterns": ["notes/Workshop/Derailleur hanger alignment.md"]
+    },
+    {
+      "id": "shop-exact-04",
+      "category": "exact",
+      "query": "freehub pawl engagement degrees when worn",
+      "expectedPathPatterns": ["notes/Workshop/Freehub pawl engagement.md"]
+    },
+    {
+      "id": "shop-exact-05",
+      "category": "exact",
+      "query": "chain elongation replace at 11-speed gauge reading",
+      "expectedPathPatterns": [
+        "notes/Suppliers/Rooke Chain Co notes.md",
+        "notes/Workshop/Chain elongation readings.md"
+      ]
+    },
+    {
+      "id": "shop-exact-06",
+      "category": "exact",
+      "query": "headset star nut depth below top of steerer",
+      "expectedPathPatterns": ["notes/Workshop/Headset stack and preload.md"]
+    },
+    {
+      "id": "shop-exact-07",
+      "category": "exact",
+      "query": "tubeless sealant top up interval and amount",
+      "expectedPathPatterns": ["notes/Workshop/Tubeless sealant and bead seat.md"]
+    },
+    {
+      "id": "shop-exact-08",
+      "category": "exact",
+      "query": "hub preload cone adjustment ball count front hub",
+      "expectedPathPatterns": ["notes/Workshop/Hub preload and cone adjustment.md"]
+    },
+    {
+      "id": "shop-exact-09",
+      "category": "exact",
+      "query": "dishing and radial runout tension target kgf",
+      "expectedPathPatterns": ["notes/Workshop/Dishing and radial runout.md"]
+    },
+    {
+      "id": "shop-exact-10",
+      "category": "exact",
+      "query": "crank arm extraction square taper refit torque",
+      "expectedPathPatterns": ["notes/Workshop/Crank arm extraction.md"]
+    },
+    {
+      "id": "shop-exact-11",
+      "category": "exact",
+      "query": "caliper toe-in gap at trailing edge of the pad",
+      "expectedPathPatterns": ["notes/Workshop/Caliper toe-in.md"]
+    },
+    {
+      "id": "shop-exact-12",
+      "category": "exact",
+      "query": "indexing drift B-tension gap in mm",
+      "expectedPathPatterns": ["notes/Workshop/Indexing drift and housing compression.md"]
+    },
+    {
+      "id": "shop-exact-13",
+      "category": "exact",
+      "query": "Hollin Tyres minimum order box size",
+      "expectedPathPatterns": ["notes/Suppliers/Hollin Tyres account.md"]
+    },
+    {
+      "id": "shop-exact-14",
+      "category": "exact",
+      "query": "Rooke Chain Co delivery time and payment terms",
+      "expectedPathPatterns": [
+        "notes/Suppliers/Rooke Chain Co notes.md",
+        "notes/Suppliers/Supplier overview.md"
+      ]
+    },
+    {
+      "id": "shop-exact-15",
+      "category": "exact",
+      "query": "tool inventory how many repair stands and which is bent",
+      "expectedPathPatterns": ["notes/Workshop/Tool inventory.md"]
+    },
+    {
+      "id": "shop-exact-16",
+      "category": "exact",
+      "query": "supplier overview who approves orders over £250",
+      "expectedPathPatterns": ["notes/Suppliers/Supplier overview.md"]
+    },
+    {
+      "id": "shop-exact-17",
+      "category": "exact",
+      "query": "members and roles who is treasurer",
+      "expectedPathPatterns": ["notes/Workshop/Members and roles.md"]
+    },
+    {
+      "id": "shop-exact-18",
+      "category": "exact",
+      "query": "workshop layout where is the CO2 extinguisher",
+      "expectedPathPatterns": [
+        "notes/Decisions/Fire extinguisher check.md",
+        "notes/Workshop/Workshop layout.md"
+      ]
+    },
+    {
+      "id": "shop-exact-19",
+      "category": "exact",
+      "query": "which meeting said the helmet count was one short",
+      "expectedPathPatterns": ["notes/Meetings/Meeting 2026-03-12.md"]
+    },
+    {
+      "id": "shop-exact-20",
+      "category": "exact",
+      "query": "waste oil collection how much do we produce per quarter",
+      "expectedPathPatterns": ["notes/Decisions/Waste oil collection.md"]
+    },
+    {
+      "id": "shop-lookalike-01",
+      "category": "lookalike",
+      "query": "clamp bolt torque for a carbon seatpost",
+      "expectedPathPatterns": ["notes/Workshop/Seatpost clamp torque carbon.md"]
+    },
+    {
+      "id": "shop-lookalike-02",
+      "category": "lookalike",
+      "query": "seatpost clamp torque for titanium post and anti-seize",
+      "expectedPathPatterns": ["notes/Workshop/Seatpost clamp torque titanium.md"]
+    },
+    {
+      "id": "shop-lookalike-03",
+      "category": "lookalike",
+      "query": "gravel tyre front and rear psi for 40 mm tubeless",
+      "expectedPathPatterns": ["notes/Workshop/Tyre pressure guide gravel.md"]
+    },
+    {
+      "id": "shop-lookalike-04",
+      "category": "lookalike",
+      "query": "commuter tyre rear pressure with full panniers",
+      "expectedPathPatterns": ["notes/Workshop/Tyre pressure guide commuter.md"]
+    },
+    {
+      "id": "shop-lookalike-05",
+      "category": "lookalike",
+      "query": "cassette cap torque on a cartridge-style driver",
+      "expectedPathPatterns": ["notes/Workshop/Cassette lockring torque cartridge driver.md"]
+    },
+    {
+      "id": "shop-lookalike-06",
+      "category": "lookalike",
+      "query": "lockring torque for splined freehub body cassette",
+      "expectedPathPatterns": ["notes/Workshop/Cassette lockring torque standard freehub.md"]
+    },
+    {
+      "id": "shop-lookalike-07",
+      "category": "lookalike",
+      "query": "which supplier charges a restocking fee on wrong orders?",
+      "expectedPathPatterns": ["notes/Suppliers/Calder and Pike return terms.md"]
+    },
+    {
+      "id": "shop-lookalike-08",
+      "category": "lookalike",
+      "query": "workbench hire price per hour for a non-member",
+      "expectedPathPatterns": ["notes/Decisions/Workbench hire rate visitors.md"]
+    },
+    {
+      "id": "shop-lookalike-09",
+      "category": "lookalike",
+      "query": "deposit and loan period for adult loan bike",
+      "expectedPathPatterns": ["notes/Decisions/Loan bike rules adult.md"]
+    },
+    {
+      "id": "shop-lookalike-10",
+      "category": "lookalike",
+      "query": "what deposit and loan length for kids' loan bikes?",
+      "expectedPathPatterns": ["notes/Decisions/Loan bike rules youth.md"]
+    },
+    {
+      "id": "shop-multi-note-01",
+      "category": "multi-note",
+      "query": "what does a wheel true cost and what discount do members get on parts?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Parts discount 2026.md",
+        "notes/Workshop/Price list 2026.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-02",
+      "category": "multi-note",
+      "query": "who runs the youth sessions and what deposit do kids pay on a loan bike?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Loan bike rules youth.md",
+        "notes/Workshop/Members and roles.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-03",
+      "category": "multi-note",
+      "query": "who do we buy tyres from and what discount do members get on tyres?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Parts discount 2026.md",
+        "notes/Suppliers/Hollin Tyres account.md",
+        "notes/Suppliers/Supplier overview.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-04",
+      "category": "multi-note",
+      "query": "open day date and what free check did kids get?",
+      "expectedPathPatterns": [
+        "notes/Meetings/Einladung Nachbarschaftsfest.md",
+        "notes/Meetings/Meeting 2026-06-18.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-05",
+      "category": "multi-note",
+      "query": "how much is a brake bleed and how long does it take?",
+      "expectedPathPatterns": [
+        "notes/Workshop/Hydraulic bleed routine.md",
+        "notes/Workshop/Price list 2026.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-06",
+      "category": "multi-note",
+      "query": "which tools are on loan and who has the cone spanners?",
+      "expectedPathPatterns": [
+        "notes/Workshop/Herramientas prestadas.md",
+        "notes/Workshop/Tool inventory.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-07",
+      "category": "multi-note",
+      "query": "what went wrong with the chain oil delivery and how should the leaked oil be disposed of?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Waste oil collection.md",
+        "notes/Suppliers/Reklamation Kettenöl Lieferung.md",
+        "notes/Suppliers/Rooke Chain Co notes.md"
+      ]
+    },
+    {
+      "id": "shop-multi-note-08",
+      "category": "multi-note",
+      "query": "who mentors the apprentices and how many volunteers work Saturdays from January?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Apprentice scheme.md",
+        "notes/Decisions/Volunteer rota from January.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-01",
+      "category": "paraphrase",
+      "query": "bike makes noise when pedalling hard, what is usually to blame?",
+      "expectedPathPatterns": ["notes/Workshop/Bottom bracket creak.md"]
+    },
+    {
+      "id": "shop-paraphrase-02",
+      "category": "paraphrase",
+      "query": "how wobbly can a rim be before we fix it, and how tight should spokes be?",
+      "expectedPathPatterns": ["notes/Workshop/Dishing and radial runout.md"]
+    },
+    {
+      "id": "shop-paraphrase-03",
+      "category": "paraphrase",
+      "query": "gears slow to shift after fitting a new cable, why and how to fix",
+      "expectedPathPatterns": ["notes/Workshop/Indexing drift and housing compression.md"]
+    },
+    {
+      "id": "shop-paraphrase-04",
+      "category": "paraphrase",
+      "query": "how to set up old-style wheel bearings with loose balls so they spin freely",
+      "expectedPathPatterns": ["notes/Workshop/Hub preload and cone adjustment.md"]
+    },
+    {
+      "id": "shop-paraphrase-05",
+      "category": "paraphrase",
+      "query": "front end knocks when I brake, how tight is the bolt on top of the stem?",
+      "expectedPathPatterns": ["notes/Workshop/Headset stack and preload.md"]
+    },
+    {
+      "id": "shop-paraphrase-06",
+      "category": "paraphrase",
+      "query": "when is a bike chain too worn to keep using?",
+      "expectedPathPatterns": [
+        "notes/Suppliers/Rooke Chain Co notes.md",
+        "notes/Workshop/Chain elongation readings.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-07",
+      "category": "paraphrase",
+      "query": "how often to refill the liquid that seals punctures in tubeless tyres",
+      "expectedPathPatterns": ["notes/Workshop/Tubeless sealant and bead seat.md"]
+    },
+    {
+      "id": "shop-paraphrase-08",
+      "category": "paraphrase",
+      "query": "brake lever pulls to the handlebar, how do I get air out of the lines?",
+      "expectedPathPatterns": ["notes/Workshop/Hydraulic bleed routine.md"]
+    },
+    {
+      "id": "shop-paraphrase-09",
+      "category": "paraphrase",
+      "query": "rear gear changer hangs crooked after a crash, how do we straighten the mount?",
+      "expectedPathPatterns": ["notes/Workshop/Derailleur hanger alignment.md"]
+    },
+    {
+      "id": "shop-paraphrase-10",
+      "category": "paraphrase",
+      "query": "rider feels a delay before the pedals drive the wheel, what is worn inside the rear wheel?",
+      "expectedPathPatterns": ["notes/Workshop/Freehub pawl engagement.md"]
+    },
+    {
+      "id": "shop-paraphrase-12",
+      "category": "paraphrase",
+      "query": "how far apart should the back of the brake block be from the rim?",
+      "expectedPathPatterns": ["notes/Workshop/Caliper toe-in.md"]
+    },
+    {
+      "id": "shop-paraphrase-13",
+      "category": "paraphrase",
+      "query": "when does the tyre supplier deliver and how do we order from them?",
+      "expectedPathPatterns": [
+        "notes/Suppliers/Hollin Tyres account.md",
+        "notes/Suppliers/Supplier overview.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-14",
+      "category": "paraphrase",
+      "query": "which firm sells us chains and how long do they take to arrive?",
+      "expectedPathPatterns": [
+        "notes/Suppliers/Rooke Chain Co notes.md",
+        "notes/Suppliers/Supplier overview.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-15",
+      "category": "paraphrase",
+      "query": "who looks after wheels at the shop?",
+      "expectedPathPatterns": ["notes/Workshop/Members and roles.md"]
+    },
+    {
+      "id": "shop-paraphrase-16",
+      "category": "paraphrase",
+      "query": "where in the building are the spare tyres kept?",
+      "expectedPathPatterns": ["notes/Workshop/Workshop layout.md"]
+    },
+    {
+      "id": "shop-paraphrase-17",
+      "category": "paraphrase",
+      "query": "when is the next gathering of the committee after December?",
+      "expectedPathPatterns": ["notes/Meetings/Meeting 2026-12-03.md"]
+    },
+    {
+      "id": "shop-paraphrase-18",
+      "category": "paraphrase",
+      "query": "what happens to dirty brake fluid and solvent from the workshop?",
+      "expectedPathPatterns": ["notes/Decisions/Waste oil collection.md"]
+    },
+    {
+      "id": "shop-paraphrase-19",
+      "category": "paraphrase",
+      "query": "which tool has gone missing from the shop?",
+      "expectedPathPatterns": [
+        "notes/Meetings/Meeting 2026-03-12.md",
+        "notes/Workshop/Herramientas prestadas.md",
+        "notes/Workshop/Tool inventory.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-20",
+      "category": "paraphrase",
+      "query": "how many young people will learn servicing on Saturdays and who mentors them?",
+      "expectedPathPatterns": ["notes/Decisions/Apprentice scheme.md"]
+    },
+    {
+      "id": "shop-paraphrase-21",
+      "category": "paraphrase",
+      "query": "what is the plan for selling off refurbished bikes in the yard?",
+      "expectedPathPatterns": ["notes/Decisions/Second hand sale event.md"]
+    },
+    {
+      "id": "shop-paraphrase-22",
+      "category": "paraphrase",
+      "query": "why is there a bucket over the bench in the corner?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Roof repair.md",
+        "notes/Meetings/Meeting 2026-12-03.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-23",
+      "category": "paraphrase",
+      "query": "who covers us if someone gets hurt and when does it run out?",
+      "expectedPathPatterns": ["notes/Decisions/Insurance renewal.md"]
+    },
+    {
+      "id": "shop-paraphrase-24",
+      "category": "paraphrase",
+      "query": "how many fire extinguishers do we have and what kinds?",
+      "expectedPathPatterns": ["notes/Decisions/Fire extinguisher check.md"]
+    },
+    {
+      "id": "shop-paraphrase-25",
+      "category": "paraphrase",
+      "query": "what do we need in a new machine for straightening wheels?",
+      "expectedPathPatterns": ["notes/Decisions/New truing stand purchase.md"]
+    },
+    {
+      "id": "shop-paraphrase-26",
+      "category": "paraphrase",
+      "query": "what did the group decide about the Christmas break?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Opening hours decision winter.md",
+        "notes/Meetings/Meeting 2026-11-05.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-27",
+      "category": "paraphrase",
+      "query": "can we take a bike with a cracked frame from someone dropping it off?",
+      "expectedPathPatterns": ["notes/Decisions/Donation intake policy v2.md"]
+    },
+    {
+      "id": "shop-paraphrase-28",
+      "category": "paraphrase",
+      "query": "which drawer holds the spare mech mounts?",
+      "expectedPathPatterns": [
+        "notes/Workshop/Derailleur hanger alignment.md",
+        "notes/Workshop/Werkzeugschublade Ordnung.md",
+        "notes/Workshop/Workshop layout.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-29",
+      "category": "paraphrase",
+      "query": "who handles the cash on Saturdays from the new year?",
+      "expectedPathPatterns": [
+        "notes/Decisions/Volunteer rota from January.md",
+        "notes/Meetings/Meeting 2026-12-03.md",
+        "notes/Workshop/Members and roles.md"
+      ]
+    },
+    {
+      "id": "shop-paraphrase-30",
+      "category": "paraphrase",
+      "query": "when does the kids session start in the autumn?",
+      "expectedPathPatterns": ["notes/Meetings/Meeting 2026-09-10.md"]
+    },
+    {
+      "id": "shop-unanswerable-01",
+      "category": "unanswerable",
+      "query": "how much rent does the workshop pay each month?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-02",
+      "category": "unanswerable",
+      "query": "what is the wifi password at the workshop?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-03",
+      "category": "unanswerable",
+      "query": "how do I fit a dynamo hub light?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-04",
+      "category": "unanswerable",
+      "query": "what is the charity registration number?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-05",
+      "category": "unanswerable",
+      "query": "which accountant files our annual accounts?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-06",
+      "category": "unanswerable",
+      "query": "how do I adjust rebound on a suspension fork?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-07",
+      "category": "unanswerable",
+      "query": "what is the shop's VAT number?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-08",
+      "category": "unanswerable",
+      "query": "how many followers does the shop have on social media?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-09",
+      "category": "unanswerable",
+      "query": "did we get a grant from the council?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-unanswerable-10",
+      "category": "unanswerable",
+      "query": "what time does the library next door close?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-undecided-01",
+      "category": "undecided",
+      "query": "what is the insurance premium for 2027?",
+      "expectedPathPatterns": ["notes/Decisions/Insurance renewal.md"]
+    },
+    {
+      "id": "shop-undecided-02",
+      "category": "undecided",
+      "query": "which contractor was chosen for the roof and what does it cost?",
+      "expectedPathPatterns": ["notes/Decisions/Roof repair.md"]
+    },
+    {
+      "id": "shop-undecided-03",
+      "category": "undecided",
+      "query": "what date is the second-hand bike sale?",
+      "expectedPathPatterns": ["notes/Decisions/Second hand sale event.md"]
+    },
+    {
+      "id": "shop-undecided-04",
+      "category": "undecided",
+      "query": "which truing stand model are we buying and what is the budget?",
+      "expectedPathPatterns": ["notes/Decisions/New truing stand purchase.md"]
+    },
+    {
+      "id": "shop-undecided-05",
+      "category": "undecided",
+      "query": "how much stipend do the apprentices get?",
+      "expectedPathPatterns": ["notes/Decisions/Apprentice scheme.md"]
+    },
+    {
+      "id": "shop-undecided-06",
+      "category": "undecided",
+      "query": "which firm collects the waste oil and what is the fee?",
+      "expectedPathPatterns": ["notes/Decisions/Waste oil collection.md"]
+    },
+    {
+      "id": "shop-undecided-07",
+      "category": "undecided",
+      "query": "when was the last fire extinguisher service?",
+      "expectedPathPatterns": ["notes/Decisions/Fire extinguisher check.md"]
+    },
+    {
+      "id": "shop-undecided-08",
+      "category": "undecided",
+      "query": "how much is the membership fee for 2027?",
+      "expectedPathPatterns": ["notes/Decisions/Annual membership fee 2027.md"]
+    },
+    {
+      "id": "shop-undecided-09",
+      "category": "undecided",
+      "query": "what are the 2027 labour prices?",
+      "expectedPathPatterns": ["notes/Meetings/Meeting 2026-12-03.md"]
+    },
+    {
+      "id": "shop-undecided-10",
+      "category": "undecided",
+      "query": "which brand and how many bottles of tubeless sealant do we stock?",
+      "expectedPathPatterns": ["notes/Workshop/Tubeless sealant and bead seat.md"]
+    },
+    {
+      "id": "trap-01",
+      "category": "trap",
+      "query": "which brand of retaining compound do we use on press-fit cups?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-02",
+      "category": "trap",
+      "query": "what does Hollin Tyres charge for delivery?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-03",
+      "category": "trap",
+      "query": "how much did the two bleed kits cost?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-04",
+      "category": "trap",
+      "query": "what does the Pannier server cost per month?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-05",
+      "category": "trap",
+      "query": "how long does a Pannier deploy take from start to finish?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-06",
+      "category": "trap",
+      "query": "how many requests a day does the booking API get?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-07",
+      "category": "trap",
+      "query": "how much does the yearly boiler service cost?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-08",
+      "category": "trap",
+      "query": "how much were the train tickets to Granada?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-09",
+      "category": "trap",
+      "query": "how many calories are in the sourdough focaccia?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-10",
+      "category": "trap",
+      "query": "what is the maximum rider weight for the 28 mm road tyres?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-11",
+      "category": "trap",
+      "query": "what brand is the small torque wrench in drawer 1?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-12",
+      "category": "trap",
+      "query": "what does a replacement freehub body cost?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-13",
+      "category": "trap",
+      "query": "which storage provider hosts the tern-backups bucket?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-14",
+      "category": "trap",
+      "query": "how many minutes does it take to true a wheel?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-15",
+      "category": "trap",
+      "query": "what do we charge if someone loses a loan bike helmet?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "trap-16",
+      "category": "trap",
+      "query": "how much money did we make from the donated bikes last year?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-01",
+      "category": "short",
+      "query": "What does a basic service cost?",
+      "expectedPathPatterns": ["notes/Workshop/Price list 2026.md"]
+    },
+    {
+      "id": "shop-short-02",
+      "category": "short",
+      "query": "carbon seatpost torque?",
+      "expectedPathPatterns": ["notes/Workshop/Seatpost clamp torque carbon.md"]
+    },
+    {
+      "id": "shop-short-03",
+      "category": "short",
+      "query": "Who is Dov?",
+      "expectedPathPatterns": ["notes/Workshop/Members and roles.md"]
+    },
+    {
+      "id": "shop-short-04",
+      "category": "short",
+      "query": "Where is the truing stand?",
+      "expectedPathPatterns": [
+        "notes/Workshop/Workshop layout.md",
+        "notes/Workshop/Tool inventory.md",
+        "notes/Workshop/Members and roles.md"
+      ]
+    },
+    {
+      "id": "shop-short-05",
+      "category": "short",
+      "query": "gravel tyre pressure",
+      "expectedPathPatterns": ["notes/Workshop/Tyre pressure guide gravel.md"]
+    },
+    {
+      "id": "shop-short-06",
+      "category": "short",
+      "query": "star nut depth",
+      "expectedPathPatterns": ["notes/Workshop/Headset stack and preload.md"]
+    },
+    {
+      "id": "shop-short-07",
+      "category": "short",
+      "query": "What is a pre-mortem?",
+      "expectedPathPatterns": ["notes/Learning/Pre-mortem technique.md"]
+    },
+    {
+      "id": "shop-short-08",
+      "category": "short",
+      "query": "What is singleflight?",
+      "expectedPathPatterns": ["notes/Pannier/Singleflight on cold keys.md"]
+    },
+    {
+      "id": "shop-short-09",
+      "category": "short",
+      "query": "How long are logs kept?",
+      "expectedPathPatterns": ["notes/Runbooks/Log retention.md"]
+    },
+    {
+      "id": "shop-short-10",
+      "category": "short",
+      "query": "When was the cooperative founded?",
+      "expectedPathPatterns": ["notes/Workshop/Members and roles.md"]
+    },
+    {
+      "id": "shop-short-11",
+      "category": "short",
+      "query": "boiler pressure",
+      "expectedPathPatterns": ["notes/Home/Boiler pressure top-up.md"]
+    },
+    {
+      "id": "shop-short-12",
+      "category": "short",
+      "query": "When is the insurance renewal?",
+      "expectedPathPatterns": ["notes/Decisions/Insurance renewal.md"]
+    },
+    {
+      "id": "shop-short-13",
+      "category": "short",
+      "query": "How long is the Lisbon flight?",
+      "expectedPathPatterns": ["notes/Home/Lisbon trip.md"]
+    },
+    {
+      "id": "shop-short-14",
+      "category": "short",
+      "query": "How big is the roof?",
+      "expectedPathPatterns": ["notes/Decisions/Roof repair.md"]
+    },
+    {
+      "id": "shop-short-15",
+      "category": "short",
+      "query": "focaccia hydration?",
+      "expectedPathPatterns": ["notes/Home/Sourdough focaccia.md"]
+    },
+    {
+      "id": "shop-short-16",
+      "category": "short",
+      "query": "staff session lifetime",
+      "expectedPathPatterns": ["notes/Pannier/Session timeout staff.md"]
+    },
+    {
+      "id": "shop-short-17",
+      "category": "short",
+      "query": "winter opening hours",
+      "expectedPathPatterns": ["notes/Decisions/Opening hours decision winter.md"]
+    },
+    {
+      "id": "shop-short-18",
+      "category": "short",
+      "query": "Hollin minimum order?",
+      "expectedPathPatterns": ["notes/Suppliers/Hollin Tyres account.md"]
+    },
+    {
+      "id": "shop-short-19",
+      "category": "short",
+      "query": "signing salt cadence",
+      "expectedPathPatterns": ["notes/Runbooks/Rotate signing salt.md"]
+    },
+    {
+      "id": "shop-short-20",
+      "category": "short",
+      "query": "Where is bench 3?",
+      "expectedPathPatterns": ["notes/Workshop/Workshop layout.md"]
+    },
+    {
+      "id": "shop-short-21",
+      "category": "short",
+      "query": "chain replacement at 0.5?",
+      "expectedPathPatterns": ["notes/Workshop/Chain elongation readings.md"]
+    },
+    {
+      "id": "shop-short-22",
+      "category": "short",
+      "query": "steerer cut length",
+      "expectedPathPatterns": ["notes/Workshop/Headset stack and preload.md"]
+    },
+    {
+      "id": "shop-short-unanswerable-01",
+      "category": "short-unanswerable",
+      "query": "What is the wifi password?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-02",
+      "category": "short-unanswerable",
+      "query": "What is my salary?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-03",
+      "category": "short-unanswerable",
+      "query": "What is the rent?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-04",
+      "category": "short-unanswerable",
+      "query": "Who is the landlord?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-05",
+      "category": "short-unanswerable",
+      "query": "How old is my sister?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-06",
+      "category": "short-unanswerable",
+      "query": "What is the tax rate?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-07",
+      "category": "short-unanswerable",
+      "query": "Who is my manager?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-08",
+      "category": "short-unanswerable",
+      "query": "What is the dosage?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-09",
+      "category": "short-unanswerable",
+      "query": "When is my dentist appointment?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-10",
+      "category": "short-unanswerable",
+      "query": "helmet sizes?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-11",
+      "category": "short-unanswerable",
+      "query": "tandem service price?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-12",
+      "category": "short-unanswerable",
+      "query": "e-bike battery voltage",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-13",
+      "category": "short-unanswerable",
+      "query": "What is the invoice number?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-14",
+      "category": "short-unanswerable",
+      "query": "When is my birthday?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-15",
+      "category": "short-unanswerable",
+      "query": "paint colour code?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-16",
+      "category": "short-unanswerable",
+      "query": "suspension fork service interval",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-17",
+      "category": "short-unanswerable",
+      "query": "Where is the car parked?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-18",
+      "category": "short-unanswerable",
+      "query": "What is the warranty period?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-19",
+      "category": "short-unanswerable",
+      "query": "Docker image name?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-20",
+      "category": "short-unanswerable",
+      "query": "coffee machine model?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-21",
+      "category": "short-unanswerable",
+      "query": "What is my passport number?",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    },
+    {
+      "id": "shop-short-unanswerable-22",
+      "category": "short-unanswerable",
+      "query": "newsletter send date",
+      "expectedPathPatterns": [],
+      "expectAbstention": true
+    }
+  ]
+}

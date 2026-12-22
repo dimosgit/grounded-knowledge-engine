@@ -4,6 +4,23 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Retrieval quality
+
+- A strict question is declined when no note covers enough of it, with rare
+  words counting more, and a high confidence label needs most of the asked words
+  in one passage. A question of one or two words also needs a note named for it.
+  On 1,255 questions over ten sets, wrong answers fell from 527 to 281, those with
+  high confidence from 527 to 39. GKE is more careful in return: right answers
+  fell from 446 to 401, and more questions get a list of close notes instead.
+- A refusal lists the six closest notes and asks the assistant to read them
+  before it concludes that the notes do not cover the question.
+- Optional search by meaning with a small local model: `gke semantic build`,
+  then `GKE_SEMANTIC=1`. Off by default; nothing is sent anywhere.
+- `npm run eval:golden` holds both backends to 338 labelled questions over 309
+  notes, as part of the test suite. `scripts/eval-corpora/gate.py` compares larger
+  public corpora with a locked baseline.
+- Results, method and known limits: [Retrieval quality](docs/retrieval-quality.md).
+
 ### Claude Code plugin
 
 - `plugins/gke` packages the MCP server, the grounded-knowledge workflow skill

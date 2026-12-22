@@ -69,6 +69,13 @@ span and counter, so runs over different corpora or settings can be compared
 side by side. Case ids are attached only with `GKE_OTEL_EVAL_CASE_IDS=1`,
 because they can name private topics.
 
+`GKE_EVAL_VARIANT=<slug>` adds `gke.eval.variant` for the engine version or
+setting under test. Give each run its own, for example `before` and `after`,
+and split `gke.eval.right_answer_rate` by it to see what a change did.
+`scripts/eval-corpora/run-eval.sh` sets both from its arguments. A dashboard
+shows a trend; whether a change passes is decided by the floors in the
+repository (`npm run eval:golden`).
+
 ## Troubleshooting
 
 - **Nothing arrives.** Check that `GKE_OTEL=1` is set and that the endpoint is
