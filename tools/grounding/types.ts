@@ -123,7 +123,20 @@ export interface SearchHit {
   snippet: string;
   matchedTokens: string[];
   context: SearchContextRow[];
+  /** Closeness in meaning to the question (cosine), set only by semantic search. */
+  similarity?: number;
   debug?: SearchHitDebug;
+}
+
+/** One passage of the current index, as semantic search embeds it. */
+export interface ChunkRecord {
+  id: number;
+  path: string;
+  title: string;
+  track: string;
+  module: string;
+  isArchive: boolean;
+  text: string;
 }
 
 export interface EvidenceSignals {
@@ -131,6 +144,19 @@ export interface EvidenceSignals {
   uniqueSources: number;
   topScore: number;
   dominantSourceShare: number;
+  /**
+   * Share of the question that the best passage or its note's name contains,
+   * where a word counts by how rare it is among the indexed passages: missing "seatpost" weighs
+   * far more than missing "work". Comparable between small and large vaults,
+   * unlike `topScore`.
+   */
+  rarityCoverage?: number;
+  /** Share of the asked words, without added expansions, that the best passage contains. */
+  askedCoverage?: number;
+  /** How many words of the question a note would have to contain. */
+  askedWords?: number;
+  /** How many of them are in the best note's title or file name. */
+  askedWordsInName?: number;
   /** The index that produced the result. Scores are in the same units on every backend. */
   backend?: "bm25" | "sqlite";
 }
@@ -185,6 +211,20 @@ export interface SearchResult {
   signals: EvidenceSignals;
   hitCount: number;
   hits: SearchHit[];
+  /**
+   * What the question's words alone found, present when `hits` also holds
+   * notes found by meaning. Whether to answer is decided from this.
+   */
+  wordEvidence?: { hits: SearchHit[]; signals: EvidenceSignals };
+  /**
+   * How likely the first hit answers the question, from 0 to 1, when a local
+   * model read the best passages. It then decides instead of the word rules.
+   */
+  answerLikelihood?: number;
+  /** The first two notes hold the same passage with different numbers. */
+  answerDisputed?: boolean;
+  /** What to read for the answer: the approved passage, then the next best ones. */
+  answerPassages?: SearchHit[];
   debug?: SearchDebug;
 }
 
@@ -218,6 +258,20 @@ export interface KbRetriever {
    * "Nacre-Delta"), read with the index's own tokenizer. Optional.
    */
   containsTerm?(text: string): boolean;
+  /** Every passage of the current index build. Optional; needed by semantic search. */
+  listChunks?(): { buildId: string; chunks: ChunkRecord[] };
+  /** Identity of the current index build, without reading its passages. Optional. */
+  getBuildId?(): string;
+  /**
+   * The given passages as search hits, in the given order, scored by their own
+   * words only. Empty when the index was rebuilt since `buildId`. The caller
+   * must already have applied the search filters to the ids. Optional.
+   */
+  getChunkHits?(buildId: string, ids: readonly number[], args: SearchArgs): SearchHit[];
+  /** Ids of all passages of one note, in order, for `getChunkHits`. Optional. */
+  getNoteChunkIds?(path: string): number[];
+  /** The whole passage a hit was cut from; empty when it is gone. Optional. */
+  getPassageText?(hit: Pick<SearchHit, "path" | "endLine">): string;
   getStats(): RetrieverStats;
   meta: Record<string, unknown>;
 }

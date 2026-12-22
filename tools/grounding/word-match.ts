@@ -222,6 +222,113 @@ export function umlautAlternates(foldedWord: string): string[] {
   return plain !== foldedWord ? [plain] : [];
 }
 
+/**
+ * Rarity is judged as if there were at least this many passages. Among a few
+ * notes nearly every word that occurs is "common", and one filler word of the
+ * question that does not occur would outweigh all the others.
+ */
+export const MIN_RARITY_PASSAGES = 500;
+
+/** Inverse document frequency: how much a word found in few passages says. */
+export function wordRarity(passagesWith: number, passages: number): number {
+  const frequency = Math.min(passages, passagesWith);
+  return Math.log(1 + (passages - frequency + 0.5) / (frequency + 0.5));
+}
+/** Query words weighted below this were added as expansions, not asked. */
+export const MIN_ASKED_WEIGHT = 0.85;
+
+/**
+ * Words that ask rather than name something, beyond the search stop words. A
+ * note never has to contain them, and those of another language look like the
+ * rarest words of all.
+ */
+const QUESTION_FILLER = new Set(
+  (
+    "my our me us we it its his her their them they he she note notes please " +
+    "que el los las del en un una es por para como cuando donde cuanto cuantos cual cuales quien " +
+    "se lo al mi mis tu su sus hay esta " +
+    "der das und ist wie viele kann ich ein eine einen einem einer im auf fuer mit von zu wann wo " +
+    "wer wen warum wir nicht duerfen sind bei oder dem den des wird werden gibt haben ueber aus " +
+    "nach mein meine unser unsere " +
+    "les est dans avec pour quand comment qui quel quelle sur ou et du mon ma mes notre nos"
+  ).split(" "),
+);
+
+/** Whether a note's title or file name contains the word, also run together ("AccessReview"). */
+export function isWordInName(word: string, title: string, path: string): boolean {
+  const file = path.slice(path.lastIndexOf("/") + 1).replace(/\.md$/i, "");
+  return [title, file].some((name) => {
+    const folded = foldText(name);
+    return (
+      textHasWordOrFamily(folded, word) !== null ||
+      (word.length >= 8 && folded.replace(/[^a-z0-9]+/g, "").includes(word))
+    );
+  });
+}
+
+/**
+ * "What is singleflight?" asks for a definition, so a passage with the word is
+ * about it. "What is the rent?" asks for one particular fact, and any passage
+ * with the word would do.
+ */
+const DEFINITION_QUESTION =
+  /^\s*(?:what|who)(?:\s+(?:is|are|was|were)|['’](?:s|re))\s+(?!(?:the|my|our|your|his|her|their|its|this|that|in|on|at|for|with)\b)/i;
+
+export function asksForDefinition(question: string): boolean {
+  return DEFINITION_QUESTION.test(question);
+}
+
+export interface QuestionCoverage {
+  /** How many words of the question a note would have to contain. */
+  askedWords: number;
+  /** How many of them are in the best note's title or file name. */
+  askedWordsInName: number;
+  askedCoverage: number;
+  rarityCoverage: number;
+}
+
+/**
+ * How much of the question the best hit holds. `askedCoverage` is the share of
+ * its words in the passage itself, with or without filler, whichever is lower. `rarityCoverage` also accepts words of the
+ * note's name and weights each word by its inverse passage frequency: a word no
+ * passage contains weighs the most.
+ */
+export function questionCoverage(
+  tokenWeights: ReadonlyMap<string, number>,
+  best: { title: string; path: string; matchedTokens?: readonly string[] } | undefined,
+  passagesWith: (token: string) => number,
+  passages: number,
+): QuestionCoverage {
+  const words = [...tokenWeights]
+    .filter(([, weight]) => weight >= MIN_ASKED_WEIGHT)
+    .map(([token]) => token);
+  const asked = words.filter((token) => !QUESTION_FILLER.has(token));
+  const corpus = Math.max(passages, MIN_RARITY_PASSAGES);
+  let total = 0;
+  let found = 0;
+  let inPassage = 0;
+  let inName = 0;
+  for (const token of asked) {
+    const weight = wordRarity(passagesWith(token), corpus);
+    const matched = best?.matchedTokens?.includes(token) ?? false;
+    const named = best ? isWordInName(token, best.title, best.path) : false;
+    total += weight;
+    if (matched || named) found += weight;
+    if (matched) inPassage += 1;
+    if (named) inName += 1;
+  }
+  const share = (part: number, whole: number) => (whole ? Number((part / whole).toFixed(3)) : 0);
+  return {
+    askedWords: asked.length,
+    askedWordsInName: inName,
+    askedCoverage: Math.min(
+      share(inPassage, asked.length),
+      share(words.filter((token) => best?.matchedTokens?.includes(token)).length, words.length),
+    ),
+    rarityCoverage: share(found, total),
+  };
+}
+
 /** Folded text plus, for each folded character, the index of the original character. */
 export function foldWithMap(text: string): { folded: string; map: number[] } {
   const chars: string[] = [];

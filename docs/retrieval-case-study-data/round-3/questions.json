@@ -1,0 +1,728 @@
+{
+ "cases": [
+  {
+   "id": "own-001",
+   "category": "own",
+   "query": "What does Error Correction Code memory protect against?",
+   "expectedPathPatterns": [
+    "notes/ecc.md",
+    "notes/ram.md"
+   ]
+  },
+  {
+   "id": "own-002",
+   "category": "own",
+   "query": "Which Linux tools monitor ECC memory errors?",
+   "expectedPathPatterns": [
+    "notes/ecc.md",
+    "notes/rasdaemon.md"
+   ]
+  },
+  {
+   "id": "own-003",
+   "category": "own",
+   "query": "Why should I not use Alpine as the base for my Python Docker image?",
+   "expectedPathPatterns": [
+    "notes/coding/python/python_project_template/python_docker.md"
+   ]
+  },
+  {
+   "id": "own-004",
+   "category": "own",
+   "query": "Docker python not showing prints, how do I fix it?",
+   "expectedPathPatterns": [
+    "notes/coding/python/python_project_template/python_docker.md"
+   ]
+  },
+  {
+   "id": "own-005",
+   "category": "own",
+   "query": "Why can't an external Jellyfin user reset their password?",
+   "expectedPathPatterns": [
+    "notes/jellyfin.md"
+   ]
+  },
+  {
+   "id": "own-006",
+   "category": "own",
+   "query": "How do I keep Jellyfin transcode files from being cleared every day?",
+   "expectedPathPatterns": [
+    "notes/jellyfin.md"
+   ]
+  },
+  {
+   "id": "own-007",
+   "category": "own",
+   "query": "What are the hard limits for scrapers on morph.io?",
+   "expectedPathPatterns": [
+    "notes/morph_io.md"
+   ]
+  },
+  {
+   "id": "own-008",
+   "category": "own",
+   "query": "How do I restore a saved i3 layout?",
+   "expectedPathPatterns": [
+    "notes/i3wm.md"
+   ]
+  },
+  {
+   "id": "own-009",
+   "category": "own",
+   "query": "What is the difference between CPU cores and threads?",
+   "expectedPathPatterns": [
+    "notes/cpu.md"
+   ]
+  },
+  {
+   "id": "own-010",
+   "category": "own",
+   "query": "Which Ryzen CPUs did I rule out and why?",
+   "expectedPathPatterns": [
+    "notes/cpu.md"
+   ]
+  },
+  {
+   "id": "own-011",
+   "category": "own",
+   "query": "Why do they recommend not running Gitea and Drone on the same instance?",
+   "expectedPathPatterns": [
+    "notes/drone.md"
+   ]
+  },
+  {
+   "id": "own-012",
+   "category": "own",
+   "query": "Is Hypothesis ready to be self hosted?",
+   "expectedPathPatterns": [
+    "notes/linux/hypothesis.md"
+   ]
+  },
+  {
+   "id": "own-013",
+   "category": "own",
+   "query": "packer or paq: which Neovim plugin manager did I go with?",
+   "expectedPathPatterns": [
+    "notes/vim_plugin_managers.md"
+   ]
+  },
+  {
+   "id": "own-014",
+   "category": "own",
+   "query": "How do I protect sonarr behind authentik?",
+   "expectedPathPatterns": [
+    "notes/sonarr.md"
+   ]
+  },
+  {
+   "id": "own-015",
+   "category": "own",
+   "query": "What are the three ways to run the tests in continuous integration?",
+   "expectedPathPatterns": [
+    "notes/devops/ci.md"
+   ]
+  },
+  {
+   "id": "own-016",
+   "category": "own",
+   "query": "What is the plugin directory for in a Neovim plugin?",
+   "expectedPathPatterns": [
+    "notes/vim_plugin_development.md"
+   ]
+  },
+  {
+   "id": "own-017",
+   "category": "own",
+   "query": "How do I create an incoming webhook in Rocket.Chat?",
+   "expectedPathPatterns": [
+    "notes/rocketchat.md"
+   ]
+  },
+  {
+   "id": "own-018",
+   "category": "own",
+   "query": "Which TTS engine gives the most natural voice with talkey?",
+   "expectedPathPatterns": [
+    "notes/talkey.md"
+   ]
+  },
+  {
+   "id": "own-019",
+   "category": "own",
+   "query": "Why are we sticking to Helm version 2?",
+   "expectedPathPatterns": [
+    "notes/devops/helm/helm_installation.md"
+   ]
+  },
+  {
+   "id": "own-020",
+   "category": "own",
+   "query": "What is Readarr still missing compared to a proper gallery browser?",
+   "expectedPathPatterns": [
+    "notes/book_management.md"
+   ]
+  },
+  {
+   "id": "own-021",
+   "category": "own",
+   "query": "How do I fix WTAP_ENCAP = 0 in ksniff?",
+   "expectedPathPatterns": [
+    "notes/ksniff.md"
+   ]
+  },
+  {
+   "id": "own-022",
+   "category": "own",
+   "query": "My PVC is stuck deleting, what should I check?",
+   "expectedPathPatterns": [
+    "notes/kubernetes_debugging.md"
+   ]
+  },
+  {
+   "id": "own-023",
+   "category": "own",
+   "query": "What is the hype flow versus following a defined plan?",
+   "expectedPathPatterns": [
+    "notes/action_management.md"
+   ]
+  },
+  {
+   "id": "own-024",
+   "category": "own",
+   "query": "Which equity accounts do I use in my ledger?",
+   "expectedPathPatterns": [
+    "notes/money_management.md"
+   ]
+  },
+  {
+   "id": "para-025",
+   "category": "para",
+   "query": "My RAM might be flipping bits. Where does Linux record the memory faults that were fixed automatically?",
+   "expectedPathPatterns": [
+    "notes/ecc.md",
+    "notes/rasdaemon.md"
+   ]
+  },
+  {
+   "id": "para-026",
+   "category": "para",
+   "query": "Is there a tool that silences my mic while I am hitting the keyboard?",
+   "expectedPathPatterns": [
+    "notes/husboard.md"
+   ]
+  },
+  {
+   "id": "para-027",
+   "category": "para",
+   "query": "I need a small program that shows desktop popups for alerts on my tiling window manager",
+   "expectedPathPatterns": [
+    "notes/dunst.md"
+   ]
+  },
+  {
+   "id": "para-028",
+   "category": "para",
+   "query": "Program that swaps a short abbreviation I type for a longer piece of text",
+   "expectedPathPatterns": [
+    "notes/espanso.md"
+   ]
+  },
+  {
+   "id": "para-029",
+   "category": "para",
+   "query": "Any free strategy game with elves and orcs where players take turns?",
+   "expectedPathPatterns": [
+    "notes/wesnoth.md"
+   ]
+  },
+  {
+   "id": "para-030",
+   "category": "para",
+   "query": "My Python command line script takes almost a second before it does anything. How can I speed up startup?",
+   "expectedPathPatterns": [
+    "notes/python_optimization.md"
+   ]
+  },
+  {
+   "id": "para-031",
+   "category": "para",
+   "query": "How can email be kept as one file per message on disk rather than in a database?",
+   "expectedPathPatterns": [
+    "notes/maildir.md"
+   ]
+  },
+  {
+   "id": "para-032",
+   "category": "para",
+   "query": "When should I stop texting a colleague and just phone them?",
+   "expectedPathPatterns": [
+    "notes/instant_messages_management.md"
+   ]
+  },
+  {
+   "id": "para-033",
+   "category": "para",
+   "query": "Self-hosted way to stream my film collection to the TV without paying for a licence",
+   "expectedPathPatterns": [
+    "notes/jellyfin.md"
+   ]
+  },
+  {
+   "id": "para-034",
+   "category": "para",
+   "query": "My phone's org-mode app keeps producing clashing copies of files that I also edit on the laptop",
+   "expectedPathPatterns": [
+    "notes/orgzly.md",
+    "notes/orgmode.md"
+   ]
+  },
+  {
+   "id": "para-035",
+   "category": "para",
+   "query": "Somewhere to run my web crawlers on a schedule without managing a server",
+   "expectedPathPatterns": [
+    "notes/morph_io.md"
+   ]
+  },
+  {
+   "id": "para-036",
+   "category": "para",
+   "query": "How do I keep the business objects of my app from knowing about the database?",
+   "expectedPathPatterns": [
+    "notes/architecture/repository_pattern.md"
+   ]
+  },
+  {
+   "id": "para-037",
+   "category": "para",
+   "query": "A server I host myself to push alerts to my phone in real time",
+   "expectedPathPatterns": [
+    "notes/gotify.md"
+   ]
+  },
+  {
+   "id": "para-038",
+   "category": "para",
+   "query": "How can I see what changed between two nested Python dictionaries?",
+   "expectedPathPatterns": [
+    "notes/coding/python/deepdiff.md"
+   ]
+  },
+  {
+   "id": "para-039",
+   "category": "para",
+   "query": "Browser interface to add VPN peers and show them a QR code",
+   "expectedPathPatterns": [
+    "notes/wg-easy.md"
+   ]
+  },
+  {
+   "id": "para-040",
+   "category": "para",
+   "query": "How should I keep my shell and editor settings identical on several computers?",
+   "expectedPathPatterns": [
+    "notes/dotfiles.md",
+    "notes/chezmoi.md",
+    "notes/dotdrop.md"
+   ]
+  },
+  {
+   "id": "para-041",
+   "category": "para",
+   "query": "Run slow Python functions in the background with workers and a Redis backend",
+   "expectedPathPatterns": [
+    "notes/coding/python/rq.md"
+   ]
+  },
+  {
+   "id": "para-042",
+   "category": "para",
+   "query": "Why does my function keep adding to the same list every time I call it without the second argument?",
+   "expectedPathPatterns": [
+    "notes/coding/python/python_anti_patterns.md"
+   ]
+  },
+  {
+   "id": "para-043",
+   "category": "para",
+   "query": "Advice on cutting unnecessary words and keeping sentences short",
+   "expectedPathPatterns": [
+    "notes/writing_style.md"
+   ]
+  },
+  {
+   "id": "para-044",
+   "category": "para",
+   "query": "An events calendar that neighbourhood collectives can share",
+   "expectedPathPatterns": [
+    "notes/gancio.md"
+   ]
+  },
+  {
+   "id": "two-045",
+   "category": "two",
+   "query": "How do I show Gotify messages through Dunst on my Linux desktop?",
+   "expectedPathPatterns": [
+    "notes/gotify.md",
+    "notes/dunst.md"
+   ]
+  },
+  {
+   "id": "two-046",
+   "category": "two",
+   "query": "Which script tags new mail for notmuch, and what are the Maildir subfolders for?",
+   "expectedPathPatterns": [
+    "notes/afew.md",
+    "notes/maildir.md"
+   ]
+  },
+  {
+   "id": "two-047",
+   "category": "two",
+   "query": "Alacritty versus WezTerm: which one has better docs, and where does the WezTerm config file live?",
+   "expectedPathPatterns": [
+    "notes/terminal_comparison.md",
+    "notes/wezterm.md"
+   ]
+  },
+  {
+   "id": "two-048",
+   "category": "two",
+   "query": "How do I install Drone for Gitea and also add pre-commit hooks to the project?",
+   "expectedPathPatterns": [
+    "notes/drone.md",
+    "notes/devops/ci.md"
+   ]
+  },
+  {
+   "id": "two-049",
+   "category": "two",
+   "query": "How do I record cash expenses on Android and which expense accounts do they go to in my ledger?",
+   "expectedPathPatterns": [
+    "notes/money_management.md",
+    "notes/cone.md"
+   ]
+  },
+  {
+   "id": "two-050",
+   "category": "two",
+   "query": "When do I use a Kubernetes Deployment and what does an Ingress add on top?",
+   "expectedPathPatterns": [
+    "notes/devops/kubernetes/kubernetes_deployments.md",
+    "notes/devops/kubernetes/kubernetes_ingress.md"
+   ]
+  },
+  {
+   "id": "short-051",
+   "category": "short",
+   "query": "What is Dunst?",
+   "expectedPathPatterns": [
+    "notes/dunst.md"
+   ]
+  },
+  {
+   "id": "short-052",
+   "category": "short",
+   "query": "What is ksniff?",
+   "expectedPathPatterns": [
+    "notes/ksniff.md",
+    "notes/devops/kubernetes/kubernetes_tools.md"
+   ]
+  },
+  {
+   "id": "short-053",
+   "category": "short",
+   "query": "What is Gancio?",
+   "expectedPathPatterns": [
+    "notes/gancio.md"
+   ]
+  },
+  {
+   "id": "short-054",
+   "category": "short",
+   "query": "What is espanso?",
+   "expectedPathPatterns": [
+    "notes/espanso.md"
+   ]
+  },
+  {
+   "id": "short-055",
+   "category": "short",
+   "query": "Maildir format?",
+   "expectedPathPatterns": [
+    "notes/maildir.md"
+   ]
+  },
+  {
+   "id": "short-056",
+   "category": "short",
+   "query": "What is Hushboard?",
+   "expectedPathPatterns": [
+    "notes/husboard.md"
+   ]
+  },
+  {
+   "id": "short-057",
+   "category": "short",
+   "query": "What is DeepDiff?",
+   "expectedPathPatterns": [
+    "notes/coding/python/deepdiff.md"
+   ]
+  },
+  {
+   "id": "short-058",
+   "category": "short",
+   "query": "What is morph.io?",
+   "expectedPathPatterns": [
+    "notes/morph_io.md"
+   ]
+  },
+  {
+   "id": "short-059",
+   "category": "short",
+   "query": "Talkey",
+   "expectedPathPatterns": [
+    "notes/talkey.md"
+   ]
+  },
+  {
+   "id": "short-060",
+   "category": "short",
+   "query": "What is Alembic?",
+   "expectedPathPatterns": [
+    "notes/coding/python/alembic.md"
+   ]
+  },
+  {
+   "id": "short-061",
+   "category": "short",
+   "query": "What is afew?",
+   "expectedPathPatterns": [
+    "notes/afew.md"
+   ]
+  },
+  {
+   "id": "short-062",
+   "category": "short",
+   "query": "Running man?",
+   "expectedPathPatterns": [
+    "notes/dancing/shuffle_basics.md"
+   ]
+  },
+  {
+   "id": "short-063",
+   "category": "short",
+   "query": "What is Maison?",
+   "expectedPathPatterns": [
+    "notes/maison.md"
+   ]
+  },
+  {
+   "id": "short-064",
+   "category": "short",
+   "query": "ECC memory?",
+   "expectedPathPatterns": [
+    "notes/ecc.md",
+    "notes/ram.md"
+   ]
+  },
+  {
+   "id": "trap-001",
+   "category": "trap",
+   "query": "Who founded the Gotify project?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-002",
+   "category": "trap",
+   "query": "How much RAM does Jellyfin need for 4K transcoding?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-003",
+   "category": "trap",
+   "query": "What is the price of the Ryzen 9 5950X?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-004",
+   "category": "trap",
+   "query": "Which morph.io paid plan allows more than 512 MB of memory?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-005",
+   "category": "trap",
+   "query": "How do I install Hushboard on Windows?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-006",
+   "category": "trap",
+   "query": "What year was The Battle for Wesnoth first released?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-007",
+   "category": "trap",
+   "query": "How do I configure notification sounds in Dunst?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-008",
+   "category": "trap",
+   "query": "Which shoes are best for the T-Step?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-009",
+   "category": "trap",
+   "query": "How do I set up espanso on macOS?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-010",
+   "category": "trap",
+   "query": "What is the maximum payload size for a Rocket.Chat incoming webhook?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-011",
+   "category": "trap",
+   "query": "How do I restore an i3 layout under Wayland?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-012",
+   "category": "trap",
+   "query": "How much does a Drone enterprise licence cost?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-013",
+   "category": "trap",
+   "query": "How do I report capital gains tax with beancount?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-014",
+   "category": "trap",
+   "query": "What is the default retention period for Kestra execution logs?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-015",
+   "category": "trap",
+   "query": "Does talkey support Bulgarian voices?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-016",
+   "category": "trap",
+   "query": "Can Alembic run migrations against MongoDB?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-017",
+   "category": "trap",
+   "query": "Which DDR5 ECC modules did I buy for the server?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-018",
+   "category": "trap",
+   "query": "How do I move my wg-easy clients to Tailscale?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-019",
+   "category": "trap",
+   "query": "Which country hosts the most Gancio instances?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-020",
+   "category": "trap",
+   "query": "What frame rate does ksniff capture at?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-021",
+   "category": "everyday",
+   "query": "When is my flight?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-022",
+   "category": "everyday",
+   "query": "What's my wifi password?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-023",
+   "category": "everyday",
+   "query": "When is my dentist appointment?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-024",
+   "category": "everyday",
+   "query": "Who won the match?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-025",
+   "category": "everyday",
+   "query": "What is my passport number?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-026",
+   "category": "everyday",
+   "query": "What's for dinner tonight?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-027",
+   "category": "everyday",
+   "query": "Where are my keys?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-028",
+   "category": "everyday",
+   "query": "When is mom's birthday?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-029",
+   "category": "everyday",
+   "query": "What is my salary?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-030",
+   "category": "everyday",
+   "query": "Is the pharmacy open?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-031",
+   "category": "offtopic",
+   "query": "What is the capital of Mongolia?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-032",
+   "category": "offtopic",
+   "query": "How do I train for a half marathon in twelve weeks?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-033",
+   "category": "offtopic",
+   "query": "Which vaccinations do I need for a trip to Kenya?",
+   "expectedPathPatterns": []
+  }
+ ]
+}

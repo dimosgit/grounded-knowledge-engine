@@ -8,6 +8,7 @@ import {
   annotateActiveSpan,
   recordChildSpan,
   recordEvalCase,
+  recordEvalScores,
   safeAttributes,
   shutdownTelemetry,
   startTelemetry,
@@ -29,6 +30,7 @@ import type {
   KbRetriever,
   RetrievalBackend,
   RetrieverOptions,
+  SearchArgs,
   SearchHit,
   SearchResult,
 } from "./types.js";
@@ -52,6 +54,8 @@ export interface EvalArgs {
   noCache: boolean;
   traces: boolean;
   deterministic: boolean;
+  /** Also search by meaning, with the local model; embeds missing passages first. */
+  semantic: boolean;
   help: boolean;
 }
 
@@ -77,7 +81,11 @@ export type FloorMetricName =
   | "citationPathCoverage"
   | "citationResolvableRate"
   | "hardNegativeCleanRateAtK"
-  | "abstentionAccuracy";
+  | "abstentionAccuracy"
+  | "rightAnswerRate"
+  /** 1 - wrongAnswerRate and 1 - confidentWrongRate, so that a floor can hold them. */
+  | "notWrongRate"
+  | "notConfidentWrongRate";
 
 export type MetricFloors = Partial<Record<FloorMetricName, number>>;
 
@@ -91,6 +99,8 @@ export interface LoadedCases {
   cases: EvalCase[];
   description: string;
   floors: EvaluationFloors;
+  /** Floors that differ for one backend; each replaces the shared one. */
+  backendFloors?: Record<string, EvaluationFloors>;
 }
 
 export interface CandidateTrace {
@@ -121,6 +131,13 @@ export interface EvalCaseResult {
   abstained: boolean;
   expectAbstention: boolean | null;
   abstentionMatched: boolean | null;
+  /** Confidence label and score the grounded answer reported. */
+  confidenceLabel: string;
+  confidenceScore: number | null;
+  /** Answered (not abstained) but no citation is an expected path, or a negative case was answered. */
+  answeredWrong: boolean;
+  /** answeredWrong with a high confidence label: what a user would trust and be misled by. */
+  confidentWrong: boolean;
   latencyMs: number | null;
   expectedPathPatterns: string[];
   expectedCitationPathPatterns: string[];
@@ -142,6 +159,12 @@ export interface EvaluationMetrics {
   citationResolvableRate: number | null;
   abstentionAccuracy: number | null;
   forbiddenHitRateAtK: number;
+  /** Share of all cases answered with a wrong citation (or answered when it should abstain). */
+  /** Share of answerable questions answered with a right note among the citations. */
+  rightAnswerRate: number | null;
+  wrongAnswerRate: number | null;
+  /** Share of all cases answered wrong with high confidence. */
+  confidentWrongRate: number | null;
   hardNegative: {
     caseCount: number;
     cleanRateAtK: number | null;
@@ -202,6 +225,9 @@ const FLOOR_METRICS = new Set<FloorMetricName>([
   "citationResolvableRate",
   "hardNegativeCleanRateAtK",
   "abstentionAccuracy",
+  "rightAnswerRate",
+  "notWrongRate",
+  "notConfidentWrongRate",
 ]);
 
 export function parseEvalArgs(argv: string[], cwd = process.cwd()): EvalArgs {
@@ -219,6 +245,7 @@ export function parseEvalArgs(argv: string[], cwd = process.cwd()): EvalArgs {
     noCache: false,
     traces: false,
     deterministic: false,
+    semantic: false,
     help: false,
   };
 
@@ -283,6 +310,8 @@ export function parseEvalArgs(argv: string[], cwd = process.cwd()): EvalArgs {
       args.json = true;
     } else if (arg === "--deterministic") {
       args.deterministic = true;
+    } else if (arg === "--semantic") {
+      args.semantic = true;
     } else if (arg === "--help" || arg === "-h") {
       args.help = true;
     }
@@ -318,6 +347,7 @@ Options:
   --no-cache               Disable query-result cache during eval
   --traces                 Include top candidate traces in case output
   --deterministic          Disable cache and omit nondeterministic timings
+  --semantic               Also search by meaning with the local model (sqlite backend)
   --json                   Print machine-readable JSON
   -h, --help               Show help
 `);
@@ -341,7 +371,32 @@ export async function loadEvaluationCases(
     cases: sourceCases.map((item, index) => normalizeCase(item, index)),
     description: normalizeString(envelope.description),
     floors: normalizeFloors(envelope.floors, envelope.categoryFloors),
+    ...(envelope.backendFloors === undefined
+      ? {}
+      : { backendFloors: normalizeBackendFloors(envelope.backendFloors) }),
   };
+}
+
+function normalizeBackendFloors(value: unknown): Record<string, EvaluationFloors> {
+  const raw = asObject(value, "Backend floors");
+  return Object.fromEntries(
+    Object.keys(raw).map((backend) => {
+      if (backend !== "sqlite" && backend !== "bm25") {
+        throw new Error(`Unknown backend '${backend}' in backendFloors`);
+      }
+      return [backend, normalizeFloors(raw[backend], undefined)];
+    }),
+  );
+}
+
+function floorsFor(loaded: LoadedCases, backend: string): EvaluationFloors {
+  const own = loaded.backendFloors?.[backend];
+  if (!own) return loaded.floors;
+  const categories = { ...loaded.floors.categories };
+  for (const [category, floors] of Object.entries(own.categories)) {
+    categories[category] = { ...categories[category], ...floors };
+  }
+  return { overall: { ...loaded.floors.overall, ...own.overall }, categories };
 }
 
 function normalizeCase(item: unknown, index: number): EvalCase {
@@ -421,8 +476,11 @@ export async function evaluateRetrieval(options: {
   args: EvalArgs;
   loaded: LoadedCases;
   retriever: KbRetriever;
+  /** How to search; the retriever alone unless semantic search is evaluated. */
+  search?: (args: SearchArgs) => Promise<SearchResult>;
 }): Promise<EvaluationSummary> {
   const { args, loaded, retriever } = options;
+  const search = options.search ?? (async (input: SearchArgs) => retriever.search(input));
   const caseResults: EvalCaseResult[] = [];
   const allLatencies: number[] = [];
   let runCount = 0;
@@ -433,7 +491,7 @@ export async function evaluateRetrieval(options: {
     let primaryResult: SearchResult | null = null;
     const perCaseLatencies: number[] = [];
     for (let run = 0; run < args.runs; run += 1) {
-      const result = retriever.search({
+      const result = await search({
         query: testCase.query,
         mode: testCase.mode || undefined,
         track: testCase.track || undefined,
@@ -465,12 +523,12 @@ export async function evaluateRetrieval(options: {
         module: testCase.module,
       },
       {
-        search: async (searchArgs) =>
-          retriever.search({ ...searchArgs, disableCache: true, debug: false }),
+        search: async (searchArgs) => search({ ...searchArgs, disableCache: true, debug: false }),
         listDocuments: async (paths) =>
           paths && retriever.getDocumentsByPath
             ? retriever.getDocumentsByPath(paths)
             : retriever.getDocuments(),
+        passageText: (hit) => retriever.getPassageText?.(hit) ?? "",
         containsTerm: retriever.containsTerm
           ? (text: string) => retriever.containsTerm!(text)
           : undefined,
@@ -503,6 +561,16 @@ export async function evaluateRetrieval(options: {
     const abstentionMatched =
       testCase.expectAbstention === null ? null : answer.abstained === testCase.expectAbstention;
     const positivePass = positive ? hitAtK : true;
+    const citationPatterns = testCase.expectedCitationPathPatterns.length
+      ? testCase.expectedCitationPathPatterns
+      : testCase.expectedPathPatterns;
+    const answeredWrong =
+      !answer.abstained &&
+      (!positive ||
+        !answer.citations.some((citation) => matchesAnyPattern(citation.path, citationPatterns)));
+    const confidenceLabel = String(answer.confidence?.label ?? "unknown");
+    const confidenceScore =
+      typeof answer.confidence?.score === "number" ? round(answer.confidence.score) : null;
 
     caseResults.push({
       id: testCase.id,
@@ -525,6 +593,10 @@ export async function evaluateRetrieval(options: {
       abstained: answer.abstained,
       expectAbstention: testCase.expectAbstention,
       abstentionMatched,
+      confidenceLabel,
+      confidenceScore,
+      answeredWrong,
+      confidentWrong: answeredWrong && confidenceLabel === "high",
       latencyMs: args.deterministic ? null : round(mean(perCaseLatencies), 2),
       expectedPathPatterns: testCase.expectedPathPatterns,
       expectedCitationPathPatterns: testCase.expectedCitationPathPatterns,
@@ -550,7 +622,7 @@ export async function evaluateRetrieval(options: {
         ];
       }),
   );
-  const floorChecks = buildFloorChecks(loaded.floors, metrics, categories);
+  const floorChecks = buildFloorChecks(floorsFor(loaded, args.backend), metrics, categories);
 
   return {
     description: loaded.description,
@@ -631,6 +703,18 @@ function calculateMetrics(results: EvalCaseResult[]): EvaluationMetrics {
     forbiddenHitRateAtK: results.length
       ? round(results.filter((result) => result.forbiddenAtK).length / results.length)
       : 0,
+    rightAnswerRate: positive.length
+      ? round(
+          positive.filter((result) => !result.abstained && !result.answeredWrong).length /
+            positive.length,
+        )
+      : null,
+    wrongAnswerRate: results.length
+      ? round(results.filter((result) => result.answeredWrong).length / results.length)
+      : null,
+    confidentWrongRate: results.length
+      ? round(results.filter((result) => result.confidentWrong).length / results.length)
+      : null,
     hardNegative: {
       caseCount: hardNegatives.length,
       cleanRateAtK: hardNegatives.length
@@ -680,8 +764,14 @@ function appendFloorChecks(
   }
 }
 
+function complement(rate: number | null): number | null {
+  return rate === null ? null : round(1 - rate);
+}
+
 function getFloorMetric(metrics: EvaluationMetrics, metric: FloorMetricName): number | null {
   if (metric === "hardNegativeCleanRateAtK") return metrics.hardNegative.cleanRateAtK;
+  if (metric === "notWrongRate") return complement(metrics.wrongAnswerRate);
+  if (metric === "notConfidentWrongRate") return complement(metrics.confidentWrongRate);
   return metrics[metric];
 }
 
@@ -707,6 +797,8 @@ export function formatEvaluationReport(summary: EvaluationSummary, k: number): s
     `Citation path coverage: ${formatMetric(summary.metrics.citationPathCoverage)}`,
     `Citation resolvable rate: ${formatMetric(summary.metrics.citationResolvableRate)}`,
     `Abstention accuracy: ${formatMetric(summary.metrics.abstentionAccuracy)}`,
+    `Wrong answer rate: ${formatMetric(summary.metrics.wrongAnswerRate)}`,
+    `Confident-wrong rate: ${formatMetric(summary.metrics.confidentWrongRate)}`,
     `nDCG@${k}: ${formatMetric(summary.metrics.ndcgAtK)}`,
     `Forbidden hit rate@${k}: ${formatMetric(summary.metrics.forbiddenHitRateAtK)}`,
   );
@@ -727,7 +819,7 @@ export function formatEvaluationReport(summary: EvaluationSummary, k: number): s
   for (const category of Object.keys(summary.categories).sort()) {
     const item = summary.categories[category];
     lines.push(
-      `- ${category}: cases=${item.totalCases}, pass@${k}=${item.metrics.passRateAtK}, recall@${k}=${formatMetric(item.metrics.recallAtK)}, citation=${formatMetric(item.metrics.citationPathCoverage)}, abstention=${formatMetric(item.metrics.abstentionAccuracy)}`,
+      `- ${category}: cases=${item.totalCases}, pass@${k}=${item.metrics.passRateAtK}, recall@${k}=${formatMetric(item.metrics.recallAtK)}, citation=${formatMetric(item.metrics.citationPathCoverage)}, abstention=${formatMetric(item.metrics.abstentionAccuracy)}, confident-wrong=${formatMetric(item.metrics.confidentWrongRate)}`,
     );
   }
 
@@ -793,6 +885,7 @@ async function runCli(): Promise<void> {
     args.backend === "sqlite"
       ? await getSqliteRetriever(retrieverOptions)
       : await getKbRetriever(retrieverOptions);
+  const search = args.semantic ? await semanticSearch(retriever) : undefined;
   await startTelemetry({
     serviceName: "gke-eval",
     serviceVersion: packageVersion,
@@ -802,7 +895,7 @@ async function runCli(): Promise<void> {
     "gke.eval.run",
     { "gke.eval.suite": "retrieval", "gke.retrieval.backend": args.backend },
     async () => {
-      const result = await evaluateRetrieval({ args, loaded, retriever });
+      const result = await evaluateRetrieval({ args, loaded, retriever, search });
       traceEvaluation(result, args.backend);
       return result;
     },
@@ -962,6 +1055,26 @@ function unique<T>(items: T[]): T[] {
   return [...new Set(items)];
 }
 
+/** Words and meaning together, with every passage embedded before the first question. */
+async function semanticSearch(
+  retriever: KbRetriever,
+): Promise<(args: SearchArgs) => Promise<SearchResult>> {
+  const { loadLocalEmbedder, loadLocalJudge } = await import("./semantic/models.js");
+  const { SemanticIndex } = await import("./semantic/semantic-index.js");
+  const { hybridSearch } = await import("./semantic/hybrid-search.js");
+  const semantic = new SemanticIndex(await loadLocalEmbedder({ allowDownload: true }), {
+    judge: await loadLocalJudge({ allowDownload: true }),
+    // An evaluation must measure semantic search, never its fallback.
+    log: (message) => {
+      throw new Error(message);
+    },
+  });
+  await semantic.build(retriever, (done, total) => {
+    if (done === total || done % 960 === 0) console.error(`embedded ${done}/${total}`);
+  });
+  return (args) => hybridSearch(retriever, semantic, args);
+}
+
 async function getSqliteRetriever(options: RetrieverOptions): Promise<KbRetriever> {
   const { getSqliteKbRetriever } = await import("./sqlite-index.js");
   return getSqliteKbRetriever(options);
@@ -975,6 +1088,33 @@ if (isMain) {
   });
 }
 
+/** Case categories safe to export: generic kinds, never topic names. */
+const PUBLIC_EVAL_CATEGORIES = [
+  "exact",
+  "paraphrase",
+  "multi-note",
+  "unanswerable",
+  "trap",
+  "freshstack-title",
+  "undecided",
+  "current",
+  "lookalike",
+  "identifier",
+  "short",
+  "short-unanswerable",
+  "cross-language",
+];
+
+/** Optional run label for telemetry (for example a corpus name); lowercase slug only. */
+const EVAL_LABEL = slugFromEnv("GKE_EVAL_LABEL");
+/** Optional name of the engine version under test, so runs before and after can be compared. */
+const EVAL_VARIANT = slugFromEnv("GKE_EVAL_VARIANT");
+
+function slugFromEnv(name: string): string {
+  const value = process.env[name] || "";
+  return /^[a-z0-9][a-z0-9-]{0,39}$/.test(value) ? value : "";
+}
+
 /**
  * Eval results as telemetry (only when GKE_OTEL is on): run-level metrics on
  * the run span, one child span and one counter per case. Case ids can name
@@ -983,15 +1123,44 @@ if (isMain) {
 function traceEvaluation(summary: EvaluationSummary, backend: string): void {
   const m = summary.metrics;
   annotateActiveSpan(
-    safeAttributes({
-      "gke.eval.cases": summary.totalCases,
-      "gke.eval.recall_at_k": m.recallAtK,
-      "gke.eval.top1_accuracy": m.top1Accuracy,
-      "gke.eval.mrr_at_k": m.mrrAtK,
-      "gke.eval.pass_rate_at_k": m.passRateAtK,
-      "gke.eval.forbidden_hit_rate_at_k": m.forbiddenHitRateAtK,
-      "gke.eval.floors_passed": summary.floorsPassed,
-    }),
+    safeAttributes(
+      {
+        "gke.eval.cases": summary.totalCases,
+        "gke.eval.recall_at_k": m.recallAtK,
+        "gke.eval.top1_accuracy": m.top1Accuracy,
+        "gke.eval.mrr_at_k": m.mrrAtK,
+        "gke.eval.pass_rate_at_k": m.passRateAtK,
+        "gke.eval.forbidden_hit_rate_at_k": m.forbiddenHitRateAtK,
+        "gke.eval.right_answer_rate": m.rightAnswerRate,
+        "gke.eval.wrong_answer_rate": m.wrongAnswerRate,
+        "gke.eval.confident_wrong_rate": m.confidentWrongRate,
+        "gke.eval.floors_passed": summary.floorsPassed,
+        ...(EVAL_LABEL ? { "gke.eval.label": EVAL_LABEL } : {}),
+        ...(EVAL_VARIANT ? { "gke.eval.variant": EVAL_VARIANT } : {}),
+      },
+      { "gke.eval.label": [EVAL_LABEL], "gke.eval.variant": [EVAL_VARIANT] },
+    ),
+  );
+  recordEvalScores(
+    {
+      recall_at_k: m.recallAtK,
+      top1_accuracy: m.top1Accuracy,
+      right_answer_rate: m.rightAnswerRate,
+      wrong_answer_rate: m.wrongAnswerRate,
+      confident_wrong_rate: m.confidentWrongRate,
+    },
+    safeAttributes(
+      {
+        "gke.retrieval.backend": backend,
+        ...(EVAL_LABEL ? { "gke.eval.label": EVAL_LABEL } : {}),
+        ...(EVAL_VARIANT ? { "gke.eval.variant": EVAL_VARIANT } : {}),
+      },
+      {
+        "gke.retrieval.backend": ["bm25", "sqlite"],
+        "gke.eval.label": [EVAL_LABEL],
+        "gke.eval.variant": [EVAL_VARIANT],
+      },
+    ),
   );
   const includeIds = ["1", "true", "yes", "on"].includes(
     String(process.env.GKE_OTEL_EVAL_CASE_IDS || "").toLowerCase(),
@@ -1005,12 +1174,22 @@ function traceEvaluation(summary: EvaluationSummary, backend: string): void {
         "gke.eval.passed": item.passAtK,
         "gke.eval.rank": item.rank ?? undefined,
         "gke.eval.abstained": item.abstained,
+        "gke.eval.answered_wrong": item.answeredWrong,
+        "gke.eval.confident_wrong": item.confidentWrong,
+        "gke.eval.confidence_label": item.confidenceLabel,
+        "gke.eval.category": item.category,
+        ...(EVAL_LABEL ? { "gke.eval.label": EVAL_LABEL } : {}),
+        ...(EVAL_VARIANT ? { "gke.eval.variant": EVAL_VARIANT } : {}),
         ...(includeIds ? { "gke.eval.case_id": item.id } : {}),
       },
       {
         "gke.eval.suite": ["retrieval"],
         "gke.retrieval.backend": ["bm25", "sqlite"],
         "gke.eval.case_id": includeIds ? ids : [],
+        "gke.eval.confidence_label": ["high", "medium", "low", "unknown"],
+        "gke.eval.category": PUBLIC_EVAL_CATEGORIES,
+        "gke.eval.label": [EVAL_LABEL],
+        "gke.eval.variant": [EVAL_VARIANT],
       },
     );
     recordChildSpan("gke.eval.case", attributes);

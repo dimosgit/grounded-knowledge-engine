@@ -16,14 +16,18 @@ import {
   resolveModeAlias,
 } from "../workspaces/domain-profile.js";
 import {
+  MIN_ASKED_WEIGHT,
   VARIANT_FACTORS,
   foldText,
   foldWithMap,
+  questionCoverage,
   relatedWordKind,
   textHasWordOrFamily,
   umlautAlternates,
   wordStem,
   type VariantKind,
+  MIN_RARITY_PASSAGES,
+  wordRarity,
 } from "./word-match.js";
 import type { DomainProfile } from "../workspaces/types.js";
 import { DEFAULT_SCAN_ROOTS } from "./retriever.js";
@@ -38,6 +42,7 @@ import {
 } from "./document-core.js";
 import type {
   CandidateFile,
+  ChunkRecord,
   DocumentSnapshotEntry,
   IndexedDocument,
   KbRetriever,
@@ -53,7 +58,7 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const INDEX_VERSION = 8;
+const INDEX_VERSION = 9;
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;
 const DEFAULT_QUERY_CACHE_MAX_ENTRIES = 240;
@@ -235,6 +240,7 @@ interface RerankRowArgs {
   debug: boolean;
   domain: DomainProfile;
   matchWord: WordMatcher;
+  rarity: (token: string) => number;
 }
 
 interface AnchorLine {
@@ -255,8 +261,9 @@ export function openMarkdownSnapshot(notes: readonly { path: string; markdown: s
   const db = new DatabaseSync(":memory:");
   try {
     rebuildDatabase(db, options, entries, "isolated");
-    db.exec("PRAGMA query_only=ON");
+    // Before the lock: the retriever sets up its connection-local tables.
     const retriever = createSqliteRetriever(db, options);
+    db.exec("PRAGMA query_only=ON");
     return { retriever, close: () => db.close() };
   } catch (error) {
     db.close();
@@ -688,6 +695,11 @@ function rebuildDatabase(
 }
 
 function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetriever {
+  // Here and not on first use: a caller may set the connection to query-only,
+  // which also forbids temporary tables.
+  db.exec(
+    "CREATE VIRTUAL TABLE IF NOT EXISTS temp.fts_term_frequency USING fts5vocab(main, fts_chunks, row)",
+  );
   const queryCache = new Map<string, { createdAt: number; value: SearchResult }>();
   let buildId: string | undefined;
   // Validate before even a query-cache hit. All evidence reads use the same
@@ -793,7 +805,16 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
 
     const matchWord = createWordMatcher();
     const reranked: RankedSqliteRow[] = sqlRows.map((row: SqliteChunkRow) =>
-      rerankRow({ row, query, mode, tokenWeights, debug, domain: options.domain, matchWord }),
+      rerankRow({
+        row,
+        query,
+        mode,
+        tokenWeights,
+        debug,
+        domain: options.domain,
+        matchWord,
+        rarity,
+      }),
     );
     // Like the BM25 backend, a chunk none of whose words match a query word
     // (found only through its path, title or a longer word) is left out,
@@ -816,19 +837,7 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
       seenHitKeys.add(hitKey);
       pathHitCounts.set(item.path, pathCount + 1);
 
-      const hit: SearchHit = {
-        path: item.path,
-        score: Number(item.score.toFixed(2)),
-        lineNumber: anchor.lineNumber,
-        endLine: item.endLine + 1,
-        title: item.title,
-        sourceKind: item.sourceKind,
-        track: item.track,
-        module: item.module,
-        snippet: buildSnippet(item.text, query, tokenWeights),
-        matchedTokens: item.matchedTerms,
-        context: buildChunkContext(item, anchor.lineOffset, contextRadius),
-      };
+      const hit = toSearchHit(item, anchor, query, tokenWeights, contextRadius);
       if (debug) {
         hit.debug = {
           baseScore: round(item.baseScore),
@@ -857,7 +866,10 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
         latencyMs: Date.now() - startedAt,
         cache: { hit: false, ttlMs: options.queryCacheTtlMs },
       },
-      signals: buildEvidenceSignals(hits, queryTokenList),
+      signals: {
+        ...buildEvidenceSignals(hits, queryTokenList),
+        ...questionCoverage(tokenWeights, hits[0], passagesWith, passageCount()),
+      },
       hitCount: hits.length,
       hits,
     };
@@ -935,6 +947,99 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
       .map(toIndexedDocument);
   }
 
+  let termFrequency: ReturnType<DatabaseSync["prepare"]> | null = null;
+  /** Passages that contain the word, read from the full-text index's own vocabulary. */
+  function passagesWith(token: string): number {
+    termFrequency ??= db.prepare("SELECT doc FROM temp.fts_term_frequency WHERE term = ?");
+    // The index stores "Prüfung" as "prufung"; question words write it out.
+    return Math.max(
+      ...[token, ...umlautAlternates(token)].map((spelling) =>
+        Number(termFrequency!.get(spelling)?.doc || 0),
+      ),
+    );
+  }
+
+  /** Between 0 for a word in every passage and 1 for a word in none. */
+  function rarity(token: string): number {
+    const corpus = Math.max(passageCount(), MIN_RARITY_PASSAGES);
+    return wordRarity(passagesWith(token), corpus) / Math.log(1 + corpus);
+  }
+
+  let passages: { buildId: string | undefined; count: number } | null = null;
+  function passageCount(): number {
+    if (!passages || passages.buildId !== buildId) {
+      const row = db.prepare("SELECT COUNT(*) AS count FROM chunks").get();
+      passages = { buildId, count: Number(row?.count || 0) };
+    }
+    return passages.count;
+  }
+
+  function listChunks(): { buildId: string; chunks: ChunkRecord[] } {
+    const rows = db
+      .prepare(
+        "SELECT id, path, title, track, module, is_archive AS isArchive, text FROM chunks ORDER BY id",
+      )
+      .all() as unknown as Array<Omit<ChunkRecord, "isArchive"> & { isArchive: number }>;
+    return {
+      buildId: String(buildId),
+      chunks: rows.map((row) => ({
+        id: Number(row.id),
+        path: row.path,
+        title: row.title,
+        track: row.track || "",
+        module: row.module || "",
+        isArchive: Boolean(row.isArchive),
+        text: row.text,
+      })),
+    };
+  }
+
+  function getNoteChunkIds(path: string): number[] {
+    const rows = db.prepare("SELECT id FROM chunks WHERE path = ? ORDER BY id").all(path);
+    return rows.map((row) => Number(row.id));
+  }
+
+  function getPassageText(hit: Pick<SearchHit, "path" | "endLine">): string {
+    const row = db
+      .prepare("SELECT text FROM chunks WHERE path = ? AND end_line = ? LIMIT 1")
+      .get(hit.path, Number(hit.endLine) - 1);
+    return String(row?.text ?? "");
+  }
+
+  function getChunkHits(expectedBuild: string, ids: readonly number[], args: SearchArgs) {
+    if (expectedBuild !== buildId || !ids.length) return [];
+    const query = normalizeScalar(args.query);
+    if (!query) throw new Error("Missing required argument: query");
+    const mode = inferMode(query, normalizeScalar(args.mode) || "auto", options.domain);
+    const contextRadius = parsePositiveInt(args.context, 1, 0, MAX_CONTEXT);
+    const tokenWeights = buildWeightedQueryTokens(query, options.domain);
+    const matchWord = createWordMatcher();
+    const rows = db
+      .prepare(
+        `SELECT id, path, title, source_kind AS sourceKind, module, track, start_line AS startLine,
+           end_line AS endLine, text, token_count AS tokenCount, is_archive AS isArchive, 0 AS rank
+         FROM chunks WHERE id IN (SELECT value FROM json_each(?))`,
+      )
+      .all(JSON.stringify([...new Set(ids)])) as unknown as SqliteChunkRow[];
+    const byId = new Map(rows.map((row) => [Number(row.id), row]));
+    return ids.flatMap((id) => {
+      const row = byId.get(id);
+      if (!row) return [];
+      const item = rerankRow({
+        row,
+        query,
+        mode,
+        tokenWeights,
+        debug: false,
+        domain: options.domain,
+        matchWord,
+        rarity,
+      });
+      const anchor = chooseAnchorLine(item, query, tokenWeights);
+      return [toSearchHit(item, anchor, query, tokenWeights, contextRadius)];
+    });
+  }
+
   let phraseLookup: ReturnType<DatabaseSync["prepare"]> | null = null;
   function containsTerm(text: string): boolean {
     const phrase = `${text || ""}`.replace(/"/g, " ").trim();
@@ -993,6 +1098,11 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     getDocumentsByPath: (paths) => read(() => getDocumentsByPath(paths)),
     getDocument: (file) => read(() => getDocument(file)),
     containsTerm: (text) => read(() => containsTerm(text)),
+    listChunks: () => read(listChunks),
+    getBuildId: () => read(() => String(buildId)),
+    getNoteChunkIds: (path) => read(() => getNoteChunkIds(path)),
+    getPassageText: (hit) => read(() => getPassageText(hit)),
+    getChunkHits: (build, ids, args) => read(() => getChunkHits(build, ids, args)),
     getStats: () => read(getStats),
     meta: {
       backend: "sqlite",
@@ -1003,8 +1113,42 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
   };
 }
 
+function toSearchHit(
+  item: RankedSqliteRow,
+  anchor: AnchorLine,
+  query: string,
+  tokenWeights: QueryWeights,
+  contextRadius: number,
+): SearchHit {
+  return {
+    path: item.path,
+    score: Number(item.score.toFixed(2)),
+    lineNumber: anchor.lineNumber,
+    endLine: item.endLine + 1,
+    title: item.title,
+    sourceKind: item.sourceKind,
+    track: item.track,
+    module: item.module,
+    snippet: buildSnippet(item.text, query, tokenWeights),
+    matchedTokens: item.matchedTerms,
+    context: buildChunkContext(item, anchor.lineOffset, contextRadius),
+  };
+}
+
 /** A hit found only through a related word ranks at this share of its FTS score. */
 const BROAD_MATCH_RANK_FACTOR = 0.7;
+/**
+ * Ranking weights, tuned on half of 558 questions over eight sets of notes and
+ * checked on the other half (docs/retrieval-quality.md). A title or alias says
+ * what a note is about, so its words count more than words in the text.
+ */
+const COLUMN_WEIGHTS = "1, 5, 1"; // text, title, path
+/** A passage found by the word itself also counts its related words at this share. */
+const RELATED_WORDS_SHARE = 0.5;
+/** What a query word found in the passage adds, times the word's rarity. */
+const WORD_BONUS = 4;
+/** Keeps scores in the range that confidence thresholds and scoring rules expect. */
+const FTS_RANK_FACTOR = 0.5;
 /**
  * The reranker works on FTS5 bm25() times this factor, and every rerank
  * adjustment shared with the BM25 backend is scaled with it. Workspace scoring
@@ -1014,7 +1158,7 @@ const BROAD_MATCH_RANK_FACTOR = 0.7;
  */
 const SQLITE_SCORE_SCALE = 100;
 /** Query words weighted below this (expansions) join only the broad FTS query. */
-const MIN_EXACT_QUERY_WEIGHT = 0.85;
+const MIN_EXACT_QUERY_WEIGHT = MIN_ASKED_WEIGHT;
 
 export function runFtsQuery(
   db: DatabaseSync,
@@ -1074,7 +1218,7 @@ export function runFtsQuery(
       filters.length
         ? db.prepare(
             `
-      SELECT fts_chunks.rowid AS id, bm25(fts_chunks) AS rank
+      SELECT fts_chunks.rowid AS id, bm25(fts_chunks, ${COLUMN_WEIGHTS}) AS rank
       FROM fts_chunks
       JOIN chunks c INDEXED BY idx_chunks_filter ON c.id = fts_chunks.rowid
       WHERE fts_chunks MATCH ? AND ${filters.join(" AND ")}
@@ -1084,7 +1228,7 @@ export function runFtsQuery(
           )
         : db.prepare(
             `
-      SELECT rowid AS id, bm25(fts_chunks) AS rank
+      SELECT rowid AS id, bm25(fts_chunks, ${COLUMN_WEIGHTS}) AS rank
       FROM fts_chunks
       WHERE fts_chunks MATCH ?
       ORDER BY rank
@@ -1107,9 +1251,13 @@ export function runFtsQuery(
   };
   if (ftsQuery) rows.push(...match(ftsQuery));
   if (broadFtsQuery) {
-    const seen = new Set(rows.map((row) => row.id));
+    const found = new Map(rows.map((row) => [row.id, row]));
     for (const row of match(broadFtsQuery)) {
-      if (seen.has(row.id)) continue;
+      const exact = found.get(row.id);
+      if (exact) {
+        exact.rank = Number(exact.rank || 0) + Number(row.rank || 0) * RELATED_WORDS_SHARE;
+        continue;
+      }
       rows.push({ ...row, rank: Number(row.rank || 0) * BROAD_MATCH_RANK_FACTOR });
     }
   }
@@ -1182,6 +1330,7 @@ function rerankRow({
   debug,
   domain,
   matchWord,
+  rarity,
 }: RerankRowArgs): RankedSqliteRow {
   const textLower = foldText(`${row.text || ""}`);
   const pathLower = foldText(`${row.path || ""}`);
@@ -1189,7 +1338,7 @@ function rerankRow({
   const queryLower = foldText(query);
   const matchedTerms: string[] = [];
   const scale = SQLITE_SCORE_SCALE;
-  let score = Math.max(0, -Number(row.rank || 0) * scale);
+  let score = Math.max(0, -Number(row.rank || 0) * scale * FTS_RANK_FACTOR);
   const baseScore = score;
   const adjustments: RerankAdjustment[] = [];
 
@@ -1202,7 +1351,11 @@ function rerankRow({
   // BM25 backend uses (the word, its family, a short prefix or a compound),
   // never by the path, the title column, or a longer word the broad FTS query
   // found ("portfolio" for "port"). Path and title still add to the score.
-  for (const [token, weight] of tokenWeights.entries()) {
+  // A rare word says more about what is asked than a common one. Words that the
+  // domain adds to the question were not asked, so they get no such bonus.
+  for (const [token, queryWeight] of tokenWeights.entries()) {
+    const asked = queryWeight >= MIN_EXACT_QUERY_WEIGHT;
+    const weight = asked ? queryWeight * WORD_BONUS * rarity(token) : queryWeight * 0.5;
     const inText = matchWord(token, textLower);
     if (inText) {
       // A related word counts less than the word itself.
@@ -1674,6 +1827,9 @@ function normalizeForTokenization(text: string, domain: DomainProfile): string {
     .toLowerCase()
     .replace(/\bbrown[\s-]+field\b/g, " brownfield ")
     .replace(/\bgreen[\s-]+field\b/g, " greenfield ")
+    // "can't" says nothing a note could hold; "Nia's" and "what's" are Nia and what.
+    .replace(/\b[a-z]+n[’']t\b/g, " ")
+    .replace(/[’'](?:s|re|ve|ll|d|m)\b/g, " ")
     .replace(/[’']/g, "")
     .replace(/[\u2013\u2014]/g, "-");
   for (const rule of domain.textNormalizations) {

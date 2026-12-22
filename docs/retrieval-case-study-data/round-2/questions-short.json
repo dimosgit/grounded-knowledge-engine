@@ -1,0 +1,199 @@
+{
+ "description": "Blind questions over The Turing Way book (book/website, 489 pages), written from a 40-page random sample before any GKE search. Short questions of one to four words.",
+ "cases": [
+  {
+   "id": "tw-short-yes-01",
+   "category": "exact",
+   "query": "Makefile debugging",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/make/make-debugging.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-02",
+   "category": "exact",
+   "query": "email etiquette",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/email-etiquette.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-03",
+   "category": "exact",
+   "query": "open notebooks?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/open/open-notebooks.md",
+    "notes/reproducible-research/rdm/rdm-elns.md",
+    "notes/reproducible-research/open.md",
+    "notes/afterword/glossary.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-04",
+   "category": "exact",
+   "query": "ambassador schemes",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/ambassador-schemes.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-05",
+   "category": "exact",
+   "query": "persona creation tool",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/project-design/stakeholders/persona/persona-creation.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-06",
+   "category": "exact",
+   "query": "LearnGitBranching",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/vcs/vcs-git-interactive.md",
+    "notes/reproducible-research/vcs/vcs-git-branches.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-07",
+   "category": "exact",
+   "query": "Experimental Design Assistant",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/ethical-research/preclinical-research.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-08",
+   "category": "exact",
+   "query": "MajorMinorPatch versioning",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/code-quality/code-quality-naming.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-09",
+   "category": "exact",
+   "query": "Tonic project template",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/rdm/rdm-storage.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-yes-10",
+   "category": "exact",
+   "query": "make -dn flag",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/make/make-debugging.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-short-no-01",
+   "category": "unanswerable",
+   "query": "podcast budget",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-02",
+   "category": "unanswerable",
+   "query": "review deadline",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-03",
+   "category": "unanswerable",
+   "query": "storage price",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-04",
+   "category": "unanswerable",
+   "query": "notebook battery life",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-05",
+   "category": "unanswerable",
+   "query": "ambassador term length",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-06",
+   "category": "unanswerable",
+   "query": "wifi password",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-07",
+   "category": "unanswerable",
+   "query": "holiday allowance",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-08",
+   "category": "unanswerable",
+   "query": "dentist appointment",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-09",
+   "category": "unanswerable",
+   "query": "tomato fertiliser",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-short-no-10",
+   "category": "unanswerable",
+   "query": "mortgage rate",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  }
+ ]
+}

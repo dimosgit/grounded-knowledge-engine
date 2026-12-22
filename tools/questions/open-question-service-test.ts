@@ -217,9 +217,9 @@ async function main(): Promise<void> {
     );
   } finally {
     await Promise.all([
-      fs.rm(repoRoot, { recursive: true, force: true }),
-      fs.rm(pinnedRepoRoot, { recursive: true, force: true }),
-      fs.rm(outsideRepoRoot, { recursive: true, force: true }),
+      fs.rm(repoRoot, { recursive: true, force: true, maxRetries: 5 }),
+      fs.rm(pinnedRepoRoot, { recursive: true, force: true, maxRetries: 5 }),
+      fs.rm(outsideRepoRoot, { recursive: true, force: true, maxRetries: 5 }),
     ]);
   }
 }

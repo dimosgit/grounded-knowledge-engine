@@ -20,6 +20,6 @@
     "jsx": "react-jsx",
     "types": ["vitest/globals", "vite/client"]
   },
-  "include": ["src", "vite.config.ts"],
+  "include": ["src", "vite.config.ts", "../../tools/grounding/semantic/transformers.d.ts"],
   "references": []
 }

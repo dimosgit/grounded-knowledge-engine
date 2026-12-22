@@ -22,6 +22,7 @@ Usage:
   gke project <command>           Create, inspect, validate, or resume a project
   gke capture <command>           Review pending capture proposals
   gke decisions <command>         Manage durable decision records
+  gke semantic build              Let search find notes by meaning, with local models
   gke review [project-id]         Show project attention and recent changes
   gke --version                   Print the installed version
 

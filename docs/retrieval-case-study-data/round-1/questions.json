@@ -1,0 +1,658 @@
+{
+ "description": "Blind questions over jackyzha0's public garden (content/, 809 notes), written from a 45-note random sample before any GKE search.",
+ "cases": [
+  {
+   "id": "jz-para-01",
+   "category": "paraphrase",
+   "query": "What was that horse that seemed to do sums but was really just reading its trainer's body language?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/observer-expectancy effect.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-02",
+   "category": "paraphrase",
+   "query": "the thought experiment where a philosopher's brain sits in a tank and steers his body over radio links",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/telerobotics.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-03",
+   "category": "paraphrase",
+   "query": "how would people pick fair rules for society if nobody knew beforehand whether they'd end up rich or poor",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Rawl's Theory of Justice.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-04",
+   "category": "paraphrase",
+   "query": "What's it called when a group of wagers each look fine on their own but together make you lose money for sure?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Dutch Book.md",
+    "notes/thoughts/fair betting quotient.md",
+    "notes/thoughts/probability.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-05",
+   "category": "paraphrase",
+   "query": "Which sea animal eats its own brain once it settles down, and what career milestone is that compared to?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/academia.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-06",
+   "category": "paraphrase",
+   "query": "who came up with the phrase for the place only you can work from because of your particular mix of skills",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/iconic space.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-07",
+   "category": "paraphrase",
+   "query": "How many copies of the data have to confirm a save and answer a lookup so that the lookup always sees the newest value?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/quorum.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-08",
+   "category": "paraphrase",
+   "query": "game loot that can't be handed over or sold to another player after you pick it up",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/soulbound.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-09",
+   "category": "paraphrase",
+   "query": "Why would a junk mail filter wave a message through when one of its words never showed up in junk during training, and how is that fixed?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Naive Bayes.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-10",
+   "category": "paraphrase",
+   "query": "difference between a name server that asks around on your behalf and one that only tells you where to look next",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/DNS.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-11",
+   "category": "paraphrase",
+   "query": "the 1945 idea of a desk machine that keeps all your books and letters and lets you follow trails between them",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/memex.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-12",
+   "category": "paraphrase",
+   "query": "Who invented the word for text you don't have to read in order, and what was his never-funded project to publish all the world's information?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/hypertext.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-13",
+   "category": "paraphrase",
+   "query": "the essay comparing an app made just for your family to cooking dinner at home",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/cozy software.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-14",
+   "category": "paraphrase",
+   "query": "What Māori word for autism did I write down and what does it mean?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/A Tale for the Time Being.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-15",
+   "category": "paraphrase",
+   "query": "grouping method where you must say how many groups there are up front and the result depends on where it starts",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/K-means.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-16",
+   "category": "paraphrase",
+   "query": "fitting a line by repeatedly picking a couple of random points and counting how many of the others agree with it",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/object classification.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-17",
+   "category": "paraphrase",
+   "query": "what are the three gates in the memory-cell kind of recurrent network and what does each one decide",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/LSTM.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-18",
+   "category": "paraphrase",
+   "query": "what two tricks keep a crowd of deep trees from all making the same mistakes when they vote",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Random Forest.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-19",
+   "category": "paraphrase",
+   "query": "the two kinds of wrong where someone isn't believed because of who they are, or has no shared concepts to make sense of what happened to them",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/epistemic injustice.md",
+    "notes/thoughts/hermeneutical injustice.md",
+    "notes/thoughts/testimony.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-20",
+   "category": "paraphrase",
+   "query": "what did the founders of Google originally write about advertising-funded search engines",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Data Capitalism.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-21",
+   "category": "paraphrase",
+   "query": "the view that thinking doesn't stop at the skull but includes the tools and surroundings we lean on",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Extended Mind Hypothesis.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-22",
+   "category": "paraphrase",
+   "query": "At the weakest database setting, what can a transaction see that might later be undone?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/isolation.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-23",
+   "category": "paraphrase",
+   "query": "Is being smart like having money or like being wealthy? Whose comparison was that?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/intelligence.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-24",
+   "category": "paraphrase",
+   "query": "who said that the way we spend our days is the way we spend our lives",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/posts/nothing-stops.md",
+    "notes/thoughts/The Writing Life.md",
+    "notes/posts/me-myselves-and-i.md",
+    "notes/posts/conversations-on-relationships.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-25",
+   "category": "paraphrase",
+   "query": "a graph where each node's ID is a fingerprint of its contents, so changing anything changes everything above it",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Merkle-DAG.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-26",
+   "category": "paraphrase",
+   "query": "the advice that to help someone learn you first have to find where they are and start there",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/teaching.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-para-27",
+   "category": "paraphrase",
+   "query": "Where did I spend the start of 2022, and with which friends?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/posts/2022.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-01",
+   "category": "exact",
+   "query": "What is Laplace smoothing in Naive Bayes?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Naive Bayes.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-02",
+   "category": "exact",
+   "query": "What does a CNAME resource record hold in DNS?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/DNS.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-03",
+   "category": "exact",
+   "query": "What is read repair in a read/write quorum?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/quorum.md",
+    "notes/thoughts/linearizability.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-04",
+   "category": "exact",
+   "query": "What does PRAM consistency guarantee about writes from different processes?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/isolation.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-05",
+   "category": "exact",
+   "query": "What is a Tango object and which shared log does the paper's implementation run over?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Tango.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-06",
+   "category": "exact",
+   "query": "What are the two principles of Rawl's Difference Principle?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Rawl's Theory of Justice.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-07",
+   "category": "exact",
+   "query": "What does the Dutch Book Theorem say about the Kolmogorov probability axioms?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Dutch Book.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-08",
+   "category": "exact",
+   "query": "What does Zuboff's extraction imperative mean?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Data Capitalism.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-09",
+   "category": "exact",
+   "query": "What are textons?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/texture.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-10",
+   "category": "exact",
+   "query": "What is Pratyabhijna self-awareness in the nondual Śaiva tradition?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/idealism.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-exact-11",
+   "category": "exact",
+   "query": "Which topics are listed in Module 2 of the Kernel Curriculum?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Kernel Curriculum.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-01",
+   "category": "multi-note",
+   "query": "How do Naive Bayes and decision trees compare on training cost, and what is Laplace smoothing for?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/supervised learning.md",
+    "notes/thoughts/Naive Bayes.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-02",
+   "category": "multi-note",
+   "query": "What is a Merkle-DAG, and what are the three layers of a blockchain's architecture?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Merkle-DAG.md",
+    "notes/thoughts/blockchain.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-03",
+   "category": "multi-note",
+   "query": "Who coined hypertext, and how did Bush's memex link pieces of microfilmed text?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/hypertext.md",
+    "notes/thoughts/memex.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-04",
+   "category": "multi-note",
+   "query": "What is a Byzantine fault, and why must r + w be greater than n in a quorum?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Byzantine Faults.md",
+    "notes/thoughts/quorum.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-05",
+   "category": "multi-note",
+   "query": "Which of my machine learning notes cover clustering with a preset number of clusters and classifying spam with probabilities?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/K-means.md",
+    "notes/thoughts/Naive Bayes.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-06",
+   "category": "multi-note",
+   "query": "What did Dennett say getting tenure is like, and what happens in his 'where am I' story?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/academia.md",
+    "notes/thoughts/telerobotics.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-07",
+   "category": "multi-note",
+   "query": "What does the veil of ignorance propose, and what is testimonial injustice?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Rawl's Theory of Justice.md",
+    "notes/thoughts/epistemic injustice.md",
+    "notes/thoughts/testimony.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-08",
+   "category": "multi-note",
+   "query": "What goes in the rows and columns of a decision table, and what is a Dutch Book?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/Decision theory.md",
+    "notes/thoughts/Dutch Book.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-09",
+   "category": "multi-note",
+   "query": "What do the gates of an LSTM do, and what is the return an agent maximizes in reinforcement learning?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/thoughts/LSTM.md",
+    "notes/thoughts/reinforcement learning.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-multi-10",
+   "category": "multi-note",
+   "query": "What is agential distance, and what does the note on cozy software say about building for family and friends?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/posts/agentic-computing.md",
+    "notes/thoughts/cozy software.md",
+    "notes/thoughts/Games Agency as Art.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "jz-trap-01",
+   "category": "trap",
+   "query": "How many trees should a random forest use by default?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-02",
+   "category": "trap",
+   "query": "Which organisation operates the most DNS root servers?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-03",
+   "category": "trap",
+   "query": "In what year did George Saunders coin the term iconic space?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-04",
+   "category": "trap",
+   "query": "What was the name of the man who owned and trained Clever Hans?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-05",
+   "category": "trap",
+   "query": "In what year was Miranda Fricker's book Epistemic Injustice published?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-06",
+   "category": "trap",
+   "query": "Which Realm of the Mad God dungeon drops the most soulbound items?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-07",
+   "category": "trap",
+   "query": "How many people attended DWeb Camp 2023?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-08",
+   "category": "trap",
+   "query": "What value should the forget gate bias of an LSTM be initialised to?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-09",
+   "category": "trap",
+   "query": "Which transaction isolation level does PostgreSQL use by default?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-10",
+   "category": "trap",
+   "query": "How does the elbow method pick the number of clusters for K-means?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-trap-11",
+   "category": "trap",
+   "query": "What read and write quorum sizes does Cassandra use by default?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-unans-01",
+   "category": "unanswerable",
+   "query": "What is my sourdough starter feeding schedule?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-unans-02",
+   "category": "unanswerable",
+   "query": "What torque should I use on bicycle stem bolts?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-unans-03",
+   "category": "unanswerable",
+   "query": "How do I file quarterly VAT returns in Spain?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-unans-04",
+   "category": "unanswerable",
+   "query": "How do I configure a Kubernetes ingress controller with TLS?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-unans-05",
+   "category": "unanswerable",
+   "query": "What dosage of ibuprofen is safe for children?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "jz-unans-06",
+   "category": "unanswerable",
+   "query": "What tyre pressure does a Toyota Corolla need?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  }
+ ]
+}

@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["scripts"]
+  "include": ["scripts", "../../tools/grounding/semantic/transformers.d.ts"]
 }

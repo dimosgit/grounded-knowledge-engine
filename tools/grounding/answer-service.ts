@@ -5,7 +5,8 @@ import { normalizeScalar, parsePositiveInt } from "./document-core.js";
 import { DEFAULT_DOMAIN_PROFILE, resolveModeAlias } from "../workspaces/domain-profile.js";
 import type { DomainProfile } from "../workspaces/types.js";
 import type { IndexedDocument, SearchArgs, SearchHit, SearchResult } from "./types.js";
-import { foldText, wordStem } from "./word-match.js";
+import { HIGH_ANSWER_LIKELIHOOD, MIN_ANSWER_LIKELIHOOD } from "./semantic/answer-judge.js";
+import { asksForDefinition, foldText, wordStem } from "./word-match.js";
 
 const DEFAULT_LIMIT = 8;
 const MAX_LIMIT = 30;
@@ -73,13 +74,19 @@ type ScoredConfidence = Exclude<GroundingConfidence, { score: null }>;
 export interface GroundingGate {
   pass: boolean;
   reasons: string[];
-  thresholds: ReturnType<typeof buildGateThresholds>;
+  thresholds: ReturnType<typeof buildGateThresholds> & { minAnswerLikelihood?: number };
   measured: {
     hitCount: number;
     uniqueSources: number;
     tokenCoverage: number;
     topScore: number;
     dominantSourceShare?: number;
+    /** Share of the question's words that the best passage contains. */
+    topNoteCoverage?: number;
+    /** The same share with rare words counting more; decides whether to answer. */
+    rarityCoverage?: number;
+    /** Present when a local model read the best passages. */
+    answerLikelihood?: number;
   };
 }
 
@@ -135,6 +142,8 @@ export interface GroundedAnswerDependencies {
   listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>;
   /** Whether any indexed note contains a named term; enables the named-term gate. */
   containsTerm?: (text: string) => boolean | Promise<boolean>;
+  /** The whole passage a hit was cut from; the reply then carries it. */
+  passageText?: (hit: SearchHit) => string | Promise<string>;
   now?: () => number;
   domain?: DomainProfile;
 }
@@ -230,8 +239,20 @@ export async function answerGrounded(
     });
   }
 
-  const bestEvidence = searchResult.hits.slice(0, Math.min(6, searchResult.hits.length));
-  const assessed = assessGrounding(searchResult, input.singleSource === true);
+  // With semantic search the notes found by meaning come on top of those found
+  // by words, so the evidence has room for both.
+  const bestEvidence = searchResult.hits.slice(0, searchResult.wordEvidence ? 8 : 6);
+  // A local model may have read the passages and judged them. Where it has not,
+  // the gate reads the word evidence, exactly as without semantic search:
+  // closeness in meaning does not tell whether a note answers the question.
+  const { wordEvidence } = searchResult;
+  const assessed = assessGrounding(
+    wordEvidence ? { ...searchResult, ...wordEvidence } : searchResult,
+    input.singleSource === true,
+  );
+  // The single-source rule has its own measured bar.
+  if (searchResult.answerLikelihood !== undefined && input.singleSource !== true)
+    applyJudgement(assessed, searchResult.answerLikelihood);
   const { gate } = assessed;
   let { confidence } = assessed;
   const missingTerms =
@@ -249,14 +270,40 @@ export async function answerGrounded(
       rationale: "The question names a term that no local note contains",
     };
   }
-  const evidenceBullets = bestEvidence
-    .slice(0, 4)
-    .map((hit) => `${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
   const shouldAbstain = strict && !gate.pass;
+  // A refusal hands the reader the search result, so it shows more of it.
+  const evidenceBullets = bestEvidence
+    .slice(0, shouldAbstain || wordEvidence ? 6 : 4)
+    .map((hit) => `${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
   const directAnswerLines =
     shouldAbstain || confidence.label === "low"
       ? []
-      : await extractDirectAnswerLines(question, bestEvidence, dependencies.listDocuments);
+      : await extractDirectAnswerLines(
+          question,
+          bestEvidence,
+          dependencies.listDocuments,
+          gate.measured.answerLikelihood === undefined ? undefined : bestEvidence[0]?.path,
+        );
+  // Single lines lose the fact a passage states, so the reader gets the passage:
+  // first of the approved note, or of the note the lines come from, then the next
+  // closest, as the fact is often in one of those.
+  const judged = gate.measured.answerLikelihood !== undefined;
+  const quotedPath = directAnswerLines[0]?.citation.path ?? bestEvidence[0]?.path;
+  const disputed = judged && searchResult.answerDisputed === true;
+  const toRead =
+    disputed && !shouldAbstain
+      ? firstPerNote(bestEvidence).slice(0, 2)
+      : judged && searchResult.answerPassages?.length
+        ? searchResult.answerPassages
+        : [
+            ...bestEvidence.filter((hit) => hit.path === quotedPath).slice(0, 1),
+            ...bestEvidence.filter((hit) => hit.path !== quotedPath),
+          ].slice(0, PASSAGES_SHOWN);
+  const passages = await readPassages(toRead, dependencies.passageText);
+  const shown = new Set(passages.map(({ hit }) => hit.path));
+  const passageBlocks = passages.map(
+    ({ hit, text }) => `${hit.path}:${hit.lineNumber}\n${quoteBlock(text)}`,
+  );
   let answer: string;
 
   if (shouldAbstain) {
@@ -266,9 +313,18 @@ export async function answerGrounded(
     answer =
       "Grounded answer withheld (strict evidence gate):\n" +
       `- Reason: ${reasonText}.\n` +
-      "- Your notes do not answer this well enough. Name the specific record, project, or term, or capture the answer once you know it.\n" +
+      "- These are the closest notes; it is not confirmed that they answer the question. Read them before concluding: the answer can be there in other words. If it is not, say that the notes do not cover it.\n" +
+      "- If you know the specific record, project, or term, name it. Capture the answer once you know it.\n" +
       "\nBest matching local evidence:\n" +
-      evidenceBullets.map((line) => `- ${line}`).join("\n") +
+      [
+        ...passageBlocks,
+        evidenceBullets
+          .filter((_, index) => !shown.has(bestEvidence[index]!.path))
+          .map((line) => `- ${line}`)
+          .join("\n"),
+      ]
+        .filter(Boolean)
+        .join("\n\n") +
       "\n\nNote: Strict mode avoids weakly-grounded synthesis.";
   } else if (confidence.label === "low") {
     answer =
@@ -278,10 +334,23 @@ export async function answerGrounded(
       "\nBest matching local evidence:\n" +
       evidenceBullets.map((line) => `- ${line}`).join("\n") +
       "\n\nNote: This output is extractive and intentionally conservative.";
+  } else if (judged && passageBlocks.length) {
+    // Only the first passage was approved; the others are named as what they are.
+    answer = (
+      disputed
+        ? [
+            "Two versions of this passage give different numbers. Check which one is current.",
+            ...passageBlocks,
+          ]
+        : withLabel(passageBlocks)
+    ).join("\n\n");
   } else {
-    answer = directAnswerLines.length
-      ? directAnswerLines.map(({ text }) => `- ${text}`).join("\n")
-      : evidenceBullets.map((line) => `- ${line}`).join("\n");
+    answer = [
+      directAnswerLines.length
+        ? directAnswerLines.map(({ text }) => `- ${text}`).join("\n")
+        : evidenceBullets.map((line) => `- ${line}`).join("\n"),
+      ...withLabel(passageBlocks),
+    ].join("\n\n");
   }
 
   // Cite the extracted lines first, while retaining evidence from other records
@@ -329,9 +398,11 @@ async function extractDirectAnswerLines(
   question: string,
   evidence: SearchHit[],
   listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>,
+  /** A model read this note and found the answer in it: quote no other. */
+  judgedPath?: string,
 ): Promise<{ text: string; citation: GroundedCitation }[]> {
   try {
-    const sourcePaths = [...new Set(evidence.map((hit) => hit.path))];
+    const sourcePaths = judgedPath ? [judgedPath] : [...new Set(evidence.map((hit) => hit.path))];
     if (!sourcePaths.length) return [];
     const sourceRanks = new Map(sourcePaths.map((path, index) => [path, index]));
     const bestScores = new Map<string, number>();
@@ -983,6 +1054,7 @@ function assessGrounding(
     : focusedCanonicalHit
       ? buildFocusedCanonicalGateThresholds()
       : buildGateThresholds();
+  if (searchResult.backend === "sqlite") thresholds.minRarityCoverage = SQLITE_MIN_RARITY_COVERAGE;
   const minTopScore = thresholds.minTopScore;
   const reasons: string[] = [];
   if (hitCount < thresholds.minHits)
@@ -991,9 +1063,47 @@ function assessGrounding(
     reasons.push(`unique sources ${uniqueSources} < ${thresholds.minUniqueSources}`);
   if (tokenCoverage < thresholds.minTokenCoverage)
     reasons.push(`token coverage ${tokenCoverage} < ${thresholds.minTokenCoverage}`);
-  if (topScore < minTopScore) reasons.push(`top score ${topScore} < ${minTopScore}`);
   if (dominantSourceShare > thresholds.maxDominantSourceShare)
     reasons.push(`source dominance ${dominantSourceShare} > ${thresholds.maxDominantSourceShare}`);
+  // Word coverage across five notes is nearly always high in a large vault, and
+  // an absolute match score grows with the vault: 14 refused most good answers
+  // among 130 notes and hardly any bad ones among 6,000. So the passage that
+  // would be cited must itself hold the question, its rare words above all.
+  // Measured in docs/retrieval-quality.md.
+  const topNoteCoverage =
+    signals?.askedCoverage ??
+    (queryTokens.length
+      ? Number(
+          (
+            queryTokens.filter((token) => topHits[0]?.matchedTokens?.includes(token)).length /
+            queryTokens.length
+          ).toFixed(3),
+        )
+      : 1);
+  const rarityCoverage = signals?.rarityCoverage;
+  const { askedWords = 0, askedWordsInName = 0 } = signals ?? {};
+  const isShort = rarityCoverage !== undefined && askedWords <= SHORT_QUESTION_WORDS;
+  if (rarityCoverage === undefined) {
+    // A search service without rarity data keeps the absolute rules.
+    if (topScore < minTopScore) reasons.push(`top score ${topScore} < ${minTopScore}`);
+    if (topNoteCoverage < thresholds.minTopNoteCoverage)
+      reasons.push(
+        `top note covers ${topNoteCoverage} of the question < ${thresholds.minTopNoteCoverage}`,
+      );
+  } else {
+    if (topScore < MIN_ANY_SCORE) reasons.push(`top score ${topScore} < ${MIN_ANY_SCORE}`);
+    if (rarityCoverage < thresholds.minRarityCoverage)
+      reasons.push(
+        `best note covers ${rarityCoverage} of the question, rare words weighted, < ${thresholds.minRarityCoverage}`,
+      );
+    // One or two words are easily covered by a note about something else:
+    // "When is my flight?" finds every flight. The note must be named for one,
+    // or hold all the words of a question like "What is singleflight?".
+    // The single-source rule has its own measured bar for word coverage.
+    const isDefinition = topNoteCoverage === 1 && asksForDefinition(searchResult.query);
+    if (!singleSource && isShort && askedWordsInName === 0 && !isDefinition)
+      reasons.push("the question is short and no word of it is in the best note's title");
+  }
 
   const score = Number(
     (
@@ -1002,7 +1112,7 @@ function assessGrounding(
       0.25 * Math.min(1, uniqueSources / 3)
     ).toFixed(2),
   );
-  const confidence: ScoredConfidence =
+  const scored: ScoredConfidence =
     focusedCanonicalHit && reasons.length === 0
       ? {
           label: "high",
@@ -1026,6 +1136,19 @@ function assessGrounding(
               score,
               rationale: "The evidence is weak. Narrow the question or name a specific record.",
             };
+  // A few words match by chance, so a short question needs a note named for all.
+  const coversQuestion =
+    topNoteCoverage >= thresholds.highTopNoteCoverage &&
+    (singleSource || !isShort || askedWordsInName === askedWords);
+  const confidence: ScoredConfidence =
+    scored.label === "high" && (reasons.length > 0 || !coversQuestion)
+      ? {
+          label: "medium",
+          score: Math.min(scored.score, 0.74),
+          rationale:
+            "The best note covers only part of the question. Verify the answer against the cited source.",
+        }
+      : scored;
   return {
     confidence,
     gate: {
@@ -1038,10 +1161,88 @@ function assessGrounding(
         tokenCoverage: Number(tokenCoverage.toFixed(3)),
         topScore: Number(topScore.toFixed(3)),
         dominantSourceShare: Number(dominantSourceShare.toFixed(3)),
+        topNoteCoverage,
+        ...(rarityCoverage === undefined ? {} : { rarityCoverage }),
       },
     },
   };
 }
+
+const PASSAGES_SHOWN = 3;
+const MAX_PASSAGE_CHARS = 1200;
+
+function withLabel([first, ...further]: readonly string[]): string[] {
+  if (!first) return [];
+  if (!further.length) return [first];
+  return [first, "Next closest passages, in case the one above leaves something out:", ...further];
+}
+
+function firstPerNote(hits: readonly SearchHit[]): SearchHit[] {
+  return hits.filter((hit, index) => hits.findIndex(({ path }) => path === hit.path) === index);
+}
+
+async function readPassages(
+  hits: readonly SearchHit[],
+  passageText: GroundedAnswerDependencies["passageText"],
+): Promise<{ hit: SearchHit; text: string }[]> {
+  if (!passageText) return [];
+  const read = await Promise.all(
+    hits.map(async (hit) => ({ hit, text: (await passageText(hit)).trim() })),
+  );
+  return read.filter(({ text }) => text);
+}
+
+/** As a Markdown quote: note text stays apart from what GKE says about it. */
+function quoteBlock(text: string): string {
+  const cut = text.length > MAX_PASSAGE_CHARS ? `${text.slice(0, MAX_PASSAGE_CHARS)} …` : text;
+  // An open code block would swallow the text after it, and a passage cut from
+  // inside one starts with its closing fence.
+  const fences = cut.match(/^ {0,3}(?:```|~~~).*$/gm) ?? [];
+  const opensInside = fences.length % 2 === 1 && /^ {0,3}(?:```|~~~)\s*$/.test(fences[0]!);
+  const balanced =
+    fences.length % 2 === 0 ? cut : opensInside ? `\`\`\`\n${cut}` : `${cut}\n\`\`\``;
+  return balanced
+    .replace(/\n{3,}/g, "\n\n")
+    .split("\n")
+    .map((line) => `> ${line}`.trimEnd())
+    .join("\n");
+}
+
+/** What a model read in the passages replaces what the word rules guess about them. */
+function applyJudgement(
+  assessed: { confidence: ScoredConfidence; gate: GroundingGate },
+  likelihood: number,
+): void {
+  const { gate } = assessed;
+  gate.reasons = [];
+  gate.pass = likelihood >= MIN_ANSWER_LIKELIHOOD;
+  gate.thresholds = { ...gate.thresholds, minAnswerLikelihood: MIN_ANSWER_LIKELIHOOD };
+  gate.measured = { ...gate.measured, answerLikelihood: likelihood };
+  if (!gate.pass) {
+    gate.reasons.push(
+      `the closest notes do not seem to answer the question (likelihood ${likelihood} < ${MIN_ANSWER_LIKELIHOOD})`,
+    );
+  }
+  const high = likelihood >= HIGH_ANSWER_LIKELIHOOD;
+  assessed.confidence = {
+    label: high ? "high" : gate.pass ? "medium" : "low",
+    score: Number(likelihood.toFixed(2)),
+    rationale: high
+      ? "A local model read the best passage and found that it answers the question"
+      : gate.pass
+        ? "The best passage probably answers the question. Verify it against the cited source."
+        : "The closest notes do not seem to answer the question.",
+  };
+}
+
+/** Any match worth showing scores at least this, in a vault of any size. */
+const MIN_ANY_SCORE = 4;
+const SHORT_QUESTION_WORDS = 2;
+/**
+ * The sqlite ranking puts notes first whose title has the asked words, and words
+ * in a title count as covered, so it covers more of every question.
+ */
+const SQLITE_MIN_RARITY_COVERAGE = 0.49;
 
 function buildGateThresholds() {
   return {
@@ -1050,6 +1251,12 @@ function buildGateThresholds() {
     minTokenCoverage: 0.45,
     minTopScore: 14,
     maxDominantSourceShare: 0.9,
+    /** Below this, the note that would be cited misses most of the question: decline. */
+    minRarityCoverage: 0.45,
+    /** The same rule, and `minTopScore`, where a search service gives no rarity data. */
+    minTopNoteCoverage: 0.5,
+    /** Below this, an answer is at most medium confidence. */
+    highTopNoteCoverage: 0.8,
   };
 }
 

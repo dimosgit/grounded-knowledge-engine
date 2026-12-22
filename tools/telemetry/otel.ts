@@ -294,6 +294,22 @@ export function recordEvalCase(attributes: TelemetryAttributes): void {
 }
 let evalCases: Counter | null = null;
 
+/**
+ * The scores of one evaluation run as gauges. A run exports once, and a chart of
+ * a counter's rate shows nothing for a single export; a gauge shows its value.
+ */
+export function recordEvalScores(
+  scores: Record<string, number | null>,
+  attributes: TelemetryAttributes,
+): void {
+  if (!active?.metrics) return;
+  const meter = metrics.getMeter(TRACER_NAME);
+  for (const [name, value] of Object.entries(scores)) {
+    if (value === null || !Number.isFinite(value)) continue;
+    meter.createGauge(`gke.eval.${name}`).record(value, attributes);
+  }
+}
+
 /** Hooks for injecting this tracer into services that must not import OpenTelemetry. */
 export const otelHooks: TelemetryHooks = {
   span: (name, attributes, fn) => withSpan(name, attributes, () => fn()),

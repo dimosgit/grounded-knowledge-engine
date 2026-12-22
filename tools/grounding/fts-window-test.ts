@@ -15,6 +15,7 @@ import { buildFtsQuery, compoundTerms, getSqliteKbRetriever, runFtsQuery } from 
  */
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BROAD_MATCH_RANK_FACTOR = 0.7;
+const RELATED_WORDS_SHARE = 0.5;
 
 interface Filters {
   track: string;
@@ -50,7 +51,7 @@ function referenceRows(
       .prepare(
         `SELECT c.id, c.path, c.title, c.source_kind AS sourceKind, c.module, c.track,
            c.start_line AS startLine, c.end_line AS endLine, c.text,
-           c.token_count AS tokenCount, c.is_archive AS isArchive, bm25(fts_chunks) AS rank
+           c.token_count AS tokenCount, c.is_archive AS isArchive, bm25(fts_chunks, 1, 5, 1) AS rank
          FROM fts_chunks JOIN chunks c ON c.id = fts_chunks.rowid
          WHERE fts_chunks MATCH ? ${where.length ? `AND ${where.join(" AND ")}` : ""}
          ORDER BY rank LIMIT ${Math.max(1, Math.min(500, windowSize))}`,
@@ -59,9 +60,13 @@ function referenceRows(
   };
   const rows = exact ? [...match(exact)] : [];
   if (broad) {
-    const seen = new Set(rows.map((row) => row.id));
+    const found = new Map(rows.map((row) => [row.id, row]));
     for (const row of match(broad)) {
-      if (seen.has(row.id)) continue;
+      const both = found.get(row.id);
+      if (both) {
+        both.rank = Number(both.rank || 0) + Number(row.rank || 0) * RELATED_WORDS_SHARE;
+        continue;
+      }
       rows.push({ ...row, rank: Number(row.rank || 0) * BROAD_MATCH_RANK_FACTOR });
     }
   }

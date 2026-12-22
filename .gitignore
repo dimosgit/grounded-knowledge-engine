@@ -48,3 +48,7 @@ work-config.json
 team-destination.json
 team-subject.txt
 team-routing-results.json
+
+# Python bytecode
+__pycache__/
+*.pyc

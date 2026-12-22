@@ -20,6 +20,7 @@ import {
   foldWithMap,
   textHasWordOrFamily,
   type TermIndex,
+  questionCoverage,
 } from "./word-match.js";
 import {
   readDocumentEntries,
@@ -54,7 +55,7 @@ const __dirname = path.dirname(__filename);
 // corpus; `kb` holds notes captured back by the agent.
 export const DEFAULT_SCAN_ROOTS = ["demo-kb", "kb"];
 
-const INDEX_VERSION = 6;
+const INDEX_VERSION = 7;
 const DEFAULT_INDEX_CACHE_FILE = ".cache/kb-retriever-index.v2.json";
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;
@@ -675,7 +676,10 @@ function createRetriever(indexed: RetrieverIndex, options: ResolvedRetrieverOpti
     }
 
     const queryTokenList = [...tokenWeights.keys()];
-    const evidenceSignals = buildEvidenceSignals(hits, queryTokenList);
+    const evidenceSignals = {
+      ...buildEvidenceSignals(hits, queryTokenList),
+      ...questionCoverage(tokenWeights, hits[0], (token) => docFreq.get(token) || 0, chunks.length),
+    };
     const debugPayload = debug
       ? {
           queryTokens: [...tokenWeights.entries()].map(([token, weight]) => ({
@@ -768,6 +772,9 @@ function createRetriever(indexed: RetrieverIndex, options: ResolvedRetrieverOpti
     getDocuments,
     getDocument,
     containsTerm,
+    getPassageText: (hit) =>
+      chunks.find((chunk) => chunk.path === hit.path && chunk.endLine + 1 === hit.endLine)?.text ??
+      "",
     getStats,
     meta: {
       scanRoots: options.scanRoots,
@@ -1245,6 +1252,9 @@ function normalizeForTokenization(text: string, domain: DomainProfile): string {
     .toLowerCase()
     .replace(/\bbrown[\s-]+field\b/g, " brownfield ")
     .replace(/\bgreen[\s-]+field\b/g, " greenfield ")
+    // "can't" says nothing a note could hold; "Nia's" and "what's" are Nia and what.
+    .replace(/\b[a-z]+n[’']t\b/g, " ")
+    .replace(/[’'](?:s|re|ve|ll|d|m)\b/g, " ")
     .replace(/[’']/g, "")
     .replace(/[\u2013\u2014]/g, "-");
   for (const rule of domain.textNormalizations) {

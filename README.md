@@ -69,7 +69,8 @@ by default. The demo enables automatic capture. See the
 [MCP tools and write settings](tools/kb-mcp-server/README.md).
 
 [Import documents](tools/ingest/README.md), connect an
-[Obsidian vault](docs/integrations/obsidian.md), or review projects and
+[Obsidian vault](docs/integrations/obsidian.md), send telemetry to
+[Dash0](docs/integrations/dash0.md) or another OpenTelemetry backend, or review projects and
 captures in the optional [Operator Cockpit](apps/cockpit/README.md)
 ([live demo](https://gke.dimouzunov.com)).
 
@@ -80,6 +81,8 @@ captures in the optional [Operator Cockpit](apps/cockpit/README.md)
 [Data model](docs/workspace-data-architecture.md) ·
 [Copilot](docs/integrations/github-copilot.md) ·
 [Agent workflows](docs/agent-workflows.md) ·
+[Retrieval quality](docs/retrieval-quality.md) ·
+[Case study · six blind tests on public vaults](docs/retrieval-case-study.md) ·
 [Scale test · 19 ms median search at 823k chunks](docs/scale-case-study.md) ·
 [Contributing](CONTRIBUTING.md)
 

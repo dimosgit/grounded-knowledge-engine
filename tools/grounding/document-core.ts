@@ -100,7 +100,7 @@ export function markdownEntry(
       body,
       bodyLineOffset,
       frontmatter,
-      title: getDocumentTitle(body, file.relPath),
+      title: getDocumentTitle(body, file.relPath, frontmatter),
       aliases: frontmatterList(frontmatter.aliases),
       track: inferTrack(file.relPath, frontmatter, domain),
       module: normalizeScalar(frontmatter.module),
@@ -137,11 +137,42 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
   };
 }
 
-export function getDocumentTitle(body: string, relPath: string): string {
-  // Spaces or tabs only after "#": \s would cross a newline and overlap with
-  // the capture, which CodeQL flags as slow on crafted input.
-  const heading = body.match(/^#[ \t]+(\S.*)$/m);
-  if (heading?.[1]) return heading[1].trim();
+/** "Deal Desk ##" is "Deal Desk", but "C#" stays. No regular expression: it was slow on long runs of spaces. */
+function withoutClosingHashes(heading: string): string {
+  let end = heading.length;
+  while (end > 0 && heading[end - 1] === "#") end -= 1;
+  if (end === heading.length) return heading;
+  return end === 0 || /\s/.test(heading[end - 1]!) ? heading.slice(0, end).trimEnd() : heading;
+}
+
+/**
+ * A note's name: its `title` field, else the top-level heading it starts with, else
+ * its only one, else its file name. Several headings further down are sections, and
+ * a "#" line inside a code block is a comment; neither names the note.
+ */
+export function getDocumentTitle(
+  body: string,
+  relPath: string,
+  frontmatter: Record<string, unknown> = {},
+): string {
+  const named = typeof frontmatter.title === "string" ? frontmatter.title.trim() : "";
+  if (named) return named;
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim());
+  if (/^=+[ \t]*$/.test(lines[start + 1] ?? "") && lines[start]) return lines[start].trim();
+  const headings = new Set<string>();
+  let fence = "";
+  for (const [index, line] of lines.entries()) {
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1] ?? "";
+    if (!fence) fence = marker;
+    else if (marker.startsWith(fence) && line.trim() === marker) fence = "";
+    if (fence || marker || !/^#[ \t]/.test(line)) continue;
+    const heading = withoutClosingHashes(line.slice(1).trim());
+    if (!heading) continue;
+    if (index === start) return heading;
+    headings.add(heading);
+  }
+  if (headings.size === 1) return [...headings][0]!;
   return path.basename(relPath, path.extname(relPath));
 }
 

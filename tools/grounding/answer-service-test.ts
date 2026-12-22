@@ -651,7 +651,78 @@ async function testFastTermAndTopicPaths(): Promise<void> {
   assert.equal(searchCalls, 0);
 }
 
+/** The reply carries whole passages: a single line often lacks the fact asked for. */
+async function testReplyCarriesThePassage(): Promise<void> {
+  const evidence = [hit(0), hit(1), hit(2), hit(3)];
+  const ask = (extra: Partial<SearchResult>, signals?: SearchResult["signals"]) =>
+    answerGrounded(
+      { question: "Explain capture routing", responseMode: "curate", strict: true },
+      {
+        search: async () => ({
+          ...result(evidence),
+          ...extra,
+          ...(signals ? { signals } : {}),
+        }),
+        listDocuments: async () => [],
+        passageText: (found) => `Whole passage of ${found.path}\n\nwith a second line`,
+        now: clock(),
+      },
+    );
+  const passageOf = (answer: string, index: number) =>
+    answer.includes(
+      `${evidence[index]!.path}:${evidence[index]!.lineNumber}\n> Whole passage of ${evidence[index]!.path}\n>\n> with a second line`,
+    );
+
+  const byWords = await ask({});
+  const [ownPart, nextPart] = byWords.answer.split(/Next closest passages.*:/);
+  assert.ok(passageOf(ownPart!, 0) && !passageOf(ownPart!, 1));
+  assert.ok(passageOf(nextPart!, 1) && passageOf(nextPart!, 2) && !passageOf(nextPart!, 3));
+
+  const judged = await ask({ answerLikelihood: 0.95 });
+  assert.ok(judged.answer.startsWith(evidence[0]!.path), "nothing before the approved passage");
+  assert.ok(!passageOf(judged.answer.split(/Next closest passages.*:/)[0]!, 1));
+
+  const further = await ask({
+    answerLikelihood: 0.95,
+    answerPassages: [evidence[0]!, evidence[2]!],
+  });
+  assert.ok(further.answer.startsWith(evidence[0]!.path));
+  assert.ok(passageOf(further.answer.split(/Next closest passages.*:/)[1]!, 2));
+
+  // A code block that a passage opens or closes does not swallow the text after it.
+  const quoted = async (text: string) =>
+    (
+      await answerGrounded(
+        { question: "Explain capture routing", responseMode: "curate", strict: true },
+        {
+          search: async () => ({ ...result([evidence[0]!]), answerLikelihood: 0.95 }),
+          listDocuments: async () => [],
+          passageText: () => text,
+          now: clock(),
+        },
+      )
+    ).answer
+      .split("\n")
+      .slice(1)
+      .join("\n");
+  assert.equal(await quoted("run\n```bash\nls"), "> run\n> ```bash\n> ls\n> ```");
+  assert.equal(await quoted("ls\n```\nthen"), "> ```\n> ls\n> ```\n> then");
+
+  const disputed = await ask({ answerLikelihood: 0.8, answerDisputed: true });
+  assert.match(disputed.answer, /different numbers/);
+  assert.ok(passageOf(disputed.answer, 0) && passageOf(disputed.answer, 1));
+
+  const refused = await ask({ answerLikelihood: 0.2 });
+  assert.equal(refused.abstained, true);
+  assert.deepEqual(
+    [0, 1, 2, 3].map((index) => passageOf(refused.answer, index)),
+    [true, true, true, false],
+    "after a refusal the reader has to judge, so three are shown",
+  );
+}
+
 async function main(): Promise<void> {
+  await testReplyCarriesThePassage();
   await testNoEvidenceAndForwarding();
   await testEvidenceGate();
   await testDirectExtractiveAnswer();

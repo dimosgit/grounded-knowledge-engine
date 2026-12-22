@@ -35,6 +35,7 @@ import {
   createGroundingApplicationService,
   normalizeRetrievalBackend,
 } from "../grounding/grounding-application-service.js";
+import { semanticFromEnv } from "../grounding/semantic/host.js";
 import {
   createProjectApplicationService,
   listProjectRecordsForWorkspace,
@@ -123,6 +124,10 @@ const groundingService = createGroundingApplicationService({
   cacheTtlMs: DEFAULT_CACHE_TTL_MS,
   backend: DEFAULT_RETRIEVAL_BACKEND,
   telemetry: otelHooks,
+  semantic: semanticFromEnv({
+    writable: !workspace.readOnly,
+    log: (message) => log("error", message),
+  }),
 });
 
 const tools = buildToolCatalog({

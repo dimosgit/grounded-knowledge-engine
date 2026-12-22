@@ -4,6 +4,30 @@ All notable changes to Grounded Knowledge Engine are documented here.
 
 ## Unreleased
 
+### Retrieval quality
+
+- A reply carries whole passages with their source, not single lines. On a vault
+  nobody had tuned on, the asked fact is in the reply for 65% of the questions, up
+  from 43%, and for 77% with the optional local model. Replies are about four
+  times longer.
+- A strict question is declined when no note covers enough of it, and a high
+  confidence label needs most of the asked words in one passage. On 1,255
+  questions over ten sets, wrong answers fell from 527 to 318 and those labelled
+  high from 527 to 49, with about as many right answers (446 and 444). More
+  questions are declined; a refusal shows the closest passages.
+- Search ranks title words, rare words and related words better, and names a note
+  by its `title` field. The index is rebuilt once after the update.
+- Optional, with two small local models: search by meaning, and a judge that reads
+  the best notes and decides whether they answer. Run `gke semantic build`, then
+  set `GKE_SEMANTIC=1`. Off by default; nothing is sent anywhere.
+- Two versions of a note with different numbers are both shown (with the model).
+- Evaluation scores are exported as OpenTelemetry gauges.
+- `npm run eval:golden` holds both backends to 338 labelled questions over 309
+  notes, as part of the test suite. `scripts/eval-corpora/gate.py` compares larger
+  public corpora with a locked baseline.
+- Results and known limits: [Retrieval quality](docs/retrieval-quality.md). Six blind
+  tests with their raw data: [Retrieval case study](docs/retrieval-case-study.md).
+
 ### Claude Code plugin
 
 - `plugins/gke` packages the MCP server, the grounded-knowledge workflow skill

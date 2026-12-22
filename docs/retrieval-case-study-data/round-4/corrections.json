@@ -1,0 +1,140 @@
+{
+ "note": "Applied to every version alike, after the first run.",
+ "labels": {
+  "trap-081": {
+   "addPaths": [
+    "notes/company-info-and-process/policies/data-management-policy.md"
+   ]
+  },
+  "other-051": {
+   "addPaths": [
+    "notes/company-info-and-process/policies/data-management-policy.md"
+   ]
+  },
+  "short-062": {
+   "addPaths": [
+    "notes/departments/people-talent/people-ops/tools/manager-guide.md"
+   ]
+  },
+  "short-064": {
+   "addPaths": [
+    "notes/departments/tech-ops/tools/Okta/okta-activation-steps.md"
+   ]
+  },
+  "short-070": {
+   "addPaths": [
+    "notes/company-info-and-process/working-at-sourcegraph/teammate-development/index.md"
+   ]
+  }
+ },
+ "facts": {
+  "own-001": [
+   "hoodie"
+  ],
+  "own-002": [
+   "telescope"
+  ],
+  "own-003": [
+   "two weeks"
+  ],
+  "own-004": [
+   "paypal"
+  ],
+  "own-005": [
+   "10 minutes|5 minutes"
+  ],
+  "own-006": [
+   "security awareness"
+  ],
+  "own-007": [
+   "april"
+  ],
+  "own-008": [
+   "inform their manager|do not take any more tickets|only on their current tickets"
+  ],
+  "own-009": [
+   "out of the box|lot_? of_? work|self-service"
+  ],
+  "own-010": [
+   "90 days"
+  ],
+  "own-011": [
+   "formally defined|ephemeral"
+  ],
+  "own-012": [
+   "code AI platform"
+  ],
+  "own-013": [
+   "chrome"
+  ],
+  "own-014": [
+   "update\\.channel|site configuration"
+  ],
+  "own-015": [
+   "\\$250"
+  ],
+  "own-016": [
+   "not be reimbursed"
+  ],
+  "own-017": [
+   "every week|gtm-operations-review"
+  ],
+  "own-018": [
+   "first 30 days"
+  ],
+  "own-019": [
+   "demo\\.sourcegraph\\.com"
+  ],
+  "own-020": [
+   "perforce\\.sgdev\\.org"
+  ],
+  "own-021": [
+   "swag|roundtable"
+  ],
+  "own-022": [
+   "\\$25\\b"
+  ],
+  "own-023": [
+   "antivirus"
+  ],
+  "own-024": [
+   "60 days"
+  ],
+  "own-025": [
+   "12 week"
+  ],
+  "other-026": [
+   "purchase their previously used|buyback program|can be purchased"
+  ],
+  "other-030": [
+   "disagree"
+  ],
+  "other-033": [
+   "ask-people-team|this process"
+  ],
+  "other-036": [
+   "poster|posting"
+  ],
+  "other-048": [
+   "without a degree|do not limit"
+  ],
+  "other-049": [
+   "\\$60"
+  ],
+  "other-050": [
+   "\\$300"
+  ],
+  "trap-081": [
+   "indefinite"
+  ],
+  "other-051": [
+   "30 days"
+  ],
+  "other-031": [
+   "violence or hate"
+  ],
+  "other-039": [
+   "internal job board|eligible to request|reach out to your manager"
+  ]
+ }
+}
