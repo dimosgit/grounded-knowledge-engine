@@ -71,6 +71,8 @@ The uniqueparitytoken appears in this evidence line.
   assert.equal(titled("# Installation\n", { title: "" }), "Installation");
   assert.equal(titled("Intro.\n\n# Installation\n\n# Usage\n"), "Dunst", "sections, not a name");
   assert.equal(titled("\n# Deal Desk #\n\ntext\n\n# Contact\n"), "Deal Desk", "starts with it");
+  assert.equal(titled("# C#\n\ntext\n"), "C#");
+  assert.equal(titled("# ##\n\n# Real\n"), "Real");
   assert.equal(titled("Deal Desk\n=====\n\ntext\n"), "Deal Desk");
   assert.equal(titled("Text\n````md\n```\n# inner\n```\n````\n# Outer\n"), "Outer");
   assert.equal(titled("Text\n```sh\n# install it\nmake\n```\n"), "Dunst", "a comment in code");

@@ -35,7 +35,7 @@ interface KeySpan {
   inlineValue: string;
 }
 
-const KEY_LINE = /^([^\s#\-:][^:]*?)[ \t]*:[ \t]*(.*?)[ \t]*$/;
+const KEY_LINE = /^([^\s#\-:][^:]*):(.*)$/;
 const LIST_ITEM = /^[ \t]*-(?:[ \t]+(.*?))?[ \t]*$/;
 const BLOCK_SCALAR = /^[|>][+-]?$/;
 
@@ -54,6 +54,15 @@ function locateBlock(raw: string): FrontmatterBlock | null {
     return { newline, lines, closeIndex: index, bodyOffset };
   }
   return null;
+}
+
+/** Spaces and tabs at both ends; a loop, since a pattern is slow on long runs of them. */
+function trimBlanks(text: string): string {
+  let start = 0;
+  let end = text.length;
+  while (start < end && (text[start] === " " || text[start] === "\t")) start += 1;
+  while (end > start && (text[end - 1] === " " || text[end - 1] === "\t")) end -= 1;
+  return text.slice(start, end);
 }
 
 function isContinuation(line: string): boolean {
@@ -75,7 +84,12 @@ function keySpans(lines: string[], closeIndex: number): KeySpan[] {
     }
     // Trailing blank lines belong to the gap, not to the value.
     while (end - 1 > index && lines[end - 1].trim() === "") end -= 1;
-    spans.push({ key: match[1].trim(), start: index, end, inlineValue: match[2] ?? "" });
+    spans.push({
+      key: match[1].trim(),
+      start: index,
+      end,
+      inlineValue: trimBlanks(match[2] ?? ""),
+    });
     index = end;
   }
   return spans;

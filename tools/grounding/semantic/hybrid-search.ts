@@ -89,11 +89,15 @@ async function addByMeaning(
     const meaningHits = new Map(
       retriever.getChunkHits!(
         ranking!.buildId,
-        order.flatMap((path) => (wordHits.has(path) ? [] : (byMeaning.get(path)?.chunkId ?? []))),
+        order.flatMap((path): number | number[] =>
+          wordHits.has(path) ? [] : (byMeaning.get(path)?.chunkId ?? []),
+        ),
         args,
       ).map((hit) => [hit.path, hit]),
     );
-    return order.flatMap((path) => wordHits.get(path) ?? meaningHits.get(path) ?? []);
+    return order.flatMap(
+      (path): SearchHit | SearchHit[] => wordHits.get(path) ?? meaningHits.get(path) ?? [],
+    );
   }
 
   function result(found: SearchHit[], verdict?: Verdict): SearchResult | null {

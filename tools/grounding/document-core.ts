@@ -137,6 +137,14 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
   };
 }
 
+/** "Deal Desk ##" is "Deal Desk", but "C#" stays. No regular expression: it was slow on long runs of spaces. */
+function withoutClosingHashes(heading: string): string {
+  let end = heading.length;
+  while (end > 0 && heading[end - 1] === "#") end -= 1;
+  if (end === heading.length) return heading;
+  return end === 0 || /\s/.test(heading[end - 1]!) ? heading.slice(0, end).trimEnd() : heading;
+}
+
 /**
  * A note's name: its `title` field, else the top-level heading it starts with, else
  * its only one, else its file name. Several headings further down are sections, and
@@ -159,10 +167,7 @@ export function getDocumentTitle(
     if (!fence) fence = marker;
     else if (marker.startsWith(fence) && line.trim() === marker) fence = "";
     if (fence || marker || !/^#[ \t]/.test(line)) continue;
-    const heading = line
-      .slice(1)
-      .trim()
-      .replace(/[ \t]+#+$/, "");
+    const heading = withoutClosingHashes(line.slice(1).trim());
     if (!heading) continue;
     if (index === start) return heading;
     headings.add(heading);
