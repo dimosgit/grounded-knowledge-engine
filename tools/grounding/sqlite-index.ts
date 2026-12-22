@@ -26,6 +26,8 @@ import {
   umlautAlternates,
   wordStem,
   type VariantKind,
+  MIN_RARITY_PASSAGES,
+  wordRarity,
 } from "./word-match.js";
 import type { DomainProfile } from "../workspaces/types.js";
 import { DEFAULT_SCAN_ROOTS } from "./retriever.js";
@@ -238,6 +240,7 @@ interface RerankRowArgs {
   debug: boolean;
   domain: DomainProfile;
   matchWord: WordMatcher;
+  rarity: (token: string) => number;
 }
 
 interface AnchorLine {
@@ -802,7 +805,16 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
 
     const matchWord = createWordMatcher();
     const reranked: RankedSqliteRow[] = sqlRows.map((row: SqliteChunkRow) =>
-      rerankRow({ row, query, mode, tokenWeights, debug, domain: options.domain, matchWord }),
+      rerankRow({
+        row,
+        query,
+        mode,
+        tokenWeights,
+        debug,
+        domain: options.domain,
+        matchWord,
+        rarity,
+      }),
     );
     // Like the BM25 backend, a chunk none of whose words match a query word
     // (found only through its path, title or a longer word) is left out,
@@ -947,6 +959,12 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     );
   }
 
+  /** Between 0 for a word in every passage and 1 for a word in none. */
+  function rarity(token: string): number {
+    const corpus = Math.max(passageCount(), MIN_RARITY_PASSAGES);
+    return wordRarity(passagesWith(token), corpus) / Math.log(1 + corpus);
+  }
+
   let passages: { buildId: string | undefined; count: number } | null = null;
   function passageCount(): number {
     if (!passages || passages.buildId !== buildId) {
@@ -1003,6 +1021,7 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
         debug: false,
         domain: options.domain,
         matchWord,
+        rarity,
       });
       const anchor = chooseAnchorLine(item, query, tokenWeights);
       return [toSearchHit(item, anchor, query, tokenWeights, contextRadius)];
@@ -1105,6 +1124,18 @@ function toSearchHit(
 /** A hit found only through a related word ranks at this share of its FTS score. */
 const BROAD_MATCH_RANK_FACTOR = 0.7;
 /**
+ * Ranking weights, tuned on half of 558 questions over eight sets of notes and
+ * checked on the other half (docs/retrieval-quality.md). A title or alias says
+ * what a note is about, so its words count more than words in the text.
+ */
+const COLUMN_WEIGHTS = "1, 5, 1"; // text, title, path
+/** A passage found by the word itself also counts its related words at this share. */
+const RELATED_WORDS_SHARE = 0.5;
+/** What a query word found in the passage adds, times the word's rarity. */
+const WORD_BONUS = 4;
+/** Keeps scores in the range that confidence thresholds and scoring rules expect. */
+const FTS_RANK_FACTOR = 0.5;
+/**
  * The reranker works on FTS5 bm25() times this factor, and every rerank
  * adjustment shared with the BM25 backend is scaled with it. Workspace scoring
  * rules for the sqlite backend and the domain project penalty are written in
@@ -1173,7 +1204,7 @@ export function runFtsQuery(
       filters.length
         ? db.prepare(
             `
-      SELECT fts_chunks.rowid AS id, bm25(fts_chunks) AS rank
+      SELECT fts_chunks.rowid AS id, bm25(fts_chunks, ${COLUMN_WEIGHTS}) AS rank
       FROM fts_chunks
       JOIN chunks c INDEXED BY idx_chunks_filter ON c.id = fts_chunks.rowid
       WHERE fts_chunks MATCH ? AND ${filters.join(" AND ")}
@@ -1183,7 +1214,7 @@ export function runFtsQuery(
           )
         : db.prepare(
             `
-      SELECT rowid AS id, bm25(fts_chunks) AS rank
+      SELECT rowid AS id, bm25(fts_chunks, ${COLUMN_WEIGHTS}) AS rank
       FROM fts_chunks
       WHERE fts_chunks MATCH ?
       ORDER BY rank
@@ -1206,9 +1237,13 @@ export function runFtsQuery(
   };
   if (ftsQuery) rows.push(...match(ftsQuery));
   if (broadFtsQuery) {
-    const seen = new Set(rows.map((row) => row.id));
+    const found = new Map(rows.map((row) => [row.id, row]));
     for (const row of match(broadFtsQuery)) {
-      if (seen.has(row.id)) continue;
+      const exact = found.get(row.id);
+      if (exact) {
+        exact.rank = Number(exact.rank || 0) + Number(row.rank || 0) * RELATED_WORDS_SHARE;
+        continue;
+      }
       rows.push({ ...row, rank: Number(row.rank || 0) * BROAD_MATCH_RANK_FACTOR });
     }
   }
@@ -1281,6 +1316,7 @@ function rerankRow({
   debug,
   domain,
   matchWord,
+  rarity,
 }: RerankRowArgs): RankedSqliteRow {
   const textLower = foldText(`${row.text || ""}`);
   const pathLower = foldText(`${row.path || ""}`);
@@ -1288,7 +1324,7 @@ function rerankRow({
   const queryLower = foldText(query);
   const matchedTerms: string[] = [];
   const scale = SQLITE_SCORE_SCALE;
-  let score = Math.max(0, -Number(row.rank || 0) * scale);
+  let score = Math.max(0, -Number(row.rank || 0) * scale * FTS_RANK_FACTOR);
   const baseScore = score;
   const adjustments: RerankAdjustment[] = [];
 
@@ -1301,7 +1337,11 @@ function rerankRow({
   // BM25 backend uses (the word, its family, a short prefix or a compound),
   // never by the path, the title column, or a longer word the broad FTS query
   // found ("portfolio" for "port"). Path and title still add to the score.
-  for (const [token, weight] of tokenWeights.entries()) {
+  // A rare word says more about what is asked than a common one. Words that the
+  // domain adds to the question were not asked, so they get no such bonus.
+  for (const [token, queryWeight] of tokenWeights.entries()) {
+    const asked = queryWeight >= MIN_EXACT_QUERY_WEIGHT;
+    const weight = asked ? queryWeight * WORD_BONUS * rarity(token) : queryWeight * 0.5;
     const inText = matchWord(token, textLower);
     if (inText) {
       // A related word counts less than the word itself.

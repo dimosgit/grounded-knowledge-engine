@@ -227,7 +227,13 @@ export function umlautAlternates(foldedWord: string): string[] {
  * notes nearly every word that occurs is "common", and one filler word of the
  * question that does not occur would outweigh all the others.
  */
-const MIN_RARITY_PASSAGES = 500;
+export const MIN_RARITY_PASSAGES = 500;
+
+/** Inverse document frequency: how much a word found in few passages says. */
+export function wordRarity(passagesWith: number, passages: number): number {
+  const frequency = Math.min(passages, passagesWith);
+  return Math.log(1 + (passages - frequency + 0.5) / (frequency + 0.5));
+}
 /** Query words weighted below this were added as expansions, not asked. */
 export const MIN_ASKED_WEIGHT = 0.85;
 
@@ -303,8 +309,7 @@ export function questionCoverage(
   let inPassage = 0;
   let inName = 0;
   for (const token of asked) {
-    const frequency = Math.min(corpus, passagesWith(token));
-    const weight = Math.log(1 + (corpus - frequency + 0.5) / (frequency + 0.5));
+    const weight = wordRarity(passagesWith(token), corpus);
     const matched = best?.matchedTokens?.includes(token) ?? false;
     const named = best ? isWordInName(token, best.title, best.path) : false;
     total += weight;
