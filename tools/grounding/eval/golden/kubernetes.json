@@ -26,6 +26,18 @@
       }
     }
   },
+  "backendFloors": {
+    "bm25": {
+      "overall": {
+        "notWrongRate": 0.8765
+      },
+      "categories": {
+        "trap": {
+          "abstentionAccuracy": 0.55
+        }
+      }
+    }
+  },
   "cases": [
     {
       "id": "k8s-exact-01",

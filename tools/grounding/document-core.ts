@@ -100,7 +100,7 @@ export function markdownEntry(
       body,
       bodyLineOffset,
       frontmatter,
-      title: getDocumentTitle(body, file.relPath),
+      title: getDocumentTitle(body, file.relPath, frontmatter),
       aliases: frontmatterList(frontmatter.aliases),
       track: inferTrack(file.relPath, frontmatter, domain),
       module: normalizeScalar(frontmatter.module),
@@ -137,11 +137,29 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
   };
 }
 
-export function getDocumentTitle(body: string, relPath: string): string {
-  // Spaces or tabs only after "#": \s would cross a newline and overlap with
-  // the capture, which CodeQL flags as slow on crafted input.
-  const heading = body.match(/^#[ \t]+(\S.*)$/m);
-  if (heading?.[1]) return heading[1].trim();
+/**
+ * A note's name: its `title` field, else its one top-level heading, else its file
+ * name. Several top-level headings are sections ("# Install", "# Usage"), and a
+ * "#" line inside a code block is a comment; neither names the note.
+ */
+export function getDocumentTitle(
+  body: string,
+  relPath: string,
+  frontmatter: Record<string, unknown> = {},
+): string {
+  const named = typeof frontmatter.title === "string" ? frontmatter.title.trim() : "";
+  if (named) return named;
+  const headings: string[] = [];
+  let fence = "";
+  for (const line of body.split(/\r?\n/)) {
+    const marker = /^ {0,3}(```|~~~)/.exec(line)?.[1] ?? "";
+    if (marker && (!fence || fence === marker)) fence = fence ? "" : marker;
+    // Spaces or tabs only after "#", then a visible character.
+    const heading = fence ? null : /^#[ \t]+(\S.*)$/.exec(line);
+    if (heading?.[1]) headings.push(heading[1].trim());
+    if (headings.length > 1) break;
+  }
+  if (headings.length === 1) return headings[0]!;
   return path.basename(relPath, path.extname(relPath));
 }
 

@@ -99,6 +99,8 @@ export interface LoadedCases {
   cases: EvalCase[];
   description: string;
   floors: EvaluationFloors;
+  /** Floors that differ for one backend; each replaces the shared one. */
+  backendFloors?: Record<string, EvaluationFloors>;
 }
 
 export interface CandidateTrace {
@@ -369,7 +371,32 @@ export async function loadEvaluationCases(
     cases: sourceCases.map((item, index) => normalizeCase(item, index)),
     description: normalizeString(envelope.description),
     floors: normalizeFloors(envelope.floors, envelope.categoryFloors),
+    ...(envelope.backendFloors === undefined
+      ? {}
+      : { backendFloors: normalizeBackendFloors(envelope.backendFloors) }),
   };
+}
+
+function normalizeBackendFloors(value: unknown): Record<string, EvaluationFloors> {
+  const raw = asObject(value, "Backend floors");
+  return Object.fromEntries(
+    Object.keys(raw).map((backend) => {
+      if (backend !== "sqlite" && backend !== "bm25") {
+        throw new Error(`Unknown backend '${backend}' in backendFloors`);
+      }
+      return [backend, normalizeFloors(raw[backend], undefined)];
+    }),
+  );
+}
+
+function floorsFor(loaded: LoadedCases, backend: string): EvaluationFloors {
+  const own = loaded.backendFloors?.[backend];
+  if (!own) return loaded.floors;
+  const categories = { ...loaded.floors.categories };
+  for (const [category, floors] of Object.entries(own.categories)) {
+    categories[category] = { ...categories[category], ...floors };
+  }
+  return { overall: { ...loaded.floors.overall, ...own.overall }, categories };
 }
 
 function normalizeCase(item: unknown, index: number): EvalCase {
@@ -594,7 +621,7 @@ export async function evaluateRetrieval(options: {
         ];
       }),
   );
-  const floorChecks = buildFloorChecks(loaded.floors, metrics, categories);
+  const floorChecks = buildFloorChecks(floorsFor(loaded, args.backend), metrics, categories);
 
   return {
     description: loaded.description,

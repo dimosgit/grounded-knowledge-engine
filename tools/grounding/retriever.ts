@@ -55,7 +55,7 @@ const __dirname = path.dirname(__filename);
 // corpus; `kb` holds notes captured back by the agent.
 export const DEFAULT_SCAN_ROOTS = ["demo-kb", "kb"];
 
-const INDEX_VERSION = 6;
+const INDEX_VERSION = 7;
 const DEFAULT_INDEX_CACHE_FILE = ".cache/kb-retriever-index.v2.json";
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;

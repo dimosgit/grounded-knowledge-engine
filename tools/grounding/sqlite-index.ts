@@ -58,7 +58,7 @@ import type {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const INDEX_VERSION = 8;
+const INDEX_VERSION = 9;
 const DEFAULT_INDEX_CACHE_TTL_MS = 30000;
 const DEFAULT_QUERY_CACHE_TTL_MS = 45000;
 const DEFAULT_QUERY_CACHE_MAX_ENTRIES = 240;

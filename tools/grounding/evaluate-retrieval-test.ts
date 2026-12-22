@@ -273,6 +273,20 @@ async function testCategoriesFloorsAbstentionAndCitations(): Promise<void> {
   });
   assert.equal(failing.floorsPassed, false);
   assert.equal(evaluationExitCode(failing), 1);
+  // A backend's own floor replaces the shared one for that backend alone.
+  const ownFloor = (backend: "sqlite" | "bm25") =>
+    evaluateRetrieval({
+      args,
+      loaded: {
+        ...loaded,
+        floors: { overall: { recallAtK: 0 }, categories: {} },
+        backendFloors: { [backend]: { overall: {}, categories: { missing: { recallAtK: 1 } } } },
+      },
+      retriever: buildRetriever(),
+    });
+  const other = args.backend === "bm25" ? "sqlite" : "bm25";
+  assert.equal((await ownFloor(args.backend)).floorsPassed, false);
+  assert.equal((await ownFloor(other)).floorsPassed, true);
   assert.deepEqual(failing.floorChecks[0], {
     scope: "category",
     category: "missing",
