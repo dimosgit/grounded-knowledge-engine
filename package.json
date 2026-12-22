@@ -29,6 +29,14 @@
     "CHANGELOG.md",
     "LICENSE"
   ],
+  "peerDependencies": {
+    "@huggingface/transformers": "^4.3.2"
+  },
+  "peerDependenciesMeta": {
+    "@huggingface/transformers": {
+      "optional": true
+    }
+  },
   "engines": {
     "node": ">=22.13"
   },
@@ -56,7 +64,7 @@
     "test:named-term-gate": "tsx tools/grounding/named-term-gate-test.ts",
     "test:match-parity": "tsx tools/grounding/match-parity-test.ts",
     "test:fts-window": "tsx tools/grounding/fts-window-test.ts",
-    "test:retrieval": "npm run test:word-match && npm run test:compound-terms && npm run test:bench && npm run test:answer-document-paths && npm run test:named-term-gate && npm run test:match-parity && npm run test:fts-window && npm run test:index-reuse && npm run test:index-recheck-sharing && npm run test:evaluator && npm run eval:workspace -- --backend bm25 && npm run eval:workspace -- --backend sqlite && npm run eval:answers && npm run eval:demo -- --backend bm25 && npm run eval:demo -- --backend sqlite",
+    "test:retrieval": "npm run test:semantic && npm run test:word-match && npm run test:compound-terms && npm run test:bench && npm run test:answer-document-paths && npm run test:named-term-gate && npm run test:match-parity && npm run test:fts-window && npm run test:index-reuse && npm run test:index-recheck-sharing && npm run test:evaluator && npm run eval:workspace -- --backend bm25 && npm run eval:workspace -- --backend sqlite && npm run eval:answers && npm run eval:demo -- --backend bm25 && npm run eval:demo -- --backend sqlite",
     "smoke:mcp": "tsx tools/kb-mcp-server/smoke-test.ts",
     "test:mcp:catalog": "tsx tools/kb-mcp-server/schema-budget-test.ts",
     "test:plugin": "node scripts/plugin-test.mjs",
@@ -111,6 +119,8 @@
     "test:index-reuse": "tsx tools/grounding/index-reuse-test.ts",
     "test:index-recheck-sharing": "tsx tools/grounding/index-recheck-sharing-test.ts",
     "bench:mcp": "tsx tools/grounding/bench/scale-bench.ts --transport mcp",
+    "semantic": "tsx tools/cli.ts semantic",
+    "test:semantic": "tsx tools/grounding/semantic/semantic-search-test.ts",
     "eval:demo": "tsx tools/grounding/evaluate-retrieval.ts --file tools/grounding/eval/qa-set.json --scan-root demo-kb --refresh --deterministic"
   },
   "dependencies": {

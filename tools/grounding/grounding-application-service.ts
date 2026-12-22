@@ -8,6 +8,7 @@ import {
 import { loadDocumentSnapshot, normalizeScanRoots } from "./document-core.js";
 import { getKbRetriever, DEFAULT_SCAN_ROOTS } from "./retriever.js";
 import { NO_TELEMETRY, safeAttributes, type TelemetryHooks } from "../telemetry/attributes.js";
+import type { SemanticIndex } from "./semantic/semantic-index.js";
 import type {
   DocumentSnapshot,
   IndexedDocument,
@@ -28,6 +29,11 @@ export interface GroundingApplicationServiceOptions extends Omit<RetrieverOption
   backend?: unknown;
   /** Tracing hooks from the host; the service itself never imports OpenTelemetry. */
   telemetry?: TelemetryHooks;
+  /**
+   * Search by meaning beside words, on the sqlite backend. The host supplies
+   * it, so nothing here loads a model; null or absent means words only.
+   */
+  semantic?: () => Promise<SemanticIndex | null>;
 }
 
 export interface GroundingAnswerOptions {
@@ -44,6 +50,7 @@ export class GroundingApplicationService {
   private readonly context: Omit<RetrieverOptions, "forceRefresh">;
   private readonly defaultBackend: RetrievalBackend;
   private readonly telemetry: TelemetryHooks;
+  private readonly semantic: GroundingApplicationServiceOptions["semantic"];
 
   constructor(options: GroundingApplicationServiceOptions = {}) {
     const workspace = options.workspace;
@@ -60,13 +67,14 @@ export class GroundingApplicationService {
     };
     this.defaultBackend = normalizeRetrievalBackend(options.backend);
     this.telemetry = options.telemetry || NO_TELEMETRY;
+    this.semantic = options.semantic;
   }
 
   async search(input: GroundingSearchInput): Promise<SearchResult> {
     const backend = this.resolveBackend(input.backend);
     const retriever = await this.getRetriever(backend);
     const { backend: _backend, ...searchArgs } = input;
-    return { ...retriever.search(searchArgs), backend };
+    return { ...(await this.runSearch(retriever, backend, searchArgs)), backend };
   }
 
   async answer(
@@ -93,10 +101,10 @@ export class GroundingApplicationService {
         this.telemetry.span("gke.retrieve", { "gke.retrieval.backend": backend }, async () => {
           const { backend: _backend, ...searchArgs } = args;
           const result = {
-            ...retriever.search({
+            ...(await this.runSearch(retriever, backend, {
               ...searchArgs,
               ...(allowedPaths ? { allowedPaths: [...allowedPaths] } : {}),
-            }),
+            })),
             backend,
           };
           this.telemetry.annotate(retrievalAttributes(result));
@@ -156,6 +164,17 @@ export class GroundingApplicationService {
     };
   }
 
+  private async runSearch(
+    retriever: KbRetriever,
+    backend: RetrievalBackend,
+    args: SearchArgs,
+  ): Promise<SearchResult> {
+    const semantic = backend === "sqlite" && this.semantic ? await this.semantic() : null;
+    if (!semantic) return retriever.search(args);
+    const { hybridSearch } = await import("./semantic/hybrid-search.js");
+    return hybridSearch(retriever, semantic, args);
+  }
+
   private resolveBackend(value: unknown): RetrievalBackend {
     return value === undefined || value === null || value === ""
       ? this.defaultBackend
@@ -211,5 +230,6 @@ function retrievalAttributes(result: SearchResult) {
     "gke.retrieval.unique_sources": result.signals?.uniqueSources,
     "gke.retrieval.cache_hit": result.metrics?.cache?.hit,
     "gke.retrieval.latency_ms": result.metrics?.latencyMs,
+    "gke.retrieval.semantic": Boolean(result.wordEvidence),
   });
 }
