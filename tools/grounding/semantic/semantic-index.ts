@@ -1,6 +1,11 @@
 import type { ChunkRecord, KbRetriever } from "../types.js";
 import type { PassageJudge, TextEmbedder } from "./models.js";
 import { VectorStore, vectorKey, vectorPathFor } from "./vector-store.js";
+import {
+  authorizeWorkspaceRuntimePath,
+  authorizeWorkspaceWrite,
+} from "../../workspaces/path-policy.js";
+import type { WorkspaceContext } from "../../workspaces/types.js";
 
 /** Which passages a search may see; applied before any passage is ranked. */
 export interface SemanticFilter {
@@ -50,6 +55,8 @@ export class SemanticIndex {
   constructor(
     readonly embedder: TextEmbedder,
     private readonly options: {
+      /** Its path policy guards the vector file, as it does the search index. */
+      workspace?: WorkspaceContext;
       writable?: boolean;
       vectorPath?: string;
       /** Told once about each problem that makes search fall back to words. */
@@ -129,7 +136,7 @@ export class SemanticIndex {
     if (!retriever.listChunks) {
       throw new Error("Semantic search needs the sqlite retrieval backend.");
     }
-    const store = this.openStore(retriever);
+    const store = await this.openStore(retriever);
     if (!store?.writable) {
       store?.close();
       throw new Error("The workspace is read-only, so passage vectors cannot be stored.");
@@ -166,7 +173,7 @@ export class SemanticIndex {
   async coverage(retriever: KbRetriever): Promise<{ passages: number; embedded: number }> {
     if (!retriever.listChunks) return { passages: 0, embedded: 0 };
     const { chunks } = retriever.listChunks();
-    const store = this.openStore(retriever, false);
+    const store = await this.openStore(retriever, false);
     const known = store?.readAll() ?? new Map<string, Uint8Array>();
     store?.close();
     const embedded = chunks.filter((chunk) =>
@@ -194,7 +201,7 @@ export class SemanticIndex {
     const { dimensions } = this.embedder;
     const vectors = new Float32Array(chunks.length * dimensions);
     const present = new Uint8Array(chunks.length);
-    const store = this.openStore(retriever);
+    const store = await this.openStore(retriever);
     try {
       const known = store?.readAll() ?? new Map<string, Uint8Array>();
       const missing: Array<{ index: number; key: string; text: string }> = [];
@@ -231,10 +238,18 @@ export class SemanticIndex {
     }
   }
 
-  private openStore(retriever: KbRetriever, writable = this.options.writable !== false) {
+  private async openStore(retriever: KbRetriever, wanted = true): Promise<VectorStore | null> {
+    const { workspace } = this.options;
+    const writable = wanted && this.options.writable !== false && !workspace?.readOnly;
     const indexPath = String(retriever.meta.cachePath || "");
     const file = this.options.vectorPath || (indexPath ? vectorPathFor(indexPath) : "");
-    const store = file ? VectorStore.open(file, { writable }) : null;
+    if (!file) return null;
+    if (workspace) {
+      if (writable) await authorizeWorkspaceWrite(workspace, file);
+      else await authorizeWorkspaceRuntimePath(workspace, file);
+    }
+    // SQLite itself refuses links on the -wal, -shm and -journal files next to it.
+    const store = VectorStore.open(file, { writable });
     if (store?.replacedDamaged) {
       this.report('The passage vectors were damaged and start again. Run "gke semantic build".');
     }
