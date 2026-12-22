@@ -40,6 +40,14 @@ const WEIGHTS = {
   bias: -4.5,
 };
 const MAX_WORDS = 10;
+/** Below this the model finds that the passage does not answer the question. */
+const REJECTED_SCORE = -4;
+/** From here on the model is sure; only then can an answer be labelled high. */
+const SURE_SCORE = 2;
+/** Below this, the notes more likely miss the question than answer it. */
+export const MIN_ANSWER_LIKELIHOOD = 0.5;
+/** From here on, about 19 of 20 answers were right (docs/retrieval-quality.md). */
+export const HIGH_ANSWER_LIKELIHOOD = 0.88;
 /** Passages sharing this much of their words are copies: they confirm, not compete. */
 const COPY_OVERLAP = 0.7;
 
@@ -56,7 +64,12 @@ export async function judgeCandidates(
   question: string,
   candidates: readonly Candidate[],
   evidence: { rarityCoverage: number; askedWords: number },
-): Promise<{ notes: JudgedNote[]; answerLikelihood: number }> {
+): Promise<{
+  notes: JudgedNote[];
+  answerLikelihood: number;
+  /** The first two notes hold the same passage with different numbers. */
+  disputed: boolean;
+}> {
   const scores = await judge.score(
     question,
     candidates.flatMap((note) => note.passages),
@@ -73,28 +86,68 @@ export async function judgeCandidates(
     return { note, score, passage: own.indexOf(score) };
   });
   const byScore = [...read].sort((a, b) => b.score - a.score);
-  const place = new Map(byScore.map((item, index) => [item, index]));
-  const value = (item: ReadNote) =>
-    fusedRank(item.note) + JUDGE_SHARE / (RANK_OFFSET + place.get(item)!);
-  const ordered = [...read].sort(
-    (a, b) => value(b) - value(a) || a.note.path.localeCompare(b.note.path),
-  );
+  // Copies of a passage are one note under several names. They share the best
+  // place any of them has, so that adding a copy changes nothing.
+  const groups: ReadNote[][] = [];
+  for (const item of byScore) {
+    const group = groups.find(([head]) => overlap(head!, item) >= COPY_OVERLAP);
+    if (group) group.push(item);
+    else groups.push([item]);
+  }
+  const ranked = groups.map((notes, place) => {
+    const wordRank = rankWithoutCopies(notes, groups, "wordRank");
+    const meaningRank = rankWithoutCopies(notes, groups, "meaningRank");
+    return {
+      notes: [...notes].sort(
+        (a, b) => fusedRank(b.note) - fusedRank(a.note) || a.note.path.localeCompare(b.note.path),
+      ),
+      score: notes[0]!.score,
+      agree: wordRank < AGREE_WITHIN && meaningRank < AGREE_WITHIN,
+      value: fusedRank({ wordRank, meaningRank }) + JUDGE_SHARE / (RANK_OFFSET + place),
+    };
+  });
+  const ordered = [...ranked].sort((a, b) => b.value - a.value);
   const first = ordered[0];
-  const agree =
-    (first?.note.wordRank ?? MISSING_RANK) < AGREE_WITHIN &&
-    (first?.note.meaningRank ?? MISSING_RANK) < AGREE_WITHIN;
-  const rival = first && byScore.find((item) => item !== first && !isCopy(item, first));
+  const rival = ranked.find((group) => group !== first);
+  const score = first?.score ?? UNRELATED;
   const logit =
     WEIGHTS.bias +
-    WEIGHTS.score * (first?.score ?? UNRELATED) +
-    WEIGHTS.lead * ((first?.score ?? UNRELATED) - (rival?.score ?? UNRELATED)) +
+    WEIGHTS.score * score +
+    WEIGHTS.lead * (score - (rival?.score ?? UNRELATED)) +
     WEIGHTS.rareWords * evidence.rarityCoverage +
     WEIGHTS.words * Math.min(evidence.askedWords, MAX_WORDS) +
-    (agree ? WEIGHTS.agree : 0);
+    (first?.agree ? WEIGHTS.agree : 0);
+  let likelihood = 1 / (1 + Math.exp(-logit));
+  // The other signals cannot outvote what the model read.
+  const disputed = disagree(first?.notes ?? []);
+  if (score < SURE_SCORE || disputed)
+    likelihood = Math.min(likelihood, HIGH_ANSWER_LIKELIHOOD - 0.01);
+  if (score < REJECTED_SCORE) likelihood = Math.min(likelihood, MIN_ANSWER_LIKELIHOOD - 0.01);
   return {
-    notes: ordered.map(({ note, passage }) => ({ path: note.path, passage })),
-    answerLikelihood: Number((1 / (1 + Math.exp(-logit))).toFixed(3)),
+    notes: ordered.flatMap(({ notes }) =>
+      notes.map(({ note, passage }) => ({ path: note.path, passage })),
+    ),
+    answerLikelihood: Number(likelihood.toFixed(3)),
+    disputed,
   };
+}
+
+/** The best rank in a group of copies, counting other notes' copies once. */
+function rankWithoutCopies(
+  group: readonly ReadNote[],
+  groups: readonly ReadNote[][],
+  list: "wordRank" | "meaningRank",
+): number {
+  const best = (notes: readonly ReadNote[]) =>
+    Math.min(...notes.map(({ note }) => note[list] ?? MISSING_RANK));
+  const rank = best(group);
+  if (rank === MISSING_RANK) return rank;
+  const ahead = groups
+    .filter((other) => other !== group)
+    .flatMap((other) =>
+      other.filter(({ note }) => (note[list] ?? MISSING_RANK) < rank && note[list] !== best(other)),
+    );
+  return rank - ahead.length;
 }
 
 interface ReadNote {
@@ -103,15 +156,28 @@ interface ReadNote {
   passage: number;
 }
 
-/** The same text under another name, for example in a digest or a backup. */
-function isCopy(a: ReadNote, b: ReadNote): boolean {
-  const [one, two] = [a, b].map(({ note, passage }) => {
-    const [, ...text] = (note.passages[passage] ?? "").split("\n");
-    return new Set(foldText(text.join("\n")).match(/[\p{L}\p{N}]+/gu) ?? []);
-  });
+const wordsOf = ({ note, passage }: ReadNote): Set<string> => {
+  const [, ...text] = (note.passages[passage] ?? "").split("\n");
+  return new Set(foldText(text.join("\n")).match(/[\p{L}\p{N}]+/gu) ?? []);
+};
+
+/** Which share of their words two passages have in common. */
+function overlap(a: ReadNote, b: ReadNote): number {
+  const [one, two] = [wordsOf(a), wordsOf(b)];
   let shared = 0;
-  for (const word of one!) if (two!.has(word)) shared += 1;
-  return shared > 0 && shared / (one!.size + two!.size - shared) >= COPY_OVERLAP;
+  for (const word of one) if (two.has(word)) shared += 1;
+  return shared ? shared / (one.size + two.size - shared) : 0;
+}
+
+/** Copies with different numbers: an old version may say 45 minutes, the new one 10. */
+function disagree(copies: readonly ReadNote[]): boolean {
+  const numbers = copies.map((copy) =>
+    [...wordsOf(copy)]
+      .filter((word) => /\p{N}/u.test(word))
+      .sort()
+      .join(" "),
+  );
+  return new Set(numbers).size > 1;
 }
 
 const words = (text: string) => new Set(text.split(" "));
@@ -120,11 +186,16 @@ const ENGLISH = words(
     "could should would will may must has have had be been for from with without by at as it its " +
     "this that these those my our your their his her you we they if or not on any there",
 );
+/** Words of other languages that English text does not use. */
 const OTHER = words(
-  "el los las del que en un una es por para como cuando donde cuanto cual quien se lo al mi mis " +
-    "tu su hay esta y o con der das und ist sind wie viele kann ich ein eine einen einem einer im " +
-    "auf fuer mit von zu wann wo wer wen warum wir nicht bei oder dem den des wird haben ueber aus " +
-    "les le la est dans avec pour quand comment qui quel quelle sur ou et du mon ma notre nos",
+  "el los del que una por para como cuando donde cuanto cual quien mis esta der das und ist sind " +
+    "wie viele kann ich ein eine einen einem einer auf fuer mit von wann wer wen warum wir nicht " +
+    "bei oder dem den wird haben ueber aus les est dans avec pour quand comment qui quel quelle " +
+    "notre nos kostet cuesta",
+);
+/** Short ones that also occur in English ("LA office", "du -sh"): two are needed. */
+const MAYBE_OTHER = words(
+  "la las le un se lo al mi tu su hay es y o con im zu wo des on sur ou et du mon ma was",
 );
 
 /**
@@ -136,7 +207,11 @@ export function readsAsEnglish(question: string): boolean {
   let other = 0;
   for (const word of foldText(question).split(/[^a-z]+/)) {
     if (ENGLISH.has(word)) english += 1;
-    if (OTHER.has(word)) other += 1;
+    if (OTHER.has(word)) other += 2;
+    else if (MAYBE_OTHER.has(word)) other += 1;
   }
-  return !/[^\p{Script=Latin}\p{P}\p{S}\p{N}\p{Z}\p{C}]/u.test(question) && other <= english;
+  return (
+    !/[^\p{Script=Latin}\p{P}\p{S}\p{N}\p{Z}\p{C}]/u.test(question) &&
+    (other < 2 || other / 2 < english)
+  );
 }

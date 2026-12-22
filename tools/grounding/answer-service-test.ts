@@ -651,7 +651,51 @@ async function testFastTermAndTopicPaths(): Promise<void> {
   assert.equal(searchCalls, 0);
 }
 
+/** The reply carries whole passages: a single line often lacks the fact asked for. */
+async function testReplyCarriesThePassage(): Promise<void> {
+  const evidence = [hit(0), hit(1), hit(2), hit(3)];
+  const ask = (extra: Partial<SearchResult>, signals?: SearchResult["signals"]) =>
+    answerGrounded(
+      { question: "Explain capture routing", responseMode: "curate", strict: true },
+      {
+        search: async () => ({
+          ...result(evidence),
+          ...extra,
+          ...(signals ? { signals } : {}),
+        }),
+        listDocuments: async () => [],
+        passageText: (found) => `Whole passage of ${found.path}\n\nwith a second line`,
+        now: clock(),
+      },
+    );
+  const passageOf = (answer: string, index: number) =>
+    answer.includes(
+      `${evidence[index]!.path}:${evidence[index]!.lineNumber}\n> Whole passage of ${evidence[index]!.path}\n>\n> with a second line`,
+    );
+
+  const byWords = await ask({});
+  assert.ok(passageOf(byWords.answer, 0) && !passageOf(byWords.answer, 1));
+
+  const judged = await ask({ answerLikelihood: 0.95 });
+  assert.ok(judged.answer.startsWith(evidence[0]!.path), "nothing before the approved passage");
+  assert.ok(!passageOf(judged.answer, 1));
+  assert.match(judged.answer, /not part of this answer:\n- /);
+
+  const disputed = await ask({ answerLikelihood: 0.8, answerDisputed: true });
+  assert.match(disputed.answer, /different numbers/);
+  assert.ok(passageOf(disputed.answer, 0) && passageOf(disputed.answer, 1));
+
+  const refused = await ask({ answerLikelihood: 0.2 });
+  assert.equal(refused.abstained, true);
+  assert.deepEqual(
+    [0, 1, 2, 3].map((index) => passageOf(refused.answer, index)),
+    [true, true, true, false],
+    "after a refusal the reader has to judge, so three are shown",
+  );
+}
+
 async function main(): Promise<void> {
+  await testReplyCarriesThePassage();
   await testNoEvidenceAndForwarding();
   await testEvidenceGate();
   await testDirectExtractiveAnswer();

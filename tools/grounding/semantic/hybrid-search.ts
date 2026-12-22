@@ -74,7 +74,7 @@ async function addByMeaning(
   if (judged) {
     const seen = new Set(judged.hits.map((hit) => hit.path));
     const rest = combine([...wordHits.keys()], [...byMeaning.keys()]).filter((p) => !seen.has(p));
-    return result([...judged.hits, ...hitsFor(rest)].slice(0, limit), judged.answerLikelihood);
+    return result([...judged.hits, ...hitsFor(rest)].slice(0, limit), judged);
   }
   return result(hitsFor(combine([...wordHits.keys()], [...byMeaning.keys()]).slice(0, limit)));
 
@@ -90,7 +90,7 @@ async function addByMeaning(
     return order.flatMap((path) => wordHits.get(path) ?? meaningHits.get(path) ?? []);
   }
 
-  function result(found: SearchHit[], answerLikelihood?: number): SearchResult | null {
+  function result(found: SearchHit[], verdict?: Verdict): SearchResult | null {
     // The index was rebuilt in between: the word result is complete and current.
     if (!found.length) return null;
     const hits = found.map((hit) => {
@@ -103,9 +103,19 @@ async function addByMeaning(
       hitCount: hits.length,
       metrics: { ...words.metrics, latencyMs: words.metrics.latencyMs + (Date.now() - startedAt) },
       wordEvidence: { hits: words.hits, signals: words.signals },
-      ...(answerLikelihood === undefined ? {} : { answerLikelihood }),
+      ...(verdict
+        ? {
+            answerLikelihood: verdict.answerLikelihood,
+            ...(verdict.disputed ? { answerDisputed: true } : {}),
+          }
+        : {}),
     };
   }
+}
+
+interface Verdict {
+  answerLikelihood: number;
+  disputed: boolean;
 }
 
 /** Let the judge read the best notes of both lists; null where it does not apply. */
@@ -116,7 +126,7 @@ async function readBest(
   words: SearchResult,
   wordHits: Map<string, SearchHit>,
   ranking: SemanticRanking,
-): Promise<{ hits: SearchHit[]; answerLikelihood: number } | null> {
+): Promise<({ hits: SearchHit[] } & Verdict) | null> {
   const { judge } = semantic;
   const { rarityCoverage, askedWords } = words.signals;
   if (!judge || !retriever.getPassageText || !readsAsEnglish(words.query)) return null;
@@ -153,11 +163,11 @@ async function readBest(
     }));
   if (!candidates.length) return null;
   try {
-    const { notes, answerLikelihood } = await judgeCandidates(judge, words.query, candidates, {
+    const { notes, ...verdict } = await judgeCandidates(judge, words.query, candidates, {
       rarityCoverage,
       askedWords,
     });
-    return { hits: notes.map((note) => passages.get(note.path)![note.passage]), answerLikelihood };
+    return { hits: notes.map((note) => passages.get(note.path)![note.passage]), ...verdict };
   } catch (error) {
     semantic.report(error);
     return null;

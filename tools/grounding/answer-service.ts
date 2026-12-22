@@ -5,6 +5,7 @@ import { normalizeScalar, parsePositiveInt } from "./document-core.js";
 import { DEFAULT_DOMAIN_PROFILE, resolveModeAlias } from "../workspaces/domain-profile.js";
 import type { DomainProfile } from "../workspaces/types.js";
 import type { IndexedDocument, SearchArgs, SearchHit, SearchResult } from "./types.js";
+import { HIGH_ANSWER_LIKELIHOOD, MIN_ANSWER_LIKELIHOOD } from "./semantic/answer-judge.js";
 import { asksForDefinition, foldText, wordStem } from "./word-match.js";
 
 const DEFAULT_LIMIT = 8;
@@ -141,6 +142,8 @@ export interface GroundedAnswerDependencies {
   listDocuments: (paths?: readonly string[]) => Promise<IndexedDocument[]>;
   /** Whether any indexed note contains a named term; enables the named-term gate. */
   containsTerm?: (text: string) => boolean | Promise<boolean>;
+  /** The whole passage a hit was cut from; the reply then carries it. */
+  passageText?: (hit: SearchHit) => string | Promise<string>;
   now?: () => number;
   domain?: DomainProfile;
 }
@@ -281,6 +284,21 @@ export async function answerGrounded(
           dependencies.listDocuments,
           gate.measured.answerLikelihood === undefined ? undefined : bestEvidence[0]?.path,
         );
+  // Single lines lose the fact a passage states, so the reader gets the passage:
+  // of the approved note, or of the note the lines come from. After a refusal the
+  // three closest are shown in full, as the reader has to judge them.
+  const judged = gate.measured.answerLikelihood !== undefined;
+  const quotedPath = directAnswerLines[0]?.citation.path ?? bestEvidence[0]?.path;
+  const toRead = shouldAbstain
+    ? firstPerNote(bestEvidence).slice(0, PASSAGES_AFTER_REFUSAL)
+    : searchResult.answerDisputed && judged
+      ? firstPerNote(bestEvidence).slice(0, 2)
+      : bestEvidence.filter((hit) => hit.path === quotedPath).slice(0, 1);
+  const passages = await readPassages(toRead, dependencies.passageText);
+  const shown = new Set(passages.map(({ hit }) => hit));
+  const passageBlocks = passages.map(
+    ({ hit, text }) => `${hit.path}:${hit.lineNumber}\n${quoteBlock(text)}`,
+  );
   let answer: string;
 
   if (shouldAbstain) {
@@ -293,7 +311,15 @@ export async function answerGrounded(
       "- These are the closest notes; it is not confirmed that they answer the question. Read them before concluding: the answer can be there in other words. If it is not, say that the notes do not cover it.\n" +
       "- If you know the specific record, project, or term, name it. Capture the answer once you know it.\n" +
       "\nBest matching local evidence:\n" +
-      evidenceBullets.map((line) => `- ${line}`).join("\n") +
+      [
+        ...passageBlocks,
+        evidenceBullets
+          .filter((_, index) => !shown.has(bestEvidence[index]!))
+          .map((line) => `- ${line}`)
+          .join("\n"),
+      ]
+        .filter(Boolean)
+        .join("\n\n") +
       "\n\nNote: Strict mode avoids weakly-grounded synthesis.";
   } else if (confidence.label === "low") {
     answer =
@@ -303,10 +329,28 @@ export async function answerGrounded(
       "\nBest matching local evidence:\n" +
       evidenceBullets.map((line) => `- ${line}`).join("\n") +
       "\n\nNote: This output is extractive and intentionally conservative.";
+  } else if (judged && passageBlocks.length) {
+    // Only the approved passage is the answer; the rest is named as what it is.
+    const others = firstPerNote(bestEvidence)
+      .filter((hit) => !shown.has(hit))
+      .slice(0, 3)
+      .map((hit) => `- ${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
+    answer = [
+      ...(searchResult.answerDisputed
+        ? ["Two versions of this passage give different numbers. Check which one is current."]
+        : []),
+      ...passageBlocks,
+      ...(others.length
+        ? [`Other close notes, not part of this answer:\n${others.join("\n")}`]
+        : []),
+    ].join("\n\n");
   } else {
-    answer = directAnswerLines.length
-      ? directAnswerLines.map(({ text }) => `- ${text}`).join("\n")
-      : evidenceBullets.map((line) => `- ${line}`).join("\n");
+    answer = [
+      directAnswerLines.length
+        ? directAnswerLines.map(({ text }) => `- ${text}`).join("\n")
+        : evidenceBullets.map((line) => `- ${line}`).join("\n"),
+      ...passageBlocks,
+    ].join("\n\n");
   }
 
   // Cite the extracted lines first, while retaining evidence from other records
@@ -1124,10 +1168,33 @@ function assessGrounding(
   };
 }
 
-/** Below this, the notes more likely miss the question than answer it. */
-const MIN_ANSWER_LIKELIHOOD = 0.5;
-/** From here on, about 19 of 20 answers were right (docs/retrieval-quality.md). */
-const HIGH_ANSWER_LIKELIHOOD = 0.88;
+const PASSAGES_AFTER_REFUSAL = 3;
+const MAX_PASSAGE_CHARS = 1200;
+
+function firstPerNote(hits: readonly SearchHit[]): SearchHit[] {
+  return hits.filter((hit, index) => hits.findIndex(({ path }) => path === hit.path) === index);
+}
+
+async function readPassages(
+  hits: readonly SearchHit[],
+  passageText: GroundedAnswerDependencies["passageText"],
+): Promise<{ hit: SearchHit; text: string }[]> {
+  if (!passageText) return [];
+  const read = await Promise.all(
+    hits.map(async (hit) => ({ hit, text: (await passageText(hit)).trim() })),
+  );
+  return read.filter(({ text }) => text);
+}
+
+/** As a Markdown quote: note text stays apart from what GKE says about it. */
+function quoteBlock(text: string): string {
+  const cut = text.length > MAX_PASSAGE_CHARS ? `${text.slice(0, MAX_PASSAGE_CHARS)} …` : text;
+  return cut
+    .replace(/\n{3,}/g, "\n\n")
+    .split("\n")
+    .map((line) => `> ${line}`.trimEnd())
+    .join("\n");
+}
 
 /** What a model read in the passages replaces what the word rules guess about them. */
 function applyJudgement(

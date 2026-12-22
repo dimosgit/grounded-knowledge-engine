@@ -69,7 +69,10 @@ The uniqueparitytoken appears in this evidence line.
     getDocumentTitle(body, "kb/Dunst.md", frontmatter);
   assert.equal(titled("# Installation\n", { title: "Dunst notifications" }), "Dunst notifications");
   assert.equal(titled("# Installation\n", { title: "" }), "Installation");
-  assert.equal(titled("# Installation\n\ntext\n\n# Usage\n"), "Dunst", "sections, not a name");
+  assert.equal(titled("Intro.\n\n# Installation\n\n# Usage\n"), "Dunst", "sections, not a name");
+  assert.equal(titled("\n# Deal Desk #\n\ntext\n\n# Contact\n"), "Deal Desk", "starts with it");
+  assert.equal(titled("Deal Desk\n=====\n\ntext\n"), "Deal Desk");
+  assert.equal(titled("Text\n````md\n```\n# inner\n```\n````\n# Outer\n"), "Outer");
   assert.equal(titled("Text\n```sh\n# install it\nmake\n```\n"), "Dunst", "a comment in code");
   assert.equal(titled("```sh\n# a\n~~~\n# b\n```\n# Real name\n"), "Real name");
   assert.equal(inferSourceKind("kb/topics/alpha.md"), "kb-topic");

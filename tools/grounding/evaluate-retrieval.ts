@@ -528,6 +528,7 @@ export async function evaluateRetrieval(options: {
           paths && retriever.getDocumentsByPath
             ? retriever.getDocumentsByPath(paths)
             : retriever.getDocuments(),
+        passageText: (hit) => retriever.getPassageText?.(hit) ?? "",
         containsTerm: retriever.containsTerm
           ? (text: string) => retriever.containsTerm!(text)
           : undefined,

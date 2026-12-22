@@ -772,6 +772,9 @@ function createRetriever(indexed: RetrieverIndex, options: ResolvedRetrieverOpti
     getDocuments,
     getDocument,
     containsTerm,
+    getPassageText: (hit) =>
+      chunks.find((chunk) => chunk.path === hit.path && chunk.endLine + 1 === hit.endLine)?.text ??
+      "",
     getStats,
     meta: {
       scanRoots: options.scanRoots,

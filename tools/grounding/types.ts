@@ -221,6 +221,8 @@ export interface SearchResult {
    * model read the best passages. It then decides instead of the word rules.
    */
   answerLikelihood?: number;
+  /** The first two notes hold the same passage with different numbers. */
+  answerDisputed?: boolean;
   debug?: SearchDebug;
 }
 

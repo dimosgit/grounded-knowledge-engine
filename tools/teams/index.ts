@@ -41,6 +41,7 @@ export class Snapshot {
         search: async (args) => ({ ...r.search(args), backend: "sqlite" }),
         listDocuments: async (paths) =>
           paths && r.getDocumentsByPath ? r.getDocumentsByPath(paths) : r.getDocuments(),
+        passageText: (hit) => r.getPassageText?.(hit) ?? "",
         containsTerm: (term) => r.containsTerm!(term),
       },
     );

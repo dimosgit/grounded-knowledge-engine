@@ -111,6 +111,7 @@ export class GroundingApplicationService {
           return result;
         }),
       listDocuments,
+      passageText: (hit) => retriever.getPassageText?.(hit) ?? "",
       containsTerm: retriever.containsTerm
         ? (text: string) => retriever.containsTerm!(text)
         : undefined,

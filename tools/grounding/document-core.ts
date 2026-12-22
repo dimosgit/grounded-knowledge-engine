@@ -138,9 +138,9 @@ export function parseFrontmatter(raw: string): ParsedFrontmatter {
 }
 
 /**
- * A note's name: its `title` field, else its one top-level heading, else its file
- * name. Several top-level headings are sections ("# Install", "# Usage"), and a
- * "#" line inside a code block is a comment; neither names the note.
+ * A note's name: its `title` field, else the top-level heading it starts with, else
+ * its only one, else its file name. Several headings further down are sections, and
+ * a "#" line inside a code block is a comment; neither names the note.
  */
 export function getDocumentTitle(
   body: string,
@@ -149,17 +149,25 @@ export function getDocumentTitle(
 ): string {
   const named = typeof frontmatter.title === "string" ? frontmatter.title.trim() : "";
   if (named) return named;
-  const headings: string[] = [];
+  const lines = body.split(/\r?\n/);
+  const start = lines.findIndex((line) => line.trim());
+  if (/^=+[ \t]*$/.test(lines[start + 1] ?? "") && lines[start]) return lines[start].trim();
+  const headings = new Set<string>();
   let fence = "";
-  for (const line of body.split(/\r?\n/)) {
-    const marker = /^ {0,3}(```|~~~)/.exec(line)?.[1] ?? "";
-    if (marker && (!fence || fence === marker)) fence = fence ? "" : marker;
-    // Spaces or tabs only after "#", then a visible character.
-    const heading = fence ? null : /^#[ \t]+(\S.*)$/.exec(line);
-    if (heading?.[1]) headings.push(heading[1].trim());
-    if (headings.length > 1) break;
+  for (const [index, line] of lines.entries()) {
+    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1] ?? "";
+    if (!fence) fence = marker;
+    else if (marker.startsWith(fence) && line.trim() === marker) fence = "";
+    if (fence || marker || !/^#[ \t]/.test(line)) continue;
+    const heading = line
+      .slice(1)
+      .trim()
+      .replace(/[ \t]+#+$/, "");
+    if (!heading) continue;
+    if (index === start) return heading;
+    headings.add(heading);
   }
-  if (headings.length === 1) return headings[0]!;
+  if (headings.size === 1) return [...headings][0]!;
   return path.basename(relPath, path.extname(relPath));
 }
 

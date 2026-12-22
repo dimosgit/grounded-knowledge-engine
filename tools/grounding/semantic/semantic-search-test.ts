@@ -262,6 +262,48 @@ try {
     ).answerLikelihood;
   assert.ok((await withThird(`${text}.`)) > (await withThird("Mako is another daemon")));
 
+  // Copies of other notes do not push a note down, and versions that disagree are shown.
+  const ranksWithCopies = (copies: number) =>
+    judgeCandidates(
+      { score: async (_question, passages) => passages.map((_, index) => (index ? -6 : 5)) },
+      "q",
+      [
+        { path: "a", wordRank: 1 + copies, meaningRank: 1 + copies, passages: [`A\n${text}`] },
+        ...Array.from({ length: 1 + copies }, (_, index) => ({
+          path: `b${index}`,
+          wordRank: index,
+          meaningRank: index,
+          passages: ["B\nlunch is served at noon in the canteen"],
+        })),
+      ],
+      { rarityCoverage: 0.6, askedWords: 2 },
+    );
+  assert.equal(
+    (await ranksWithCopies(4)).answerLikelihood,
+    (await ranksWithCopies(0)).answerLikelihood,
+  );
+  const barrier = (minutes: number) =>
+    `The parking garage barrier closes after ${minutes} minutes, so ring the desk if locked in`;
+  const versions = async (old: number) =>
+    judgeCandidates(
+      { score: async () => [9, 9] },
+      "q",
+      [
+        { path: "now", wordRank: 0, meaningRank: 0, passages: [`Parking\n${barrier(10)}`] },
+        { path: "old", wordRank: 1, meaningRank: 1, passages: [`Parking\n${barrier(old)}`] },
+      ],
+      { rarityCoverage: 1, askedWords: 6 },
+    );
+  assert.equal((await versions(10)).disputed, false);
+  assert.ok((await versions(10)).answerLikelihood > 0.95);
+  assert.equal((await versions(45)).disputed, true);
+  assert.ok((await versions(45)).answerLikelihood < 0.88, "not labelled high");
+  // The model's clear no is final, and only its clear yes can be labelled high.
+  const opinion = (score: number) => likelihood([score, -11], { rarityCoverage: 1, askedWords: 9 });
+  assert.ok((await opinion(-6)) < 0.5);
+  assert.ok((await opinion(0)) < 0.88);
+  assert.ok((await opinion(6)) > 0.88);
+
   // The verdict is about the first note: a better one below it does not count for it.
   const outvoted = await judgeCandidates(
     { score: async () => [-4, 5] },
