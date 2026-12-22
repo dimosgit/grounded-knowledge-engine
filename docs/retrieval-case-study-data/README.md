@@ -19,7 +19,7 @@ vaults. A result says whether the reply held the fact.
 - `questions.json`: the file as it was before the first search. `expectedPathPatterns`
   are the notes that hold the answer, empty for a question without one. `fact` is a
   regular expression for the fact.
-  In round 2 the text of one question and the name of its note are withheld: they hold a
+  In round 2 the text of one question and the name of one note are withheld: they hold a
   word that this repository's text scan blocks. So that file no longer has its first
   checksum (`d92590b8…`). The counts are not affected. Round 1 had no checksum.
 - `corrections.json`: what was corrected after the first run, for every version
