@@ -76,7 +76,7 @@ export async function judgeCandidates(
   );
   if (
     scores.length < candidates.flatMap((note) => note.passages).length ||
-    scores.some(Number.isNaN)
+    !scores.every(Number.isFinite)
   )
     throw new Error("The model that judges answers returned no usable scores.");
   let at = 0;
@@ -99,7 +99,10 @@ export async function judgeCandidates(
     const meaningRank = rankWithoutCopies(notes, groups, "meaningRank");
     return {
       notes: [...notes].sort(
-        (a, b) => fusedRank(b.note) - fusedRank(a.note) || a.note.path.localeCompare(b.note.path),
+        (a, b) =>
+          fusedRank(b.note) - fusedRank(a.note) ||
+          a.note.path.length - b.note.path.length ||
+          a.note.path.localeCompare(b.note.path),
       ),
       score: notes[0]!.score,
       agree: wordRank < AGREE_WITHIN && meaningRank < AGREE_WITHIN,

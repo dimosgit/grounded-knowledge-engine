@@ -994,6 +994,11 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     };
   }
 
+  function getNoteChunkIds(path: string): number[] {
+    const rows = db.prepare("SELECT id FROM chunks WHERE path = ? ORDER BY id").all(path);
+    return rows.map((row) => Number(row.id));
+  }
+
   function getPassageText(hit: Pick<SearchHit, "path" | "endLine">): string {
     const row = db
       .prepare("SELECT text FROM chunks WHERE path = ? AND end_line = ? LIMIT 1")
@@ -1095,6 +1100,7 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     containsTerm: (text) => read(() => containsTerm(text)),
     listChunks: () => read(listChunks),
     getBuildId: () => read(() => String(buildId)),
+    getNoteChunkIds: (path) => read(() => getNoteChunkIds(path)),
     getPassageText: (hit) => read(() => getPassageText(hit)),
     getChunkHits: (build, ids, args) => read(() => getChunkHits(build, ids, args)),
     getStats: () => read(getStats),

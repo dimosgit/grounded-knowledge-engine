@@ -15,6 +15,12 @@ const DEFAULT_LIMIT = 8;
 const MEANING_READ_POOL = 20;
 /** Notes the judge reads, up to two passages each: 0.2 to 0.5 s on a laptop. */
 const NOTES_READ = 10;
+/** The first notes are read further, as the fact is often a few passages away. */
+const NOTES_READ_FURTHER = 3;
+/** Passages read of each of them; those with the asked words first. */
+const PASSAGES_PER_NOTE = 12;
+/** Passages in a reply: with three, 9 of 10 replies held the fact, with one 7 of 10. */
+const PASSAGES_IN_REPLY = 3;
 
 /**
  * Search by words, and add notes that say the same in other words.
@@ -107,6 +113,7 @@ async function addByMeaning(
         ? {
             answerLikelihood: verdict.answerLikelihood,
             ...(verdict.disputed ? { answerDisputed: true } : {}),
+            answerPassages: verdict.passages,
           }
         : {}),
     };
@@ -116,6 +123,8 @@ async function addByMeaning(
 interface Verdict {
   answerLikelihood: number;
   disputed: boolean;
+  /** The approved passage, then the next best of the first notes. */
+  passages: SearchHit[];
 }
 
 /** Let the judge read the best notes of both lists; null where it does not apply. */
@@ -167,10 +176,47 @@ async function readBest(
       rarityCoverage,
       askedWords,
     });
-    return { hits: notes.map((note) => passages.get(note.path)![note.passage]), ...verdict };
+    const hits = notes.map((note) => passages.get(note.path)![note.passage]);
+    const further = await readFurther(hits.slice(0, NOTES_READ_FURTHER));
+    // Two versions that disagree stay as they were compared.
+    if (hits[0] && further[0] && !verdict.disputed) hits[0] = further[0];
+    return { hits, ...verdict, passages: further };
   } catch (error) {
     semantic.report(error);
     return null;
+  }
+
+  /** The best passage of the first note, then the best others of all these notes. */
+  async function readFurther(notes: readonly SearchHit[]): Promise<SearchHit[]> {
+    const pool = notes.flatMap((hit) => {
+      const own = retriever.getChunkHits!(
+        ranking.buildId,
+        retriever.getNoteChunkIds?.(hit.path) ?? [],
+        args,
+      )
+        .filter(({ endLine }) => endLine !== hit.endLine)
+        .sort((a, b) => b.score - a.score || a.lineNumber - b.lineNumber);
+      return [hit, ...own.slice(0, PASSAGES_PER_NOTE - 1)];
+    });
+    const scores = await judge!.score(
+      words.query,
+      pool.map((hit) => `${hit.title}\n${retriever.getPassageText!(hit) || hit.snippet}`),
+    );
+    const byScore = pool
+      .map((hit, index) => ({ hit, score: scores[index] ?? -Infinity }))
+      .sort((a, b) => b.score - a.score)
+      .map(({ hit }) => hit);
+    const first = byScore.find(({ path }) => path === notes[0]?.path);
+    if (!first) return [];
+    // A copy of a passage adds nothing to the reply.
+    const texts = new Set([retriever.getPassageText!(first)]);
+    const others = byScore.filter((hit) => {
+      const text = retriever.getPassageText!(hit);
+      if (texts.has(text)) return false;
+      texts.add(text);
+      return true;
+    });
+    return [first, ...others].slice(0, PASSAGES_IN_REPLY);
   }
 }
 

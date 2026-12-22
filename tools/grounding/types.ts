@@ -223,6 +223,8 @@ export interface SearchResult {
   answerLikelihood?: number;
   /** The first two notes hold the same passage with different numbers. */
   answerDisputed?: boolean;
+  /** What to read for the answer: the approved passage, then the next best ones. */
+  answerPassages?: SearchHit[];
   debug?: SearchDebug;
 }
 
@@ -266,6 +268,8 @@ export interface KbRetriever {
    * must already have applied the search filters to the ids. Optional.
    */
   getChunkHits?(buildId: string, ids: readonly number[], args: SearchArgs): SearchHit[];
+  /** Ids of all passages of one note, in order, for `getChunkHits`. Optional. */
+  getNoteChunkIds?(path: string): number[];
   /** The whole passage a hit was cut from; empty when it is gone. Optional. */
   getPassageText?(hit: Pick<SearchHit, "path" | "endLine">): string;
   getStats(): RetrieverStats;

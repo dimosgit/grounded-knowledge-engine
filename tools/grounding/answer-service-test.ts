@@ -674,12 +674,39 @@ async function testReplyCarriesThePassage(): Promise<void> {
     );
 
   const byWords = await ask({});
-  assert.ok(passageOf(byWords.answer, 0) && !passageOf(byWords.answer, 1));
+  const [ownPart, nextPart] = byWords.answer.split(/Next closest passages.*:/);
+  assert.ok(passageOf(ownPart!, 0) && !passageOf(ownPart!, 1));
+  assert.ok(passageOf(nextPart!, 1) && passageOf(nextPart!, 2) && !passageOf(nextPart!, 3));
 
   const judged = await ask({ answerLikelihood: 0.95 });
   assert.ok(judged.answer.startsWith(evidence[0]!.path), "nothing before the approved passage");
-  assert.ok(!passageOf(judged.answer, 1));
-  assert.match(judged.answer, /not part of this answer:\n- /);
+  assert.ok(!passageOf(judged.answer.split(/Next closest passages.*:/)[0]!, 1));
+
+  const further = await ask({
+    answerLikelihood: 0.95,
+    answerPassages: [evidence[0]!, evidence[2]!],
+  });
+  assert.ok(further.answer.startsWith(evidence[0]!.path));
+  assert.ok(passageOf(further.answer.split(/Next closest passages.*:/)[1]!, 2));
+
+  // A code block that a passage opens or closes does not swallow the text after it.
+  const quoted = async (text: string) =>
+    (
+      await answerGrounded(
+        { question: "Explain capture routing", responseMode: "curate", strict: true },
+        {
+          search: async () => ({ ...result([evidence[0]!]), answerLikelihood: 0.95 }),
+          listDocuments: async () => [],
+          passageText: () => text,
+          now: clock(),
+        },
+      )
+    ).answer
+      .split("\n")
+      .slice(1)
+      .join("\n");
+  assert.equal(await quoted("run\n```bash\nls"), "> run\n> ```bash\n> ls\n> ```");
+  assert.equal(await quoted("ls\n```\nthen"), "> ```\n> ls\n> ```\n> then");
 
   const disputed = await ask({ answerLikelihood: 0.8, answerDisputed: true });
   assert.match(disputed.answer, /different numbers/);

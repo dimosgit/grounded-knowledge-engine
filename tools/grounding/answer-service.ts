@@ -285,17 +285,22 @@ export async function answerGrounded(
           gate.measured.answerLikelihood === undefined ? undefined : bestEvidence[0]?.path,
         );
   // Single lines lose the fact a passage states, so the reader gets the passage:
-  // of the approved note, or of the note the lines come from. After a refusal the
-  // three closest are shown in full, as the reader has to judge them.
+  // first of the approved note, or of the note the lines come from, then the next
+  // closest, as the fact is often in one of those.
   const judged = gate.measured.answerLikelihood !== undefined;
   const quotedPath = directAnswerLines[0]?.citation.path ?? bestEvidence[0]?.path;
-  const toRead = shouldAbstain
-    ? firstPerNote(bestEvidence).slice(0, PASSAGES_AFTER_REFUSAL)
-    : searchResult.answerDisputed && judged
+  const disputed = judged && searchResult.answerDisputed === true;
+  const toRead =
+    disputed && !shouldAbstain
       ? firstPerNote(bestEvidence).slice(0, 2)
-      : bestEvidence.filter((hit) => hit.path === quotedPath).slice(0, 1);
+      : judged && searchResult.answerPassages?.length
+        ? searchResult.answerPassages
+        : [
+            ...bestEvidence.filter((hit) => hit.path === quotedPath).slice(0, 1),
+            ...bestEvidence.filter((hit) => hit.path !== quotedPath),
+          ].slice(0, PASSAGES_SHOWN);
   const passages = await readPassages(toRead, dependencies.passageText);
-  const shown = new Set(passages.map(({ hit }) => hit));
+  const shown = new Set(passages.map(({ hit }) => hit.path));
   const passageBlocks = passages.map(
     ({ hit, text }) => `${hit.path}:${hit.lineNumber}\n${quoteBlock(text)}`,
   );
@@ -314,7 +319,7 @@ export async function answerGrounded(
       [
         ...passageBlocks,
         evidenceBullets
-          .filter((_, index) => !shown.has(bestEvidence[index]!))
+          .filter((_, index) => !shown.has(bestEvidence[index]!.path))
           .map((line) => `- ${line}`)
           .join("\n"),
       ]
@@ -330,26 +335,21 @@ export async function answerGrounded(
       evidenceBullets.map((line) => `- ${line}`).join("\n") +
       "\n\nNote: This output is extractive and intentionally conservative.";
   } else if (judged && passageBlocks.length) {
-    // Only the approved passage is the answer; the rest is named as what it is.
-    const others = firstPerNote(bestEvidence)
-      .filter((hit) => !shown.has(hit))
-      .slice(0, 3)
-      .map((hit) => `- ${trimSentence(hit.snippet)} (${hit.path}:${hit.lineNumber})`);
-    answer = [
-      ...(searchResult.answerDisputed
-        ? ["Two versions of this passage give different numbers. Check which one is current."]
-        : []),
-      ...passageBlocks,
-      ...(others.length
-        ? [`Other close notes, not part of this answer:\n${others.join("\n")}`]
-        : []),
-    ].join("\n\n");
+    // Only the first passage was approved; the others are named as what they are.
+    answer = (
+      disputed
+        ? [
+            "Two versions of this passage give different numbers. Check which one is current.",
+            ...passageBlocks,
+          ]
+        : withLabel(passageBlocks)
+    ).join("\n\n");
   } else {
     answer = [
       directAnswerLines.length
         ? directAnswerLines.map(({ text }) => `- ${text}`).join("\n")
         : evidenceBullets.map((line) => `- ${line}`).join("\n"),
-      ...passageBlocks,
+      ...withLabel(passageBlocks),
     ].join("\n\n");
   }
 
@@ -1168,8 +1168,14 @@ function assessGrounding(
   };
 }
 
-const PASSAGES_AFTER_REFUSAL = 3;
+const PASSAGES_SHOWN = 3;
 const MAX_PASSAGE_CHARS = 1200;
+
+function withLabel([first, ...further]: readonly string[]): string[] {
+  if (!first) return [];
+  if (!further.length) return [first];
+  return [first, "Next closest passages, in case the one above leaves something out:", ...further];
+}
 
 function firstPerNote(hits: readonly SearchHit[]): SearchHit[] {
   return hits.filter((hit, index) => hits.findIndex(({ path }) => path === hit.path) === index);
@@ -1189,7 +1195,13 @@ async function readPassages(
 /** As a Markdown quote: note text stays apart from what GKE says about it. */
 function quoteBlock(text: string): string {
   const cut = text.length > MAX_PASSAGE_CHARS ? `${text.slice(0, MAX_PASSAGE_CHARS)} …` : text;
-  return cut
+  // An open code block would swallow the text after it, and a passage cut from
+  // inside one starts with its closing fence.
+  const fences = cut.match(/^ {0,3}(?:```|~~~).*$/gm) ?? [];
+  const opensInside = fences.length % 2 === 1 && /^ {0,3}(?:```|~~~)\s*$/.test(fences[0]!);
+  const balanced =
+    fences.length % 2 === 0 ? cut : opensInside ? `\`\`\`\n${cut}` : `${cut}\n\`\`\``;
+  return balanced
     .replace(/\n{3,}/g, "\n\n")
     .split("\n")
     .map((line) => `> ${line}`.trimEnd())
