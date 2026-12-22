@@ -314,6 +314,11 @@ When enabled, metrics are exported every `OTEL_METRIC_EXPORT_INTERVAL` ms
 | `gke.retrieval.hits` | histogram     | backend                                     |
 | `gke.eval.cases`     | counter       | suite, backend, passed                      |
 
+The server exports `gke.captures` with action `failed` at zero for each
+writing strategy (`auto`, `note`, `open_question`) from startup. PromQL
+`increase()` cannot see a series whose first point is already 1, so without
+this the first failed capture after a restart would never reach an alert.
+
 Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
 latency) and index rebuilds in `gke.index.refresh` (document and chunk
 counts). With traces enabled, `npm run eval` also exports a `gke.eval.run`
