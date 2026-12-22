@@ -47,6 +47,14 @@
       }
     }
   },
+  "backendFloors": {
+    "sqlite": {
+      "overall": {
+        "top1Accuracy": 0.7889,
+        "notWrongRate": 0.9261
+      }
+    }
+  },
   "cases": [
     {
       "id": "app-cross-language-01",

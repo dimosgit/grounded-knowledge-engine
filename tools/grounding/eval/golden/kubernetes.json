@@ -36,6 +36,13 @@
           "abstentionAccuracy": 0.55
         }
       }
+    },
+    "sqlite": {
+      "overall": {
+        "recallAtK": 0.7561,
+        "top1Accuracy": 0.6828,
+        "notWrongRate": 0.9136
+      }
     }
   },
   "cases": [

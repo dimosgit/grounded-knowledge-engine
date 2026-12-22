@@ -1,33 +1,91 @@
 # Retrieval quality
 
 How GKE decides whether your notes answer a question, how well that works on
-real text, and where it still fails. Measured on 21 December 2026.
+real text, and where it still fails. Measured on 22 December 2026.
+
+## The short version
+
+How often the reply holds the fact that was asked for, on a vault nobody had
+tuned on: 1,021 notes of game rules, 83 questions that the notes answer and 30
+that they do not.
+
+|                                              | Fact in the reply | Wrong answers | Wrong and labelled high | Answerable, but declined |
+| -------------------------------------------- | ----------------: | ------------: | ----------------------: | -----------------------: |
+| Release before this change                   |          36 (43%) |           24% |                     24% |                      12% |
+| The same search, with whole passages         |          52 (63%) |           24% |                     24% |                      12% |
+| Now, by words (default)                      |          54 (65%) |           14% |                      2% |                      36% |
+| Now, with the local model (`GKE_SEMANTIC=1`) |      **64 (77%)** |            6% |                      1% |                      31% |
+
+Three things follow:
+
+- **By words, the gain in facts comes from longer replies.** The second row shows
+  it: the old search with whole passages does about as well. What the new rules
+  add is an honest label.
+- **The model finds more.** It is 14 points better than the same reply length
+  without it (sign test, p = 0.004), mostly for questions in other words than the
+  notes use.
+- **A refusal is not a dead end.** It carries the closest passages, and with the
+  model 12 of 26 refusals held the fact.
+
+A reply has about 700 tokens, four times as many as before. The 95% interval of
+the 77% is 67 to 85%: one vault, with questions written by a language model.
 
 ## What it is measured on
 
-| Material                                                                     | Questions | Used for                                                |
-| ---------------------------------------------------------------------------- | --------: | ------------------------------------------------------- |
-| [Golden sets](../tools/grounding/eval/golden/README.md) (in this repository) |       338 | tuning, and floors in the tests                         |
-| Obsidian Help, Kubernetes docs, Godot                                        |       294 | tuning                                                  |
-| KaaS and Obsidian Hub vaults, LangChain                                      |       382 | not used to choose a rule, but seen by earlier versions |
-| YOLO, Laravel                                                                |       241 | the same                                                |
+| Material                                                                     | Questions | Used for                        |
+| ---------------------------------------------------------------------------- | --------: | ------------------------------- |
+| [Golden sets](../tools/grounding/eval/golden/README.md) (in this repository) |       338 | tuning, and floors in the tests |
+| Obsidian Help, Kubernetes docs, KaaS and Obsidian Hub vaults                 |       374 | tuning                          |
+| Godot, LangChain, YOLO, Laravel (FreshStack)                                 |       543 | a check, by words               |
+| Three more vaults, with a checked fact for each question                     |       336 | see below                       |
 
-Godot, LangChain, YOLO and Laravel are FreshStack sets: real Stack Overflow
-questions over documentation and source code. The vault questions were written
-by a language model from the notes and checked by a second one. The larger
-corpora are downloaded, not committed; see
+FreshStack sets are real Stack Overflow questions over documentation and source
+code. The vault questions were written by a language model from the notes and
+checked by a second one. The larger corpora are downloaded, not committed; see
 [the evaluation scripts](../scripts/eval-corpora/README.md).
 
-"Answered right" means that a right note is among the citations of an answer.
-It does not check the wording of the answer.
+In the tables that follow, "answered right" means that a right note is among the
+citations of an answer. It does not check the wording.
 
-## When GKE answers and when it declines
+All ten sets by words, 1,255 questions, 1,003 of them answerable:
 
-A strict question is answered only when one note covers enough of it. Coverage
-counts the asked words found in the best passage or in its note's title, and
-weights each by how rare it is in your notes: matching "the invoice" is weak
-evidence when every note mentions invoices, matching "CCI-CHNG" is strong. Below
-0.45 GKE declines.
+| Outcome                      | Before | Now |
+| ---------------------------- | -----: | --: |
+| Right note in the first five |    495 | 522 |
+| Answered right               |    446 | 444 |
+| Answered wrong               |    527 | 318 |
+| Wrong with high confidence   |    527 |  49 |
+| Answerable, but declined     |    158 | 319 |
+
+The six sets of notes, with the local model, 712 questions:
+
+| Outcome                      | Before, by words | Now, with the model |
+| ---------------------------- | ---------------: | ------------------: |
+| Right note in the first five |              365 |                 397 |
+| Answered right               |              319 |                 331 |
+| Answered wrong               |              185 |                  64 |
+| Wrong with high confidence   |              185 |                   6 |
+
+The three vaults with checked facts were each new when an independent reviewer
+wrote the questions. The first two then showed what to fix, so only their first
+result counts as unseen:
+
+| Vault              | Questions with a fact | Before | First run, with the model | After the fixes |
+| ------------------ | --------------------: | -----: | ------------------------: | --------------: |
+| Company handbook   |                    36 |    53% |                       61% |            100% |
+| Programming course |                    80 |    46% |                       72% |             82% |
+| Game rules         |                    83 |    43% |                       77% |             77% |
+
+## How GKE ranks and decides, by words
+
+Words in a note's title count more than words in its text, rare words more than
+common ones, and related words a little. A note's title is its `title` field,
+else its heading, else its file name.
+
+A strict question is answered only when one note covers enough of it: the asked
+words found in the best passage or in the title, weighted by how rare each is in
+your notes. Matching "the invoice" is weak evidence when every note mentions
+invoices, matching "CCI-CHNG" is strong. Below 0.49 GKE declines (0.45 on bm25).
 
 A question of one or two words matches by chance: "When is my flight?" finds any
 note about flights. It is answered only when the note's title has one of the
@@ -36,123 +94,67 @@ passage has every word.
 
 A high confidence label needs at least 80% of the question's words in the passage
 itself, and for a short question all of them in the title. A refusal is never
-labelled high.
+labelled high. **Treat medium as "read the passage first", not as an answer.**
 
-A refusal is not an empty result. It lists the six closest notes and asks the
-assistant to read them before it says that the notes do not cover the question.
-
-Default backend (sqlite), all 1,255 questions, 1,003 of them answerable:
-
-| Outcome                      | Before | Now |
-| ---------------------------- | -----: | --: |
-| Right note in the first five |    495 | 497 |
-| Answered right               |    446 | 401 |
-| Answered wrong               |    527 | 281 |
-| Wrong with high confidence   |    527 |  39 |
-| Answerable, but declined     |    158 | 397 |
-
-GKE is more careful, and that has a price: it now declines 40% of the
-answerable questions, before it was 16%. For 25% of them the right note is
-among the first five results; for the rest, search had not found it. Most of
-what used to be labelled high is now medium. **Treat medium as "read the cited
-note first", not as an answer.**
-
-### Checked from outside
-
-A separate reviewer wrote 132 questions over two public vaults that had not been
-used here (a personal garden with 809 notes and a handbook with 489 pages) before
-running any search:
-
-| 98 answerable, 34 not      | Before | Now |
-| -------------------------- | -----: | --: |
-| Answered right             |     80 |  63 |
-| Answered wrong             |     36 |  23 |
-| Wrong with high confidence |     36 |   3 |
-
-The first of the two led to changes in the rule, so only the second is a fair
-test: right 42 to 35, wrong 16 to 14, wrong with high confidence 16 to 1. The
-right note reached the assistant as often as before, in an answer or in the list.
-
-## Search by meaning (optional)
+## With the local model (optional)
 
 Search by words misses a note that says the same thing in other words. With
-`GKE_SEMANTIC=1`, GKE also compares meaning, using a small model that runs on
-your machine.
+`GKE_SEMANTIC=1`, two small models run on your machine. One finds notes by
+meaning. The other, the judge, reads the ten best notes of both lists, orders
+them, and says how likely the first one answers the question.
 
 ```sh
 npm install --no-save @huggingface/transformers@4   # about 460 MB, optional
-npm run semantic -- build --repo-root /path/to/notes # downloads the 34 MB model once
+npm run semantic -- build --repo-root /path/to/notes # downloads both models once, 57 MB
 ```
 
 Run both in the GKE checkout. A later `npm install` there removes the optional
 package again; repeat the first line after an update.
 
 Then set `GKE_SEMANTIC=1` in the MCP server's `env`. `gke semantic status` shows
-how much is ready. Later builds embed only changed passages. Each search after an edit
-also embeds up to 24 new passages, so a changed note is found at once; after a
-large import, run the build again.
+how much is ready. Later builds embed only changed passages. Each search after an
+edit also embeds up to 24 new passages, so a changed note is found at once; after
+a large import, run the build again.
 
-- Notes and questions stay on the machine. The one download is the model
-  ([bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), MIT).
+- GKE answers from a likelihood of 0.5, and says high from 0.88 if the model is
+  also sure of the passage itself. On three vaults, 91 of 93 such answers held the
+  fact. If the model clearly finds that the passage does not answer, GKE declines.
+- It then reads the first three notes further. The reply carries the approved
+  passage, and the next two best as "next closest passages".
+- Copies of a note count as one. When two versions of a note say the same with
+  another number, both are shown and GKE asks to check which is current.
+- Notes and questions stay on the machine. The only downloads are the models
+  ([bge-small-en-v1.5](https://huggingface.co/BAAI/bge-small-en-v1.5), MIT, and
+  [ms-marco-MiniLM-L-6-v2](https://huggingface.co/Xenova/ms-marco-MiniLM-L-6-v2),
+  Apache 2.0).
 - A build runs at about 30 to 40 passages a second on a laptop: seconds for a
-  hundred notes, around ten minutes for 20,000 passages. A search then takes
-  about 5 to 30 ms longer for a few thousand passages and about 0.15 s longer for
-  60,000, where the first search after an edit takes about 0.7 s. Loading the
-  model once takes about 0.4 s. Vectors need 1.5 KB of memory a passage.
-- If the package, the model or vectors are missing, search works by words and
-  the reason is logged once. A damaged vector file is made again.
+  hundred notes, around ten minutes for 20,000 passages. A question then takes
+  0.4 to 0.9 seconds. Vectors need 1.5 KB of memory a passage.
+- The word rules decide instead when a question is not in English, when not every
+  passage is embedded yet, for team notes, and when a model is missing or fails.
+  The reason is logged once.
 - It works with the sqlite backend only, and not in a read-only workspace, where
   GKE writes no files.
 
-It finds more notes. It does not make GKE answer more questions, see below.
-Questions with the right note in the first five results:
-
-| Set                 |   By words | With meaning |
-| ------------------- | ---------: | -----------: |
-| Workshop (golden)   | 187 of 199 |   191 of 199 |
-| Kubernetes (golden) |   30 of 41 |     37 of 41 |
-| Obsidian Help       |   35 of 60 |     43 of 60 |
-| Kubernetes docs     |   37 of 59 |     43 of 59 |
-| KaaS                |   37 of 59 |     41 of 59 |
-| Obsidian Hub        |   40 of 42 |     41 of 42 |
-
-Over these six sets, answered right goes from 313 to 319: the notes it adds mostly
-appear in the list, for the assistant to read. The source-code sets are not
-included: a build over 214,000 passages takes more than an hour.
-
-### Meaning finds, words decide
-
-The two best notes by words keep their places, the three closest in meaning
-come next. Whether GKE answers, and how confident it is, still depends on the
-words alone. That is deliberate: similarity does not separate "this note answers
-the question" from "this note is about the same topic". Trap questions, which
-no note answers, scored closer to a note (median 0.75) than correct matches in other
-words did (0.62).
-
-What was tried and left out:
-
-- **A reranking model.** It added about a second to each question and moved
-  the right note out of first place in 13 of 177 workshop questions. It found
-  two more notes there and one fewer in the Kubernetes set.
-- **Answering when words and meaning agree on a note.** It helped in the
-  workshop vault (18 of 24 extra answers right) and failed on documentation
-  (2 of 18 right).
-- **Multilingual models.** About four times the download, with mixed results:
-  the better one found 9 of 10 notes across languages instead of 6, and fewer
-  notes in the workshop vault overall. Worth another look for mixed vaults.
+What was tried and left out, as it gained nothing: section headings as part of a
+passage, shorter passages, a larger reranking model (too slow), and
+multilingual models (four times the download, mixed results).
 
 ## Known limits
 
-- **Traps.** A note about the right topic that lacks the asked detail often
-  still gets an answer: in the workshop set 12 of 17, and 9 before this change.
-  Two of the 12 are still marked high, where all 9 were. The assistant has to
-  read the cited note.
+- **More refusals.** GKE declines about a third of the questions it could answer,
+  before it was one in eight. Most are in other words than the note: with the
+  model, 21 of 27 such questions were declined in the game rules, 9 of them with
+  the fact in the passages shown.
+- **Traps.** A note about the right topic that lacks the asked detail often still
+  gets an answer: with the model 7 of 16 in the game rules and 14 of 18 in the
+  programming course. The label is mostly medium. The assistant has to read the
+  passage.
+- **Two versions of a note** are compared only with the local model.
 - **Source code and long documentation.** On the FreshStack sets the right
-  passage is in the first five for only 18 to 28% of questions.
-- **Other languages.** The model is English. A question in one language finds a
-  note in another for 6 of 10 questions.
-- **bm25 backend.** The same rule gives fewer wrong answers there, but the gain
-  is smaller; on Obsidian Hub it costs more right answers than on sqlite.
-- **Who wrote the questions.** Most vault questions were written by a language
-  model from the notes and checked by a second one, not asked by people. The
-  FreshStack questions are the exception.
+  passage is in the first five for only a fifth to a third of the questions.
+- **Other languages.** Both models are English.
+- **bm25 backend.** Ranking there is unchanged, and the gain is smaller.
+- **Who wrote the questions.** Most were written by a language model from the
+  notes and checked by a second one, not asked by people. The FreshStack
+  questions are the exception.
