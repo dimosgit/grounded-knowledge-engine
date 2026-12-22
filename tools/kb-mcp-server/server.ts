@@ -402,6 +402,7 @@ async function main() {
   await startTelemetry({
     serviceName: "gke-mcp",
     serviceVersion: SERVER_INFO.version,
+    primeCaptureFailures: true,
     log: (message) => log("info", message),
   });
   startJsonRpcStdioTransport({

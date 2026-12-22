@@ -75,6 +75,8 @@ export async function startTelemetry(options: {
   serviceName: string;
   serviceVersion: string;
   log: (message: string) => void;
+  /** Export failed-capture series at zero from startup (the MCP server only). */
+  primeCaptureFailures?: boolean;
 }): Promise<boolean> {
   if (active) return true;
   const signals = requestedSignals(process.env);
@@ -126,6 +128,7 @@ export async function startTelemetry(options: {
       });
       metrics.setGlobalMeterProvider(provider);
       providers.push(provider);
+      if (options.primeCaptureFailures) primeFailureCounters();
     }
     active = {
       ...signals,
@@ -218,6 +221,22 @@ function getInstruments(): Instruments {
 }
 
 const STAGES = ["retrieval", "synthesis", "capture"] as const;
+
+/** Capture strategies that can write, and so can fail. */
+const WRITING_CAPTURE_STRATEGIES = ["auto", "note", "open_question"] as const;
+
+/**
+ * Export the failed-capture series at zero from startup. A cumulative counter
+ * series that first appears with value 1 has no earlier point, so PromQL
+ * increase() and rate() cannot see it: the first failed capture after each
+ * server start would never reach an alert or an SLO.
+ */
+function primeFailureCounters(): void {
+  const { captures } = getInstruments();
+  for (const strategy of WRITING_CAPTURE_STRATEGIES) {
+    captures.add(0, { "gke.capture.strategy": strategy, "gke.capture.action": "failed" });
+  }
+}
 
 /**
  * Record metrics from a content-free tool summary (the same allow-listed

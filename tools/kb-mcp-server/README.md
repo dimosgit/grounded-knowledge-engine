@@ -315,6 +315,13 @@ When enabled, metrics are exported every `OTEL_METRIC_EXPORT_INTERVAL` ms
 | `gke.eval.cases`                                                    | counter       | suite, backend, passed, category, confidence label, answered wrong, confident wrong, optional label |
 | `gke.eval.*_rate`, `gke.eval.recall_at_k`, `gke.eval.top1_accuracy` | gauge         | scores of one evaluation run: backend, optional label and variant                                   |
 
+The server exports `gke.captures` with action `failed` at zero for each
+writing strategy (`auto`, `note`, `open_question`) from startup. Under strict
+PromQL semantics, `increase()` cannot see a series whose first point is
+already 1, so a backend that applies them strictly could miss the first failed
+capture after a restart. Some backends (Dash0, for one) alert on it anyway;
+the zero series makes the result independent of the backend.
+
 Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
 latency) and index rebuilds in `gke.index.refresh` (document and chunk
 counts). With traces enabled, `npm run eval` also exports a `gke.eval.run`

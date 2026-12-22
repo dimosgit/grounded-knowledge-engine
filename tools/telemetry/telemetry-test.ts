@@ -121,6 +121,42 @@ function assertExports(
   return received.map((r) => r.body).join("\n");
 }
 
+interface OtlpAttribute {
+  key: string;
+  value: { stringValue?: string };
+}
+
+/** Failed-capture data points in exported OTLP/JSON metric bodies. */
+function failedCapturePoints(payload: string): { strategy?: string; value: number }[] {
+  const points: { strategy?: string; value: number }[] = [];
+  for (const line of payload.split("\n")) {
+    const data = JSON.parse(line);
+    for (const resource of data.resourceMetrics ?? []) {
+      for (const scope of resource.scopeMetrics ?? []) {
+        for (const metric of scope.metrics ?? []) {
+          if (metric.name !== "gke.captures") continue;
+          for (const point of metric.sum?.dataPoints ?? []) {
+            const attributes = Object.fromEntries(
+              (point.attributes as OtlpAttribute[]).map(({ key, value }) => [
+                key,
+                value.stringValue,
+              ]),
+            );
+            if (attributes["gke.capture.action"] !== "failed") continue;
+            // Proto3 JSON leaves out a zero value.
+            points.push({
+              strategy: attributes["gke.capture.strategy"],
+              value: Number(point.asInt ?? point.asDouble ?? 0),
+            });
+          }
+        }
+      }
+    }
+  }
+  // Each periodic export repeats a cumulative series; keep one point per strategy.
+  return [...new Map(points.map((point) => [point.strategy, point])).values()];
+}
+
 async function bundleBoundaryCheck(): Promise<void> {
   // The Cockpit bundles the grounding service with its own npm tree, which has
   // no OpenTelemetry packages. Only otel.ts and its callers may import them.
@@ -238,6 +274,20 @@ async function main(): Promise<void> {
     ]) {
       assert.ok(payload.includes(expected), `exported spans should include '${expected}'`);
     }
+
+    // The session above saved nothing, yet each writing strategy's failed-capture
+    // series must already be exported at zero. A series that first appears at 1
+    // is invisible to increase(), so the first failure would never alert.
+    const primed = failedCapturePoints(payload);
+    assert.deepEqual(
+      primed.map((point) => point.strategy).sort(),
+      ["auto", "note", "open_question"],
+      "failed-capture series should be exported for every writing strategy",
+    );
+    assert.ok(
+      primed.every((point) => point.value === 0),
+      "primed failed-capture series should start at zero",
+    );
 
     // Eval runs: run span, per-case spans and counters, no case text or ids by default.
     const evalFile = path.join(process.cwd(), "tools/grounding/eval/qa-set.json");
