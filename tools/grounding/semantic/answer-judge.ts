@@ -40,6 +40,8 @@ const WEIGHTS = {
   bias: -4.5,
 };
 const MAX_WORDS = 10;
+/** Shorter lines with a number are labels or list items, not statements. */
+const MIN_STATEMENT_WORDS = 4;
 /** Below this the model finds that the passage does not answer the question. */
 const REJECTED_SCORE = -4;
 /** From here on the model is sure; only then can an answer be labelled high. */
@@ -172,15 +174,41 @@ function overlap(a: ReadNote, b: ReadNote): number {
   return shared ? shared / (one.size + two.size - shared) : 0;
 }
 
-/** Copies with different numbers: an old version may say 45 minutes, the new one 10. */
+/** "Parking", "Parking (copy)" and "parking backup 2023" are versions of one note. */
+function versionName({ note, passage }: ReadNote): string {
+  const [title = ""] = (note.passages[passage] ?? "").split("\n");
+  return foldText(title)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\b(?:copy|backup|old|new|draft|final|archived?|version|v?\d+)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Two versions of one note that say the same with another number, such as "closes
+ * after 45 minutes" and "after 10 minutes". Notes with other names are other things:
+ * two creatures or two products may share a sentence and rightly differ in it.
+ */
 function disagree(copies: readonly ReadNote[]): boolean {
-  const numbers = copies.map((copy) =>
-    [...wordsOf(copy)]
-      .filter((word) => /\p{N}/u.test(word))
-      .sort()
-      .join(" "),
-  );
-  return new Set(numbers).size > 1;
+  const [first, ...others] = copies;
+  if (!first) return false;
+  const statements = (copy: ReadNote) => {
+    const found = new Map<string, string>();
+    const [, ...text] = (copy.note.passages[copy.passage] ?? "").split("\n");
+    for (const line of foldText(text.join("\n")).split(/\n|[.!?](?=\s)/)) {
+      const plain = line.replace(/^[\s>*+-]*(?:\d+[.)]?\s*$|\d+[.)]\s+)?/, "").trim();
+      const frame = plain.replace(/\d+/g, "#");
+      if (frame.includes("#") && (frame.match(/\p{L}+/gu) ?? []).length >= MIN_STATEMENT_WORDS)
+        found.set(frame, plain);
+    }
+    return found;
+  };
+  const own = statements(first);
+  return others
+    .filter((copy) => versionName(copy) === versionName(first))
+    .some((copy) =>
+      [...statements(copy)].some(([frame, plain]) => own.has(frame) && own.get(frame) !== plain),
+    );
 }
 
 const words = (text: string) => new Set(text.split(" "));

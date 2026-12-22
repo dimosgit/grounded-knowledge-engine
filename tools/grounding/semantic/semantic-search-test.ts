@@ -298,6 +298,25 @@ try {
   assert.ok((await versions(10)).answerLikelihood > 0.95);
   assert.equal((await versions(45)).disputed, true);
   assert.ok((await versions(45)).answerLikelihood < 0.88, "not labelled high");
+  // Other things that share a sentence, and list numbers, are not a conflict.
+  const pair = async (one: string, two: string) =>
+    (
+      await judgeCandidates(
+        { score: async () => [9, 9] },
+        "q",
+        [
+          { path: "one", wordRank: 0, meaningRank: 0, passages: [one] },
+          { path: "two", wordRank: 1, meaningRank: 1, passages: [two] },
+        ],
+        { rarityCoverage: 1, askedWords: 6 },
+      )
+    ).disputed;
+  assert.equal(await pair(`Parking\n${barrier(10)}`, `Parking backup 2023\n${barrier(45)}`), true);
+  assert.equal(await pair(`North garage\n${barrier(10)}`, `South garage\n${barrier(45)}`), false);
+  assert.equal(
+    await pair(`Parking\n${barrier(10)}\n\n4. Lunch`, `Parking\n${barrier(10)}\n\n5. Lunch`),
+    false,
+  );
   // The model's clear no is final, and only its clear yes can be labelled high.
   const opinion = (score: number) => likelihood([score, -11], { rarityCoverage: 1, askedWords: 9 });
   assert.ok((await opinion(-6)) < 0.5);
