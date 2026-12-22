@@ -448,6 +448,17 @@ try {
       assert.deepEqual(await fs.readdir(outside), before, "nothing is created outside");
       if (target.startsWith("existing")) assert.equal((await fs.stat(victim)).size, 0);
     }
+    for (const suffix of ["-wal", "-shm"]) {
+      const file = path.join(root, ".cache", `side${suffix}.vectors.sqlite`);
+      const seed = new DatabaseSync(file);
+      seed.exec("PRAGMA journal_mode = WAL; CREATE TABLE seed (id INTEGER)");
+      seed.close();
+      const before = await fs.readdir(outside);
+      await fs.symlink(path.join(outside, `side${suffix}`), `${file}${suffix}`);
+      const guarded = new SemanticIndex(embedder, { workspace, vectorPath: file, log });
+      await assert.rejects(guarded.build(retriever));
+      assert.deepEqual(await fs.readdir(outside), before, `no link is followed for ${suffix}`);
+    }
     const inside = path.join(root, ".cache", "inside.vectors.sqlite");
     const allowed = new SemanticIndex(embedder, { workspace, vectorPath: inside, log });
     assert.ok((await allowed.build(retriever)).embedded > 0);

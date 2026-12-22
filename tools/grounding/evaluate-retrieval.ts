@@ -885,7 +885,17 @@ async function runCli(): Promise<void> {
     args.backend === "sqlite"
       ? await getSqliteRetriever(retrieverOptions)
       : await getKbRetriever(retrieverOptions);
-  const search = args.semantic ? await semanticSearch(retriever, workspace) : undefined;
+  // Writes a vector file, so it always needs a workspace whose path policy guards it.
+  const search = args.semantic
+    ? await semanticSearch(
+        retriever,
+        workspace ??
+          (await loadWorkspaceContext({
+            repoRoot: args.repoRoot,
+            ...(args.scanRoots.length ? { scanRoots: args.scanRoots } : {}),
+          })),
+      )
+    : undefined;
   await startTelemetry({
     serviceName: "gke-eval",
     serviceVersion: packageVersion,
@@ -1058,7 +1068,7 @@ function unique<T>(items: T[]): T[] {
 /** Words and meaning together, with every passage embedded before the first question. */
 async function semanticSearch(
   retriever: KbRetriever,
-  workspace?: WorkspaceContext,
+  workspace: WorkspaceContext,
 ): Promise<(args: SearchArgs) => Promise<SearchResult>> {
   const { loadLocalEmbedder, loadLocalJudge } = await import("./semantic/models.js");
   const { SemanticIndex } = await import("./semantic/semantic-index.js");

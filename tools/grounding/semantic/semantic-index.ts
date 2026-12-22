@@ -248,6 +248,7 @@ export class SemanticIndex {
       if (writable) await authorizeWorkspaceWrite(workspace, file);
       else await authorizeWorkspaceRuntimePath(workspace, file);
     }
+    // SQLite itself refuses links on the -wal, -shm and -journal files next to it.
     const store = VectorStore.open(file, { writable });
     if (store?.replacedDamaged) {
       this.report('The passage vectors were damaged and start again. Run "gke semantic build".');
