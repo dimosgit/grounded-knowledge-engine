@@ -305,14 +305,15 @@ result.
 When enabled, metrics are exported every `OTEL_METRIC_EXPORT_INTERVAL` ms
 (default 60000) and on shutdown.
 
-| Metric               | Type          | Attributes                                                                                          |
-| -------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
-| `gke.answers`        | counter       | backend, confidence, abstained                                                                      |
-| `gke.captures`       | counter       | strategy, action                                                                                    |
-| `gke.slo.breaches`   | counter       | none                                                                                                |
-| `gke.stage.duration` | histogram, ms | `gke.stage` (retrieval, synthesis, capture)                                                         |
-| `gke.retrieval.hits` | histogram     | backend                                                                                             |
-| `gke.eval.cases`     | counter       | suite, backend, passed, category, confidence label, answered wrong, confident wrong, optional label |
+| Metric                                                              | Type          | Attributes                                                                                          |
+| ------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| `gke.answers`                                                       | counter       | backend, confidence, abstained                                                                      |
+| `gke.captures`                                                      | counter       | strategy, action                                                                                    |
+| `gke.slo.breaches`                                                  | counter       | none                                                                                                |
+| `gke.stage.duration`                                                | histogram, ms | `gke.stage` (retrieval, synthesis, capture)                                                         |
+| `gke.retrieval.hits`                                                | histogram     | backend                                                                                             |
+| `gke.eval.cases`                                                    | counter       | suite, backend, passed, category, confidence label, answered wrong, confident wrong, optional label |
+| `gke.eval.*_rate`, `gke.eval.recall_at_k`, `gke.eval.top1_accuracy` | gauge         | scores of one evaluation run: backend, optional label and variant                                   |
 
 Retrieval runs in a `gke.retrieve` span (hit count, top score, cache hit,
 latency) and index rebuilds in `gke.index.refresh` (document and chunk

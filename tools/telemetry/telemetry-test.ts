@@ -272,6 +272,7 @@ async function main(): Promise<void> {
       "gke.eval.case",
       "gke.eval.cases",
       "gke.eval.mrr_at_k",
+      "gke.eval.right_answer_rate",
     ]) {
       assert.ok(evalPayload.includes(expected), `eval telemetry should include '${expected}'`);
     }

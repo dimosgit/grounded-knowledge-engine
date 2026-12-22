@@ -8,6 +8,7 @@ import {
   annotateActiveSpan,
   recordChildSpan,
   recordEvalCase,
+  recordEvalScores,
   safeAttributes,
   shutdownTelemetry,
   startTelemetry,
@@ -1109,6 +1110,27 @@ function traceEvaluation(summary: EvaluationSummary, backend: string): void {
         ...(EVAL_VARIANT ? { "gke.eval.variant": EVAL_VARIANT } : {}),
       },
       { "gke.eval.label": [EVAL_LABEL], "gke.eval.variant": [EVAL_VARIANT] },
+    ),
+  );
+  recordEvalScores(
+    {
+      recall_at_k: m.recallAtK,
+      top1_accuracy: m.top1Accuracy,
+      right_answer_rate: m.rightAnswerRate,
+      wrong_answer_rate: m.wrongAnswerRate,
+      confident_wrong_rate: m.confidentWrongRate,
+    },
+    safeAttributes(
+      {
+        "gke.retrieval.backend": backend,
+        ...(EVAL_LABEL ? { "gke.eval.label": EVAL_LABEL } : {}),
+        ...(EVAL_VARIANT ? { "gke.eval.variant": EVAL_VARIANT } : {}),
+      },
+      {
+        "gke.retrieval.backend": ["bm25", "sqlite"],
+        "gke.eval.label": [EVAL_LABEL],
+        "gke.eval.variant": [EVAL_VARIANT],
+      },
     ),
   );
   const includeIds = ["1", "true", "yes", "on"].includes(

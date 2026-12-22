@@ -56,13 +56,13 @@ that both signals are on. It never prints the endpoint or headers.
 
 ## 4. What to chart
 
-| Question                            | Where to look                                                                                                    |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| How fast are answers?               | `gke.stage.duration` histogram by `gke.stage` (retrieval, synthesis, capture)                                    |
-| How often does GKE decline?         | `gke.answers` counter, split by `abstained` and `confidence`                                                     |
-| Is retrieval quality slipping?      | `gke.eval.run` span attributes `gke.eval.recall_at_k`, `gke.eval.top1_accuracy`, `gke.eval.confident_wrong_rate` |
-| Which kind of question fails?       | `gke.eval.cases` counter by `gke.eval.category`, `gke.eval.confident_wrong` and `gke.eval.label`                 |
-| Are answers slower than the target? | `gke.slo.breaches` counter                                                                                       |
+| Question                            | Where to look                                                                                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How fast are answers?               | `gke.stage.duration` histogram by `gke.stage` (retrieval, synthesis, capture)                                                                        |
+| How often does GKE decline?         | `gke.answers` counter, split by `abstained` and `confidence`                                                                                         |
+| Is retrieval quality slipping?      | gauges `gke.eval.right_answer_rate`, `gke.eval.wrong_answer_rate`, `gke.eval.confident_wrong_rate`, `gke.eval.recall_at_k`, `gke.eval.top1_accuracy` |
+| Which kind of question fails?       | `gke.eval.cases` counter by `gke.eval.category`, `gke.eval.confident_wrong` and `gke.eval.label`                                                     |
+| Are answers slower than the target? | `gke.slo.breaches` counter                                                                                                                           |
 
 `GKE_EVAL_LABEL=<slug>` (lowercase letters, digits and hyphens) tags every eval
 span and counter, so runs over different corpora or settings can be compared
