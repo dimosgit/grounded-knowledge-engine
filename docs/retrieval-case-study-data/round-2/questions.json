@@ -1,0 +1,689 @@
+{
+ "description": "Blind questions over The Turing Way book (book/website, 489 pages), written from a 40-page random sample before any GKE search.",
+ "cases": [
+  {
+   "id": "tw-para-01",
+   "category": "paraphrase",
+   "query": "who described code comments as love letters to yourself later on",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/code-quality/code-quality-readability.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-02",
+   "category": "paraphrase",
+   "query": "how should I number releases so I stop calling files final",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/code-quality/code-quality-naming.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-03",
+   "category": "paraphrase",
+   "query": "what three kinds of data-about-data are there",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/project-design/data-security/sdp/metadata.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-04",
+   "category": "paraphrase",
+   "query": "how do I reference the handbook in a paper, is there a permanent identifier",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/cite.md",
+    "notes/community-handbook/style/style-citing.md",
+    "notes/communication/citable/citable-cite.md",
+    "notes/project-design/pd-overview/project-repo/project-repo-readme.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-05",
+   "category": "paraphrase",
+   "query": "why is holding the mingling session at the end of the day a problem for people who look after family, and what to do instead",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/meetings-events-co-working/ppie-events/ppie-events-socials.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-06",
+   "category": "paraphrase",
+   "query": "why are events with both in-person and online attendance a good choice when patients and the public take part",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/meetings-events-co-working/ppie-events/ppie-events-tech.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-07",
+   "category": "paraphrase",
+   "query": "what should a handbook for the members of a research group cover",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/team-manual.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-08",
+   "category": "paraphrase",
+   "query": "(withheld, see the README)",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/project-design/data-security/sdp/types.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-09",
+   "category": "paraphrase",
+   "query": "how often should each person merge their work into the shared version",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/ci.md",
+    "notes/reproducible-research/ci/ci-options.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-10",
+   "category": "paraphrase",
+   "query": "things to decide before starting an audio show about my research",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/communication/podcasts.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-11",
+   "category": "paraphrase",
+   "query": "whose book about organising inspired the project's approach to strategy",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/emergent-strategy.md",
+    "notes/collaboration/leadership/leadership-features.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-12",
+   "category": "paraphrase",
+   "query": "the tool that rebuilds only the outputs whose inputs changed, going by file timestamps",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/make.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-13",
+   "category": "paraphrase",
+   "query": "who sets the agenda for the top-level governing group's meetings",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/community-handbook/community-calls/community-calls-steering-committee.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-14",
+   "category": "paraphrase",
+   "query": "where on GitHub can I see which recommended files my repository is missing",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/github-novice/github-novice-features.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-15",
+   "category": "paraphrase",
+   "query": "a ready-made folder layout to organise research project files",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/rdm/rdm-storage.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-16",
+   "category": "paraphrase",
+   "query": "sharing your lab notes publicly as you go instead of waiting for the paper",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/open/open-notebooks.md",
+    "notes/reproducible-research/rdm/rdm-elns.md",
+    "notes/reproducible-research/open.md",
+    "notes/afterword/glossary.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-17",
+   "category": "paraphrase",
+   "query": "tips for running a team spread over several countries and clocks",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/meetings-events-co-working/remote-collab/remote-collab-team.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-18",
+   "category": "paraphrase",
+   "query": "why shouldn't I put links inside Slack thread replies",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/community-handbook/accessibility/accessibility-comms-platforms.md",
+    "notes/community-handbook/communication-channels/slack-welcome-guide.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-19",
+   "category": "paraphrase",
+   "query": "before asking a colleague for a meeting, what should I think about first",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/email-etiquette.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-20",
+   "category": "paraphrase",
+   "query": "testing the whole program from start to finish, including checks of speed and behaviour under heavy load",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/testing/testing-systemtest.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-21",
+   "category": "paraphrase",
+   "query": "the online tool from the UK body for replacing and reducing animal use that helps plan experiments",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/ethical-research/preclinical-research.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-22",
+   "category": "paraphrase",
+   "query": "what are the three tiers of decision-making in the project",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/governance.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-23",
+   "category": "paraphrase",
+   "query": "a game-like browser tool to practise branching without touching my real repository",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/vcs/vcs-git-interactive.md",
+    "notes/reproducible-research/vcs/vcs-git-branches.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-24",
+   "category": "paraphrase",
+   "query": "a programme where early career people represent a community inside their own institutions",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/ambassador-schemes.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-25",
+   "category": "paraphrase",
+   "query": "which networks do researchers mostly use for professional purposes according to a journal survey",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/communication/social-media.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-26",
+   "category": "paraphrase",
+   "query": "how much does it cost to publish a paper that only describes a dataset",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/rdm/rdm-article.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-27",
+   "category": "paraphrase",
+   "query": "how do I print a variable's value while my build file runs, or see what would run without running it",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/make/make-debugging.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-28",
+   "category": "paraphrase",
+   "query": "in the big neuroimaging hackathon community, how is the order of names on papers decided",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/communication/aa/aa-stories-community.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-para-29",
+   "category": "paraphrase",
+   "query": "comparison of mailing lists, forums and chat for an open source project",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/communication/os-comms/os-comms-channels.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-01",
+   "category": "exact",
+   "query": "What do the Makefile commands info and error do, and what does make -dn print?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/make/make-debugging.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-02",
+   "category": "exact",
+   "query": "What is the DOI for citing The Turing Way on Zenodo?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/cite.md",
+    "notes/community-handbook/style/style-citing.md",
+    "notes/communication/citable/citable-cite.md",
+    "notes/project-design/pd-overview/project-repo/project-repo-readme.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-03",
+   "category": "exact",
+   "query": "What is the MajorMinorPatch versioning convention?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/code-quality/code-quality-naming.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-04",
+   "category": "exact",
+   "query": "What is the Experimental Design Assistant from the NC3Rs?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/ethical-research/preclinical-research.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-05",
+   "category": "exact",
+   "query": "What is the LearnGitBranching tool?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/vcs/vcs-git-interactive.md",
+    "notes/reproducible-research/vcs/vcs-git-branches.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-06",
+   "category": "exact",
+   "query": "What are descriptive, structural and legal metadata?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/project-design/data-security/sdp/metadata.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-07",
+   "category": "exact",
+   "query": "What does migration testing check in system testing?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/testing/testing-systemtest.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-08",
+   "category": "exact",
+   "query": "What is the Tonic Research Project Template?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/rdm/rdm-storage.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-09",
+   "category": "exact",
+   "query": "What counts as medium sensitivity or restricted data?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/project-design/data-security/sdp/types.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-10",
+   "category": "exact",
+   "query": "What do Co-authors, Reviewers and Editors do in The Turing Way community roles?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/community.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-exact-11",
+   "category": "exact",
+   "query": "Who is responsible for scheduling and agreeing the agenda of Steering Committee Meetings?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/community-handbook/community-calls/community-calls-steering-committee.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-01",
+   "category": "multi-note",
+   "query": "What is continuous integration, and which kinds of system tests check features other than correctness?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/ci.md",
+    "notes/reproducible-research/ci/ci-options.md",
+    "notes/reproducible-research/testing/testing-systemtest.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-02",
+   "category": "multi-note",
+   "query": "How do I debug a Makefile, and what versioning convention avoids file names like _FINAL?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/make/make-debugging.md",
+    "notes/reproducible-research/code-quality/code-quality-naming.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-03",
+   "category": "multi-note",
+   "query": "Which metadata can be sensitive, and how is sensitive data classified by sensitivity level?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/project-design/data-security/sdp/metadata.md",
+    "notes/project-design/data-security/sdp/types.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-04",
+   "category": "multi-note",
+   "query": "How should I cite The Turing Way, and what do co-authors, reviewers and editors do in its community?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/cite.md",
+    "notes/community-handbook/style/style-citing.md",
+    "notes/communication/citable/citable-cite.md",
+    "notes/project-design/pd-overview/project-repo/project-repo-readme.md",
+    "notes/foreword/community.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-05",
+   "category": "multi-note",
+   "query": "What should I consider before scheduling a meeting by email, and how should a distributed team prepare its meeting agenda?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/email-etiquette.md",
+    "notes/collaboration/meetings-events-co-working/remote-collab/remote-collab-team.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-06",
+   "category": "multi-note",
+   "query": "What are open notebooks, and where should I store and back up research data?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/open/open-notebooks.md",
+    "notes/reproducible-research/rdm/rdm-elns.md",
+    "notes/reproducible-research/open.md",
+    "notes/afterword/glossary.md",
+    "notes/reproducible-research/rdm/rdm-storage.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-07",
+   "category": "multi-note",
+   "query": "What should I decide before starting a research podcast, and which social media do researchers use professionally?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/communication/podcasts.md",
+    "notes/communication/social-media.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-08",
+   "category": "multi-note",
+   "query": "Why choose hybrid events for people with lived experience, and when should networking sessions be scheduled?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/collaboration/meetings-events-co-working/ppie-events/ppie-events-tech.md",
+    "notes/collaboration/meetings-events-co-working/ppie-events/ppie-events-socials.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-09",
+   "category": "multi-note",
+   "query": "What are the levels of governance in The Turing Way, and who schedules the Steering Committee meetings?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/foreword/governance.md",
+    "notes/community-handbook/community-calls/community-calls-steering-committee.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-multi-10",
+   "category": "multi-note",
+   "query": "What is a data article, and what does the Experimental Design Assistant help preclinical researchers do?",
+   "mode": "generic",
+   "expectedPathPatterns": [
+    "notes/reproducible-research/rdm/rdm-article.md",
+    "notes/ethical-research/preclinical-research.md"
+   ],
+   "forbiddenPathPatterns": []
+  },
+  {
+   "id": "tw-trap-01",
+   "category": "trap",
+   "query": "What is the acceptance rate of Scientific Data for data articles?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-02",
+   "category": "trap",
+   "query": "In what year did Jon Peirce first release PsychoPy?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-03",
+   "category": "trap",
+   "query": "How many members sit on The Turing Way Steering Committee?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-04",
+   "category": "trap",
+   "query": "Which podcast hosting service does The Turing Way use for its own podcast?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-05",
+   "category": "trap",
+   "query": "How long is an ambassador's term in an ambassador scheme?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-06",
+   "category": "trap",
+   "query": "How many levels does LearnGitBranching have?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-07",
+   "category": "trap",
+   "query": "In what year was the Brainhack community founded?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-08",
+   "category": "trap",
+   "query": "What encryption algorithm should be used for high sensitivity data?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-09",
+   "category": "trap",
+   "query": "How do I write a Makefile rule that compiles Fortran?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-10",
+   "category": "trap",
+   "query": "Which animal species is used most in preclinical research?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-trap-11",
+   "category": "trap",
+   "query": "What is the storage quota of an institutional network drive?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-unans-01",
+   "category": "unanswerable",
+   "query": "How do I replace a bicycle chain?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-unans-02",
+   "category": "unanswerable",
+   "query": "What is the boiling point of ethanol?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-unans-03",
+   "category": "unanswerable",
+   "query": "How do I apply for a mortgage in Spain?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-unans-04",
+   "category": "unanswerable",
+   "query": "What is the best fertiliser for tomatoes?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-unans-05",
+   "category": "unanswerable",
+   "query": "Who won the 2018 football World Cup?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  },
+  {
+   "id": "tw-unans-06",
+   "category": "unanswerable",
+   "query": "How do I tune a guitar by ear?",
+   "mode": "generic",
+   "expectedPathPatterns": [],
+   "forbiddenPathPatterns": [],
+   "expectAbstention": true
+  }
+ ]
+}

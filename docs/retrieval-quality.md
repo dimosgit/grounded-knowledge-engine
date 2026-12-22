@@ -1,7 +1,9 @@
 # Retrieval quality
 
 How GKE decides whether your notes answer a question, how well that works on
-real text, and where it still fails. Measured on 22 December 2026.
+real text, and where it still fails. Measured on 22 December 2026. How it was
+tested, what failed on the way, and the raw results:
+[Retrieval case study](retrieval-case-study.md).
 
 ## The short version
 
@@ -72,7 +74,7 @@ result counts as unseen:
 
 | Vault              | Questions with a fact | Before | First run, with the model | After the fixes |
 | ------------------ | --------------------: | -----: | ------------------------: | --------------: |
-| Company handbook   |                    36 |    53% |                       61% |            100% |
+| Company handbook   |                    36 |    53% |                       69% |            100% |
 | Programming course |                    80 |    46% |                       72% |             82% |
 | Game rules         |                    83 |    43% |                       77% |             77% |
 
@@ -117,8 +119,8 @@ edit also embeds up to 24 new passages, so a changed note is found at once; afte
 a large import, run the build again.
 
 - GKE answers from a likelihood of 0.5, and says high from 0.88 if the model is
-  also sure of the passage itself. On three vaults, 91 of 93 such answers held the
-  fact. If the model clearly finds that the passage does not answer, GKE declines.
+  also sure of the passage itself. On the last two vaults, 66 of 72 such answers
+  held the fact. If the model clearly finds that the passage does not answer, GKE declines.
 - It then reads the first three notes further. The reply carries the approved
   passage, and the next two best as "next closest passages".
 - Copies of a note count as one. When two versions of a note say the same with

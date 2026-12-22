@@ -25,7 +25,8 @@ All notable changes to Grounded Knowledge Engine are documented here.
 - `npm run eval:golden` holds both backends to 338 labelled questions over 309
   notes, as part of the test suite. `scripts/eval-corpora/gate.py` compares larger
   public corpora with a locked baseline.
-- Results, method and known limits: [Retrieval quality](docs/retrieval-quality.md).
+- Results and known limits: [Retrieval quality](docs/retrieval-quality.md). Six blind
+  tests with their raw data: [Retrieval case study](docs/retrieval-case-study.md).
 
 ### Claude Code plugin
 

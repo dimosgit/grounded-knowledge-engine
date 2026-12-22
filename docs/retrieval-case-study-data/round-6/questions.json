@@ -1,0 +1,1223 @@
+{
+ "cases": [
+  {
+   "id": "own-001",
+   "category": "own",
+   "query": "At how many hit points can a flesh golem go berserk?",
+   "fact": [
+    "starts its turn with 40 hit points or fewer"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_G.md",
+    "notes/10_Monsters/Monsters_Each/Flesh_Golem.md"
+   ]
+  },
+  {
+   "id": "own-002",
+   "category": "own",
+   "query": "How much extra damage does a spy deal with its Sneak Attack?",
+   "fact": [
+    "spy deals an extra 7 \\(2d6\\) damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/NPCs.md",
+    "notes/10_Monsters/Monsters_Each/Spy_(NPC).md"
+   ]
+  },
+  {
+   "id": "own-003",
+   "category": "own",
+   "query": "How many hit points does a shield guardian regain at the start of its turn?",
+   "fact": [
+    "shield guardian regains 10 hit points"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_S.md",
+    "notes/10_Monsters/Monsters_Each/Shield_Guardian.md"
+   ]
+  },
+  {
+   "id": "own-004",
+   "category": "own",
+   "query": "Up to which spell level can a shield guardian store a spell?",
+   "fact": [
+    "store one spell of 4th level or lower"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_S.md",
+    "notes/10_Monsters/Monsters_Each/Shield_Guardian.md"
+   ]
+  },
+  {
+   "id": "own-005",
+   "category": "own",
+   "query": "Which spells can a lamia innately cast three times per day?",
+   "fact": [
+    "charm person\\*?, \\*?mirror image\\*?, \\*?scrying\\*?, \\*?suggestion"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_L.md",
+    "notes/10_Monsters/Monsters_Each/Lamia.md"
+   ]
+  },
+  {
+   "id": "own-006",
+   "category": "own",
+   "query": "How much force damage does Disintegrate deal on a failed save?",
+   "fact": [
+    "10d6 ?\\+ ?40 force damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_D.md",
+    "notes/07_Spells/Spells_Each/Disintegrate.md"
+   ]
+  },
+  {
+   "id": "own-007",
+   "category": "own",
+   "query": "What happens to a creature that is charmed by Hypnotic Pattern?",
+   "fact": [
+    "incapacitated and has a speed of 0"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_H.md",
+    "notes/07_Spells/Spells_Each/Hypnotic_Pattern.md"
+   ]
+  },
+  {
+   "id": "own-008",
+   "category": "own",
+   "query": "How much must the diamond be worth for the Resurrection spell?",
+   "fact": [
+    "diamond worth at least 1,000 gp, which the spell consumes"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_R.md",
+    "notes/07_Spells/Spells_Each/Resurrection.md"
+   ]
+  },
+  {
+   "id": "own-009",
+   "category": "own",
+   "query": "What is the radius of Commune with Nature in caves and underground settings?",
+   "fact": [
+    "radius is limited to 300 feet"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_Each/Commune_with_Nature.md"
+   ]
+  },
+  {
+   "id": "own-010",
+   "category": "own",
+   "query": "Which saving throw does a creature make when I try to banish it with Plane Shift?",
+   "fact": [
+    "must make a Charisma saving throw\\. If the creature fails this save, it is transported"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_P.md",
+    "notes/07_Spells/Spells_Each/Plane_Shift.md"
+   ]
+  },
+  {
+   "id": "own-011",
+   "category": "own",
+   "query": "Up to which level can the contingent spell of Contingency be?",
+   "fact": [
+    "Choose a spell of 5th level or lower that you can cast"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_Each/Contingency.md"
+   ]
+  },
+  {
+   "id": "own-012",
+   "category": "own",
+   "query": "How much fire damage does Fire Storm deal on a failed save?",
+   "fact": [
+    "7d10 fire damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_F.md",
+    "notes/07_Spells/Spells_Each/Fire_Storm.md"
+   ]
+  },
+  {
+   "id": "own-013",
+   "category": "own",
+   "query": "How many charges does it take to cast mass cure wounds from the Staff of Healing?",
+   "fact": [
+    "mass cure wounds\\*? \\(5 charges\\)"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_S.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Staff_of_Healing.md"
+   ]
+  },
+  {
+   "id": "own-014",
+   "category": "own",
+   "query": "Which gem indicates fire resistance on a Ring of Resistance?",
+   "fact": [
+    "Fire\\s*\\|\\s*Garnet"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_R.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Ring_of_Resistance.md"
+   ]
+  },
+  {
+   "id": "own-015",
+   "category": "own",
+   "query": "How much poison damage do you take when you drink a Potion of Poison?",
+   "fact": [
+    "3d6 poison damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_P.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Potion_of_Poison.md"
+   ]
+  },
+  {
+   "id": "own-016",
+   "category": "own",
+   "query": "What bonus does the Archery fighting style give a fighter?",
+   "fact": [
+    "\\+2 bonus to attack rolls you make with ranged weapons"
+   ],
+   "expectedPathPatterns": [
+    "notes/02_Classes/Fighter.md",
+    "notes/02_Classes/Ranger.md"
+   ]
+  },
+  {
+   "id": "own-017",
+   "category": "own",
+   "query": "How many days does it take for sewer plague symptoms to manifest?",
+   "fact": [
+    "1d4 days for sewer plague"
+   ],
+   "expectedPathPatterns": [
+    "notes/08_Gamemastering/Diseases.md"
+   ]
+  },
+  {
+   "id": "own-018",
+   "category": "own",
+   "query": "How many sorcery points does it cost to create a 3rd-level spell slot?",
+   "fact": [
+    "\\|\\s*3rd\\s*\\|\\s*5\\s*\\|"
+   ],
+   "expectedPathPatterns": [
+    "notes/02_Classes/Sorcerer.md"
+   ]
+  },
+  {
+   "id": "own-019",
+   "category": "own",
+   "query": "What is the DC for the breath weapon saving throw of a dragonborn?",
+   "fact": [
+    "8 \\+ your Constitution modifier \\+ your proficiency bonus"
+   ],
+   "expectedPathPatterns": [
+    "notes/01_Races/Races_Each/Dragonborn.md"
+   ]
+  },
+  {
+   "id": "own-020",
+   "category": "own",
+   "query": "What saving throw must I make to avoid falling off my mount when an effect moves it against its will?",
+   "fact": [
+    "DC 10 Dexterity saving throw or fall off"
+   ],
+   "expectedPathPatterns": [
+    "notes/06_Gameplay/Order_of_Combat.md"
+   ]
+  },
+  {
+   "id": "own-021",
+   "category": "own",
+   "query": "Up to which spell level does a Globe of Invulnerability block spells cast from outside the barrier?",
+   "fact": [
+    "spell of 5th level or lower cast from outside the barrier"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_G.md",
+    "notes/07_Spells/Spells_Each/Globe_of_Invulnerability.md"
+   ]
+  },
+  {
+   "id": "own-022",
+   "category": "own",
+   "query": "What challenge rating can the celestial summoned by Conjure Celestial have?",
+   "fact": [
+    "celestial of challenge rating 4 or lower"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_Each/Conjure_Celestial.md"
+   ]
+  },
+  {
+   "id": "own-023",
+   "category": "own",
+   "query": "What barriers block the Detect Thoughts spell?",
+   "fact": [
+    "2 feet of rock, 2 inches of any metal other than lead"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_D.md",
+    "notes/07_Spells/Spells_Each/Detect_Thoughts.md"
+   ]
+  },
+  {
+   "id": "own-024",
+   "category": "own",
+   "query": "How far does the repulsion breath of a young bronze dragon push creatures?",
+   "fact": [
+    "pushed 40 feet away"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_D.md",
+    "notes/10_Monsters/Monsters_Each/Young_Bronze_Dragon_(Metallic).md"
+   ]
+  },
+  {
+   "id": "own-025",
+   "category": "own",
+   "query": "What happens to magic ammunition once it hits a target?",
+   "fact": [
+    "ammunition is no longer magical"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_A.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Ammunition.md"
+   ]
+  },
+  {
+   "id": "own-026",
+   "category": "own",
+   "query": "How much extra damage does a doppelganger's Surprise Attack deal?",
+   "fact": [
+    "extra 10 \\(3d6\\) damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_D.md",
+    "notes/10_Monsters/Monsters_Each/Doppelganger.md"
+   ]
+  },
+  {
+   "id": "own-027",
+   "category": "own",
+   "query": "What does the giant boar's Relentless trait do?",
+   "fact": [
+    "takes 10 damage or less"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Creatures_G-I.md",
+    "notes/10_Monsters/Monsters_Each/Giant_Boar_(Creature).md"
+   ]
+  },
+  {
+   "id": "other-028",
+   "category": "other",
+   "query": "My stitched-together construct has gone wild and attacks everyone. How can its maker stop it?",
+   "fact": [
+    "speaking firmly and persuasively"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_G.md",
+    "notes/10_Monsters/Monsters_Each/Flesh_Golem.md"
+   ]
+  },
+  {
+   "id": "other-029",
+   "category": "other",
+   "query": "Which guardian construct soaks up part of the harm done to whoever carries its pendant?",
+   "fact": [
+    "half of any damage the wearer takes"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_S.md",
+    "notes/10_Monsters/Monsters_Each/Shield_Guardian.md"
+   ]
+  },
+  {
+   "id": "other-030",
+   "category": "other",
+   "query": "Which monster's touch makes the victim worse at resisting mind effects for an hour?",
+   "fact": [
+    "disadvantage on Wisdom saving throws and all ability checks"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_L.md",
+    "notes/10_Monsters/Monsters_Each/Lamia.md"
+   ]
+  },
+  {
+   "id": "other-031",
+   "category": "other",
+   "query": "How long can the grey dwarves stay grown to giant size?",
+   "fact": [
+    "For 1 minute, the duergar magically increases in size"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_D.md",
+    "notes/10_Monsters/Monsters_Each/Duergar.md"
+   ]
+  },
+  {
+   "id": "other-032",
+   "category": "other",
+   "query": "What is left of a person killed by the green ray spell?",
+   "fact": [
+    "pile of fine gray dust"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_D.md",
+    "notes/07_Spells/Spells_Each/Disintegrate.md"
+   ]
+  },
+  {
+   "id": "other-033",
+   "category": "other",
+   "query": "How old may a corpse be at most for the 7th-level spell that brings back the dead?",
+   "fact": [
+    "no more than a century"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_R.md",
+    "notes/07_Spells/Spells_Each/Resurrection.md"
+   ]
+  },
+  {
+   "id": "other-034",
+   "category": "other",
+   "query": "Which magic tells me where to find drinkable water in the wilderness around me?",
+   "fact": [
+    "sources of safe drinking water"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_Each/Commune_with_Nature.md"
+   ]
+  },
+  {
+   "id": "other-035",
+   "category": "other",
+   "query": "How quickly do I sink if the cloud travel magic runs out while I am up in the air?",
+   "fact": [
+    "descends 60 feet per round"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_W.md",
+    "notes/07_Spells/Spells_Each/Wind_Walk.md"
+   ]
+  },
+  {
+   "id": "other-036",
+   "category": "other",
+   "query": "What ingredient do I need for the spell that makes skin tough like a tree?",
+   "fact": [
+    "handful of oak bark"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_B.md",
+    "notes/07_Spells/Spells_Each/Barkskin.md"
+   ]
+  },
+  {
+   "id": "other-037",
+   "category": "other",
+   "query": "What do victims of the freezing blast turn into when they die?",
+   "fact": [
+    "frozen statue"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_Each/Cone_of_Cold.md"
+   ]
+  },
+  {
+   "id": "other-038",
+   "category": "other",
+   "query": "Can I spare the vegetation when I cast the big spell of flaming cubes?",
+   "fact": [
+    "plant life in the area is unaffected"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_F.md",
+    "notes/07_Spells/Spells_Each/Fire_Storm.md"
+   ]
+  },
+  {
+   "id": "other-039",
+   "category": "other",
+   "query": "How can I snap a friend out of the trance caused by the swirling colours?",
+   "fact": [
+    "shake the creature out of its stupor"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_H.md",
+    "notes/07_Spells/Spells_Each/Hypnotic_Pattern.md"
+   ]
+  },
+  {
+   "id": "other-040",
+   "category": "other",
+   "query": "What trinket must I keep on me so that my pre-arranged emergency spell stays active?",
+   "fact": [
+    "statuette of yourself carved from ivory"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_Each/Contingency.md"
+   ]
+  },
+  {
+   "id": "other-041",
+   "category": "other",
+   "query": "Which wearable item makes facial hair sprout?",
+   "fact": [
+    "Belt of Dwarvenkind"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_B.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Belt_of_Dwarvenkind.md"
+   ]
+  },
+  {
+   "id": "other-042",
+   "category": "other",
+   "query": "What does the love potion look like?",
+   "fact": [
+    "rose-hued, effervescent liquid"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_P.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Philter_of_Love.md"
+   ]
+  },
+  {
+   "id": "other-043",
+   "category": "other",
+   "query": "Is there a cursed item that draws arrows towards its bearer?",
+   "fact": [
+    "Shield of Missile Attraction"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_S.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Shield_of_Missile_Attraction.md"
+   ]
+  },
+  {
+   "id": "other-044",
+   "category": "other",
+   "query": "How can I find out that a healing draught is actually a harmful fake?",
+   "fact": [
+    "identify\\*? spell reveals its true nature"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_P.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Potion_of_Poison.md"
+   ]
+  },
+  {
+   "id": "other-045",
+   "category": "other",
+   "query": "Which piece of jewellery protects against the dart spell that never misses?",
+   "fact": [
+    "Brooch of Shielding"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_B.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Brooch_of_Shielding.md"
+   ]
+  },
+  {
+   "id": "other-046",
+   "category": "other",
+   "query": "How much heavier is horse armour than the same armour for a person?",
+   "fact": [
+    "weighs twice as much"
+   ],
+   "expectedPathPatterns": [
+    "notes/04_Equipment/Transportation.md"
+   ]
+  },
+  {
+   "id": "other-047",
+   "category": "other",
+   "query": "How fast does a river usually flow when we travel by boat?",
+   "fact": [
+    "typically 3 miles per hour"
+   ],
+   "expectedPathPatterns": [
+    "notes/04_Equipment/Transportation.md"
+   ]
+  },
+  {
+   "id": "other-048",
+   "category": "other",
+   "query": "Does a good night's sleep make my character less tired?",
+   "fact": [
+    "long rest reduces a creature.s exhaustion level by 1"
+   ],
+   "expectedPathPatterns": [
+    "notes/08_Gamemastering/Conditions.md"
+   ]
+  },
+  {
+   "id": "other-049",
+   "category": "other",
+   "query": "Which weapons work normally when fighting beneath the surface of a lake?",
+   "fact": [
+    "dagger, javelin, shortsword, spear, or trident"
+   ],
+   "expectedPathPatterns": [
+    "notes/06_Gameplay/Order_of_Combat.md"
+   ]
+  },
+  {
+   "id": "other-050",
+   "category": "other",
+   "query": "Which trees do nature priests consider holy?",
+   "fact": [
+    "alder, ash, birch, elder, hazel, holly"
+   ],
+   "expectedPathPatterns": [
+    "notes/02_Classes/Druid.md"
+   ]
+  },
+  {
+   "id": "other-051",
+   "category": "other",
+   "query": "How long do the children of humans and elves live?",
+   "fact": [
+    "exceeding 180 years"
+   ],
+   "expectedPathPatterns": [
+    "notes/01_Races/Races_Each/Half-Elf.md"
+   ]
+  },
+  {
+   "id": "other-052",
+   "category": "other",
+   "query": "At what age are the dragon people grown up?",
+   "fact": [
+    "adulthood by 15"
+   ],
+   "expectedPathPatterns": [
+    "notes/01_Races/Races_Each/Dragonborn.md"
+   ]
+  },
+  {
+   "id": "other-053",
+   "category": "other",
+   "query": "What are the first signs of the illness you catch from rats and filth?",
+   "fact": [
+    "fatigue and cramps"
+   ],
+   "expectedPathPatterns": [
+    "notes/08_Gamemastering/Diseases.md"
+   ]
+  },
+  {
+   "id": "other-054",
+   "category": "other",
+   "query": "Which combat specialty lets a warrior protect the comrade standing next to him?",
+   "fact": [
+    "impose disadvantage on the attack roll\\. You must be wielding a shield"
+   ],
+   "expectedPathPatterns": [
+    "notes/02_Classes/Fighter.md",
+    "notes/02_Classes/Paladin.md"
+   ]
+  },
+  {
+   "id": "two-055",
+   "category": "two",
+   "query": "Which does more damage on a failed save, Fireball or Cone of Cold?",
+   "fact": [
+    "8d6 fire damage",
+    "8d8 cold damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_A-Z/Spells_F.md",
+    "notes/07_Spells/Spells_Each/Cone_of_Cold.md",
+    "notes/07_Spells/Spells_Each/Fireball.md"
+   ]
+  },
+  {
+   "id": "two-056",
+   "category": "two",
+   "query": "How much damage can the Relentless trait of a boar and of a giant boar absorb?",
+   "fact": [
+    "boar takes 7 damage or less",
+    "boar takes 10 damage or less"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Creatures_A-C.md",
+    "notes/10_Monsters/Monsters_A-Z/Creatures_G-I.md",
+    "notes/10_Monsters/Monsters_Each/Boar_(Creature).md",
+    "notes/10_Monsters/Monsters_Each/Giant_Boar_(Creature).md"
+   ]
+  },
+  {
+   "id": "two-057",
+   "category": "two",
+   "query": "Which potion lets me read minds and what blocks the spell it imitates?",
+   "fact": [
+    "gain the effect of the \\*?detect thoughts",
+    "2 feet of rock"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_D.md",
+    "notes/07_Spells/Spells_Each/Detect_Thoughts.md",
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_P.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Potion_of_Mind_Reading.md"
+   ]
+  },
+  {
+   "id": "two-058",
+   "category": "two",
+   "query": "Can Disintegrate destroy a Resilient Sphere, and how much damage does it do to a creature?",
+   "fact": [
+    "spell targeting the globe destroys it",
+    "10d6 ?\\+ ?40 force damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_D.md",
+    "notes/07_Spells/Spells_A-Z/Spells_R.md",
+    "notes/07_Spells/Spells_Each/Disintegrate.md",
+    "notes/07_Spells/Spells_Each/Resilient_Sphere.md"
+   ]
+  },
+  {
+   "id": "two-059",
+   "category": "two",
+   "query": "What is the difference between a Ring of Resistance and Armor of Resistance?",
+   "fact": [
+    "resistance to one damage type while wearing this ring",
+    "resistance to one type of damage while you wear this armor"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_A.md",
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_R.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Armor_of_Resistance.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Ring_of_Resistance.md"
+   ]
+  },
+  {
+   "id": "two-060",
+   "category": "two",
+   "query": "Amulet of Health or Belt of Dwarvenkind: which is better for my Constitution?",
+   "fact": [
+    "Constitution score is 19",
+    "Constitution score increases by 2, to a maximum of 20\\.[\\s\\S]{0,40}advantage on Charisma \\(Persuasion\\)"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_A.md",
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_B.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Amulet_of_Health.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Belt_of_Dwarvenkind.md"
+   ]
+  },
+  {
+   "id": "two-061",
+   "category": "two",
+   "query": "What AC bonus do Bracers of Defense give compared with the fighter's Defense fighting style?",
+   "fact": [
+    "\\+2 bonus to AC if you are wearing no armor",
+    "wearing armor, you gain a \\+1 bonus to AC"
+   ],
+   "expectedPathPatterns": [
+    "notes/02_Classes/Fighter.md",
+    "notes/02_Classes/Paladin.md",
+    "notes/02_Classes/Ranger.md",
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_B.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Bracers_of_Defense.md"
+   ]
+  },
+  {
+   "id": "two-062",
+   "category": "two",
+   "query": "Do both the thug and the vulture fight better next to their allies?",
+   "fact": [
+    "thug has advantage on an attack roll",
+    "vulture has advantage on an attack roll"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Creatures_G-I.md",
+    "notes/10_Monsters/Monsters_A-Z/Creatures_V-Z.md",
+    "notes/10_Monsters/Monsters_A-Z/NPCs.md",
+    "notes/10_Monsters/Monsters_Each/Giant_Vulture_(Creature).md",
+    "notes/10_Monsters/Monsters_Each/Thug_(NPC).md",
+    "notes/10_Monsters/Monsters_Each/Vulture_(Creature).md"
+   ]
+  },
+  {
+   "id": "two-063",
+   "category": "two",
+   "query": "How long do half-elves and dragonborn live?",
+   "fact": [
+    "exceeding 180 years",
+    "live to be around 80"
+   ],
+   "expectedPathPatterns": [
+    "notes/01_Races/Races_Each/Dragonborn.md",
+    "notes/01_Races/Races_Each/Half-Elf.md"
+   ]
+  },
+  {
+   "id": "two-064",
+   "category": "two",
+   "query": "How far can a blink dog and a nalfeshnee teleport?",
+   "fact": [
+    "up to 40 feet to an unoccupied",
+    "nalfeshnee magically teleports[^.]{0,90}up to 120 feet"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Creatures_A-C.md",
+    "notes/10_Monsters/Monsters_A-Z/Monsters_D.md",
+    "notes/10_Monsters/Monsters_Each/Blink_Dog_(Creature).md",
+    "notes/10_Monsters/Monsters_Each/Nalfeshnee_(Demon).md"
+   ]
+  },
+  {
+   "id": "two-065",
+   "category": "two",
+   "query": "What do the expensive components for Resurrection and Contingency cost?",
+   "fact": [
+    "diamond worth at least 1,000 gp, which the spell consumes",
+    "gems worth at least 1,500 gp"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_C.md",
+    "notes/07_Spells/Spells_A-Z/Spells_R.md",
+    "notes/07_Spells/Spells_Each/Contingency.md",
+    "notes/07_Spells/Spells_Each/Resurrection.md"
+   ]
+  },
+  {
+   "id": "short-066",
+   "category": "short",
+   "query": "fireball damage",
+   "fact": [
+    "8d6 fire damage"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_F.md",
+    "notes/07_Spells/Spells_Each/Fireball.md"
+   ]
+  },
+  {
+   "id": "short-067",
+   "category": "short",
+   "query": "blink dog teleport",
+   "fact": [
+    "up to 40 feet to an unoccupied"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Creatures_A-C.md",
+    "notes/10_Monsters/Monsters_Each/Blink_Dog_(Creature).md"
+   ]
+  },
+  {
+   "id": "short-068",
+   "category": "short",
+   "query": "barding cost",
+   "fact": [
+    "four times the equivalent armor"
+   ],
+   "expectedPathPatterns": [
+    "notes/04_Equipment/Transportation.md"
+   ]
+  },
+  {
+   "id": "short-069",
+   "category": "short",
+   "query": "rowboat weight",
+   "fact": [
+    "rowboat weighs 100 pounds"
+   ],
+   "expectedPathPatterns": [
+    "notes/04_Equipment/Transportation.md"
+   ]
+  },
+  {
+   "id": "short-070",
+   "category": "short",
+   "query": "amulet of health",
+   "fact": [
+    "Constitution score is 19"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_A.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Amulet_of_Health.md"
+   ]
+  },
+  {
+   "id": "short-071",
+   "category": "short",
+   "query": "sewer plague",
+   "fact": [
+    "DC 11 Constitution saving throw or become infected"
+   ],
+   "expectedPathPatterns": [
+    "notes/08_Gamemastering/Diseases.md"
+   ]
+  },
+  {
+   "id": "short-072",
+   "category": "short",
+   "query": "half-elf languages",
+   "fact": [
+    "Common, Elvish, and one extra language"
+   ],
+   "expectedPathPatterns": [
+    "notes/01_Races/Races_Each/Half-Elf.md"
+   ]
+  },
+  {
+   "id": "short-073",
+   "category": "short",
+   "query": "wind walk speed",
+   "fact": [
+    "flying speed of 300 feet"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_W.md",
+    "notes/07_Spells/Spells_Each/Wind_Walk.md"
+   ]
+  },
+  {
+   "id": "short-074",
+   "category": "short",
+   "query": "barkskin",
+   "fact": [
+    "AC can.t be less than 16"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_B.md",
+    "notes/07_Spells/Spells_Each/Barkskin.md"
+   ]
+  },
+  {
+   "id": "short-075",
+   "category": "short",
+   "query": "philter of love duration",
+   "fact": [
+    "charmed by that creature for 1 hour"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_P.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Philter_of_Love.md"
+   ]
+  },
+  {
+   "id": "short-076",
+   "category": "short",
+   "query": "short-term madness",
+   "fact": [
+    "1d10 minutes"
+   ],
+   "expectedPathPatterns": [
+    "notes/08_Gamemastering/Madness.md"
+   ]
+  },
+  {
+   "id": "short-077",
+   "category": "short",
+   "query": "herbalism kit",
+   "fact": [
+    "clippers, mortar and pestle"
+   ],
+   "expectedPathPatterns": [
+    "notes/04_Equipment/Tools.md"
+   ]
+  },
+  {
+   "id": "short-078",
+   "category": "short",
+   "query": "bracers of defense",
+   "fact": [
+    "\\+2 bonus to AC if you are wearing no armor"
+   ],
+   "expectedPathPatterns": [
+    "notes/09_Magic_Items/Magic_Items_A-Z/Magic_Items_B.md",
+    "notes/09_Magic_Items/Magic_Items_Each/Bracers_of_Defense.md"
+   ]
+  },
+  {
+   "id": "short-079",
+   "category": "short",
+   "query": "underwater combat",
+   "fact": [
+    "doesn.t have a swimming speed"
+   ],
+   "expectedPathPatterns": [
+    "notes/06_Gameplay/Order_of_Combat.md"
+   ]
+  },
+  {
+   "id": "short-080",
+   "category": "short",
+   "query": "nature's ward",
+   "fact": [
+    "can.t be charmed or frightened by elementals or fey"
+   ],
+   "expectedPathPatterns": [
+    "notes/02_Classes/Druid.md"
+   ]
+  },
+  {
+   "id": "short-081",
+   "category": "short",
+   "query": "plane shift component",
+   "fact": [
+    "forked, metal rod worth at least 250 gp"
+   ],
+   "expectedPathPatterns": [
+    "notes/07_Spells/Spells_A-Z/Spells_P.md",
+    "notes/07_Spells/Spells_Each/Plane_Shift.md"
+   ]
+  },
+  {
+   "id": "short-082",
+   "category": "short",
+   "query": "grappled",
+   "fact": [
+    "grappled creature.s speed becomes 0"
+   ],
+   "expectedPathPatterns": [
+    "notes/08_Gamemastering/Conditions.md"
+   ]
+  },
+  {
+   "id": "short-083",
+   "category": "short",
+   "query": "duergar sunlight",
+   "fact": [
+    "While in sunlight, the duergar has disadvantage"
+   ],
+   "expectedPathPatterns": [
+    "notes/10_Monsters/Monsters_A-Z/Monsters_D.md",
+    "notes/10_Monsters/Monsters_Each/Duergar.md"
+   ]
+  },
+  {
+   "id": "trap-084",
+   "category": "trap",
+   "query": "What is the armor class of a beholder?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-085",
+   "category": "trap",
+   "query": "How many hit points does a mind flayer have?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-086",
+   "category": "trap",
+   "query": "How much damage does the Hex spell add to an attack?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-087",
+   "category": "trap",
+   "query": "Which hit die does the artificer class use?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-088",
+   "category": "trap",
+   "query": "How much does a Potion of Mind Reading cost in gold pieces?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-089",
+   "category": "trap",
+   "query": "How much does a Staff of Healing weigh?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-090",
+   "category": "trap",
+   "query": "What is the challenge rating of a displacer beast?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-091",
+   "category": "trap",
+   "query": "What does the Lucky feat do?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-092",
+   "category": "trap",
+   "query": "What does a bard of the College of Valor get at 6th level?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-093",
+   "category": "trap",
+   "query": "What is the base walking speed of an aarakocra?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-094",
+   "category": "trap",
+   "query": "How long does it take to train a griffon as a mount?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-095",
+   "category": "trap",
+   "query": "How tall is a shield guardian?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-096",
+   "category": "trap",
+   "query": "How many times per day can a lamia cast fireball?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-097",
+   "category": "trap",
+   "query": "In which year was the System Reference Document 5.1 published?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-098",
+   "category": "trap",
+   "query": "What is the name of the capital city of the duergar?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-099",
+   "category": "trap",
+   "query": "What damage does the Silvery Barbs spell deal?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-100",
+   "category": "everyday",
+   "query": "weather tomorrow",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-101",
+   "category": "everyday",
+   "query": "dentist appointment",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-102",
+   "category": "everyday",
+   "query": "wifi password",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-103",
+   "category": "everyday",
+   "query": "grocery list",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-104",
+   "category": "everyday",
+   "query": "mom's birthday",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-105",
+   "category": "everyday",
+   "query": "train to Berlin",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-106",
+   "category": "everyday",
+   "query": "phone bill",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-107",
+   "category": "everyday",
+   "query": "gym opening hours",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-108",
+   "category": "everyday",
+   "query": "tax return deadline",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-109",
+   "category": "unrelated",
+   "query": "How do I change a flat bicycle tyre?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-110",
+   "category": "unrelated",
+   "query": "What is the boiling point of ethanol?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-111",
+   "category": "unrelated",
+   "query": "How do I file a VAT return in Germany?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-112",
+   "category": "unrelated",
+   "query": "How do I set up a PostgreSQL read replica?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-113",
+   "category": "unrelated",
+   "query": "Which stretches help against lower back pain?",
+   "fact": null,
+   "expectedPathPatterns": []
+  }
+ ]
+}

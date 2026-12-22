@@ -1,0 +1,22 @@
+{
+ "note": "Applied to every version alike, after the first run.",
+ "labels": {},
+ "facts": {
+  "own-011": [
+   "allowed score is 17|18\\.03/17"
+  ],
+  "own-026": [
+   "closes the browser|browser is closed"
+  ],
+  "other-037": [
+   "overwriting commits|destroy the work of those"
+  ],
+  "other-053": [
+   "aren.t visible"
+  ],
+  "two-077": [
+   "Shift(</kbd>)? \\+ (<kbd>)?V",
+   "aren.t visible"
+  ]
+ }
+}

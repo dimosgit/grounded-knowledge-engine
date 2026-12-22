@@ -1,0 +1,865 @@
+{
+ "cases": [
+  {
+   "id": "own-001",
+   "category": "own",
+   "query": "What is included in the new hire welcome kit?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/swag.md",
+    "notes/departments/people-talent/people-ops/tools/internal-swag.md",
+    "notes/benefits-pay-perks/benefits-perks/celebrate.md"
+   ]
+  },
+  {
+   "id": "own-002",
+   "category": "own",
+   "query": "Which vendor fulfills the new hire welcome kit orders?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/swag.md",
+    "notes/departments/people-talent/people-ops/tools/internal-swag.md"
+   ]
+  },
+  {
+   "id": "own-003",
+   "category": "own",
+   "query": "How long do I have to complete the computer buyback process after receiving a new device?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/buyback.md"
+   ]
+  },
+  {
+   "id": "own-004",
+   "category": "own",
+   "query": "What payment methods can I use for the computer buyback?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/buyback.md"
+   ]
+  },
+  {
+   "id": "own-005",
+   "category": "own",
+   "query": "After how many minutes of inactivity must my laptop screen lock?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/internal-security/computer-standards.md",
+    "notes/departments/tech-ops/process/internal-security/traveling.md"
+   ]
+  },
+  {
+   "id": "own-006",
+   "category": "own",
+   "query": "Which compliance trainings are all team members required to take?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/people-ops/tools/internal-compliance.md",
+    "notes/company-info-and-process/working-at-sourcegraph/teammate-development/training/compliance/index.md"
+   ]
+  },
+  {
+   "id": "own-007",
+   "category": "own",
+   "query": "In which months do the annual security awareness and harassment prevention retrainings take place?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/people-ops/tools/internal-compliance.md",
+    "notes/company-info-and-process/working-at-sourcegraph/teammate-development/training/compliance/index.md"
+   ]
+  },
+  {
+   "id": "own-008",
+   "category": "own",
+   "query": "What should a support engineer do when they are at or over capacity?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/support-capacity-levels-and-contingencies.md"
+   ]
+  },
+  {
+   "id": "own-009",
+   "category": "own",
+   "query": "Why are we using Amplitude and not Looker for product analytics?",
+   "expectedPathPatterns": [
+    "notes/departments/data-analytics/amplitude.md",
+    "notes/departments/data-analytics/reports.md"
+   ]
+  },
+  {
+   "id": "own-010",
+   "category": "own",
+   "query": "How long is Sentry and Honeycomb data kept under the customer data policy?",
+   "expectedPathPatterns": [
+    "notes/departments/data-analytics/customer-data-policy.md"
+   ]
+  },
+  {
+   "id": "own-011",
+   "category": "own",
+   "query": "What is a working group and when should we create one?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/working-group.md"
+   ]
+  },
+  {
+   "id": "own-012",
+   "category": "own",
+   "query": "What is the 1-line description of Sourcegraph in the platform positioning?",
+   "expectedPathPatterns": [
+    "notes/departments/marketing/process/positioning.md"
+   ]
+  },
+  {
+   "id": "own-013",
+   "category": "own",
+   "query": "Which browser does Lookback require for observers of user research sessions?",
+   "expectedPathPatterns": [
+    "notes/departments/product/process/user_research/user_research_observer.md"
+   ]
+  },
+  {
+   "id": "own-014",
+   "category": "own",
+   "query": "How can a customer disable pings manually in their site configuration?",
+   "expectedPathPatterns": [
+    "notes/departments/data-analytics/how-to-airgap-disable-telemetry.md"
+   ]
+  },
+  {
+   "id": "own-015",
+   "category": "own",
+   "query": "How much is the annual mental health reimbursement?",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/benefits-perks/mental-health/index.md",
+    "notes/departments/people-talent/total-rewards/mental-health.md",
+    "notes/benefits-pay-perks/benefits-perks/mental-health/modern-health.md",
+    "notes/company-info-and-process/equality-of-opportunity.md"
+   ]
+  },
+  {
+   "id": "own-016",
+   "category": "own",
+   "query": "Is travel booked outside of Navan reimbursed?",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/benefits-perks/travel/Navan.md"
+   ]
+  },
+  {
+   "id": "own-017",
+   "category": "own",
+   "query": "How often is the GTM Operations review sent and in which Slack channel?",
+   "expectedPathPatterns": [
+    "notes/departments/finance/Gtmopsreview.md"
+   ]
+  },
+  {
+   "id": "own-018",
+   "category": "own",
+   "query": "What is the role of the onboarding mentor during the first 30 days?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/onboarding-mentor.md",
+    "notes/departments/sales/onboarding/ae-onboarding-mentor.md",
+    "notes/departments/sales/onboarding/transition-ae-onboarding-mentor.md"
+   ]
+  },
+  {
+   "id": "own-019",
+   "category": "own",
+   "query": "Which demo instance should the team default to when demoing the product?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/ce/tools/demo_instances.md"
+   ]
+  },
+  {
+   "id": "own-020",
+   "category": "own",
+   "query": "What is the hostname of the dogfood Perforce server?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/p4-enablement.md"
+   ]
+  },
+  {
+   "id": "own-021",
+   "category": "own",
+   "query": "What perks do Sourcegraph Champions receive?",
+   "expectedPathPatterns": [
+    "notes/departments/cto/community/becoming_a_sourcegraph_champion.md"
+   ]
+  },
+  {
+   "id": "own-022",
+   "category": "own",
+   "query": "Above what amount must itemized receipts be included with a reimbursement request?",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/pay-expenses/expenses/index.md",
+    "notes/benefits-pay-perks/benefits-perks/travel/index.md",
+    "notes/benefits-pay-perks/benefits-perks/index.md",
+    "notes/benefits-pay-perks/benefits-perks/parental-leave.md"
+   ]
+  },
+  {
+   "id": "own-023",
+   "category": "own",
+   "query": "What is Jamf Protect?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/tools/endpoint-antivirus.md"
+   ]
+  },
+  {
+   "id": "own-024",
+   "category": "own",
+   "query": "How long does the customer onboarding phase run and what is the seat consumption goal?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/ta/digital-success/team-culture/digital-success-program.md",
+    "notes/departments/technical-success/ta/digital-success/index.md",
+    "notes/departments/technical-success/ta/enterprise-success/team-culture/customer-journey.md"
+   ]
+  },
+  {
+   "id": "own-025",
+   "category": "own",
+   "query": "How long was the 2022 internship program?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/talent/internship/index.md"
+   ]
+  },
+  {
+   "id": "other-026",
+   "category": "other",
+   "query": "Can I buy my old work laptop when the company gives me a new one?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/buyback.md",
+    "notes/departments/tech-ops/tools/computer-setup.md",
+    "notes/benefits-pay-perks/benefits-perks/spending-company-money.md"
+   ]
+  },
+  {
+   "id": "other-027",
+   "category": "other",
+   "query": "What free merchandise does a new joiner get sent before starting?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/swag.md",
+    "notes/departments/people-talent/people-ops/tools/internal-swag.md"
+   ]
+  },
+  {
+   "id": "other-028",
+   "category": "other",
+   "query": "I'm swamped with tickets and can't keep up. What is the procedure?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/support-capacity-levels-and-contingencies.md"
+   ]
+  },
+  {
+   "id": "other-029",
+   "category": "other",
+   "query": "I was rehired after leaving. Do I have to redo the harassment course?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/people-ops/tools/internal-compliance.md",
+    "notes/company-info-and-process/working-at-sourcegraph/teammate-development/training/compliance/index.md"
+   ]
+  },
+  {
+   "id": "other-030",
+   "category": "other",
+   "query": "How do I push back constructively on a decision I think is wrong?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/conflicts.md"
+   ]
+  },
+  {
+   "id": "other-031",
+   "category": "other",
+   "query": "Which kinds of organizations do we refuse to do business with?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/customer_ethics.md"
+   ]
+  },
+  {
+   "id": "other-032",
+   "category": "other",
+   "query": "How do I put myself on the map showing where employees live?",
+   "expectedPathPatterns": [
+    "notes/team/locations.md"
+   ]
+  },
+  {
+   "id": "other-033",
+   "category": "other",
+   "query": "Who do I ask if the reporting-lines chart needs to be changed?",
+   "expectedPathPatterns": [
+    "notes/team/org_chart.md"
+   ]
+  },
+  {
+   "id": "other-034",
+   "category": "other",
+   "query": "I'm taking my work laptop on a trip. What security precautions should I take?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/internal-security/traveling.md"
+   ]
+  },
+  {
+   "id": "other-035",
+   "category": "other",
+   "query": "How do I sit in on a customer usability session and take notes?",
+   "expectedPathPatterns": [
+    "notes/departments/product/process/user_research/user_research_observer.md"
+   ]
+  },
+  {
+   "id": "other-036",
+   "category": "other",
+   "query": "We have no office, so where are the legally mandated labor notices displayed?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/Required-workplace-postings.md",
+    "notes/departments/people-talent/Required-posting-page.md"
+   ]
+  },
+  {
+   "id": "other-037",
+   "category": "other",
+   "query": "Who can help me write an engineering article for the company website?",
+   "expectedPathPatterns": [
+    "notes/departments/marketing/process/blog_post_help.md",
+    "notes/departments/marketing/blog.md"
+   ]
+  },
+  {
+   "id": "other-038",
+   "category": "other",
+   "query": "Can a customer run the product cut off from us with no usage reporting?",
+   "expectedPathPatterns": [
+    "notes/departments/data-analytics/how-to-airgap-disable-telemetry.md"
+   ]
+  },
+  {
+   "id": "other-039",
+   "category": "other",
+   "query": "How do I move to a different department inside the company?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/working-at-sourcegraph/switching-teams.md"
+   ]
+  },
+  {
+   "id": "other-040",
+   "category": "other",
+   "query": "How do we look after customers that are too small for a dedicated advisor?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/ta/digital-success/team-culture/digital-success-program.md",
+    "notes/departments/technical-success/ta/digital-success/index.md",
+    "notes/departments/technical-success/ta/index.md"
+   ]
+  },
+  {
+   "id": "other-041",
+   "category": "other",
+   "query": "What numbers can I quote a prospect about how much time developers save?",
+   "expectedPathPatterns": [
+    "notes/departments/marketing/process/value-drivers.md"
+   ]
+  },
+  {
+   "id": "other-042",
+   "category": "other",
+   "query": "How do I propose a conference for us to sponsor?",
+   "expectedPathPatterns": [
+    "notes/departments/marketing/comms/field marketing.md"
+   ]
+  },
+  {
+   "id": "other-043",
+   "category": "other",
+   "query": "What short clip do new joiners record before their first day?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/new-hire-videos.md",
+    "notes/departments/people-talent/people-ops/process/onboarding.md"
+   ]
+  },
+  {
+   "id": "other-044",
+   "category": "other",
+   "query": "When should support content go in the docs and when in a KB article?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/knowledge-base.md"
+   ]
+  },
+  {
+   "id": "other-045",
+   "category": "other",
+   "query": "How do we connect a customer's shared Slack channel to our ticketing system?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/foqal.md",
+    "notes/departments/technical-success/support/process/support-workflow.md"
+   ]
+  },
+  {
+   "id": "other-046",
+   "category": "other",
+   "query": "Which tool protects company Macs against malware?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/tools/endpoint-antivirus.md"
+   ]
+  },
+  {
+   "id": "other-047",
+   "category": "other",
+   "query": "Should I write e.g. or for example in product copy?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/content_guidelines/style_and_mechanics.md"
+   ]
+  },
+  {
+   "id": "other-048",
+   "category": "other",
+   "query": "Do you have to be a student to get an internship here?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/talent/internship/index.md"
+   ]
+  },
+  {
+   "id": "other-049",
+   "category": "other",
+   "query": "How much do we pay people who take part in a research interview?",
+   "expectedPathPatterns": [
+    "notes/departments/product/design/research/compensating-research-participants.md",
+    "notes/departments/product/process/user_research/user_research_compensation.md"
+   ]
+  },
+  {
+   "id": "other-050",
+   "category": "other",
+   "query": "What is the most I can spend on a hotel per night on a company trip?",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/benefits-perks/travel/index.md"
+   ]
+  },
+  {
+   "id": "other-051",
+   "category": "other",
+   "query": "How long are cloud recordings of video calls kept before deletion?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/index.md"
+   ]
+  },
+  {
+   "id": "two-052",
+   "category": "two",
+   "query": "What are the required laptop security settings and how should I tighten them when traveling?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/internal-security/computer-standards.md",
+    "notes/departments/tech-ops/process/internal-security/traveling.md"
+   ]
+  },
+  {
+   "id": "two-053",
+   "category": "two",
+   "query": "What is in the welcome kit and what video do new hires have to record?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/swag.md",
+    "notes/departments/people-talent/people-ops/tools/internal-swag.md",
+    "notes/departments/people-talent/new-hire-videos.md",
+    "notes/departments/people-talent/people-ops/process/onboarding.md"
+   ]
+  },
+  {
+   "id": "two-054",
+   "category": "two",
+   "query": "What is the difference between an onboarding buddy and an onboarding mentor?",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/onboarding-mentor.md",
+    "notes/departments/people-talent/buddy-program.md"
+   ]
+  },
+  {
+   "id": "two-055",
+   "category": "two",
+   "query": "How do I ask for feedback well, and how should I write peer feedback in an impact review?",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/seeking-and-giving-feedback.md",
+    "notes/departments/people-talent/people-ops/process/giving-feedback.md"
+   ]
+  },
+  {
+   "id": "two-056",
+   "category": "two",
+   "query": "What does Jamf install on my laptop and which computer standards must the device meet?",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/tools/endpoint-antivirus.md",
+    "notes/departments/tech-ops/process/internal-security/computer-standards.md"
+   ]
+  },
+  {
+   "id": "two-057",
+   "category": "two",
+   "query": "How does Foqal link Zendesk with Slack, and how should sales or CE engage Support for a customer?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/foqal.md",
+    "notes/departments/technical-success/support/process/support-agent-customer-slack-channels.md"
+   ]
+  },
+  {
+   "id": "two-058",
+   "category": "two",
+   "query": "Which deployment strategies do we recommend and what is the Implementation team's process for jointly deployed customers?",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/ps/process/impl-strategies.md",
+    "notes/departments/technical-success/ps/process/ie-process.md"
+   ]
+  },
+  {
+   "id": "two-059",
+   "category": "two",
+   "query": "How do we define active and retained users, and how does lead scoring use product engagement?",
+   "expectedPathPatterns": [
+    "notes/departments/data-analytics/user-definitions.md",
+    "notes/departments/data-analytics/product-led-growth.md"
+   ]
+  },
+  {
+   "id": "two-060",
+   "category": "two",
+   "query": "What is the daily meal limit on a company trip and how do I submit the expenses?",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/benefits-perks/travel/index.md",
+    "notes/benefits-pay-perks/pay-expenses/expenses/index.md"
+   ]
+  },
+  {
+   "id": "short-061",
+   "category": "short",
+   "query": "computer buyback",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/process/buyback.md"
+   ]
+  },
+  {
+   "id": "short-062",
+   "category": "short",
+   "query": "Navan",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/benefits-perks/travel/Navan.md",
+    "notes/benefits-pay-perks/benefits-perks/travel/index.md"
+   ]
+  },
+  {
+   "id": "short-063",
+   "category": "short",
+   "query": "working group",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/working-group.md"
+   ]
+  },
+  {
+   "id": "short-064",
+   "category": "short",
+   "query": "Jamf enrollment",
+   "expectedPathPatterns": [
+    "notes/departments/tech-ops/tools/endpoint-antivirus.md"
+   ]
+  },
+  {
+   "id": "short-065",
+   "category": "short",
+   "query": "welcome kit",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/swag.md",
+    "notes/departments/people-talent/people-ops/tools/internal-swag.md"
+   ]
+  },
+  {
+   "id": "short-066",
+   "category": "short",
+   "query": "MSEM",
+   "expectedPathPatterns": [
+    "notes/strategy-goals/msem.md"
+   ]
+  },
+  {
+   "id": "short-067",
+   "category": "short",
+   "query": "value drivers",
+   "expectedPathPatterns": [
+    "notes/departments/marketing/process/value-drivers.md"
+   ]
+  },
+  {
+   "id": "short-068",
+   "category": "short",
+   "query": "Foqal setup",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/foqal.md"
+   ]
+  },
+  {
+   "id": "short-069",
+   "category": "short",
+   "query": "Perforce enablement",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/p4-enablement.md"
+   ]
+  },
+  {
+   "id": "short-070",
+   "category": "short",
+   "query": "#thanks channel",
+   "expectedPathPatterns": [
+    "notes/benefits-pay-perks/benefits-perks/celebrate.md"
+   ]
+  },
+  {
+   "id": "short-071",
+   "category": "short",
+   "query": "customer ethics",
+   "expectedPathPatterns": [
+    "notes/company-info-and-process/communication/customer_ethics.md"
+   ]
+  },
+  {
+   "id": "short-072",
+   "category": "short",
+   "query": "airgap telemetry",
+   "expectedPathPatterns": [
+    "notes/departments/data-analytics/how-to-airgap-disable-telemetry.md"
+   ]
+  },
+  {
+   "id": "short-073",
+   "category": "short",
+   "query": "onboarding mentor",
+   "expectedPathPatterns": [
+    "notes/departments/people-talent/onboarding-mentor.md",
+    "notes/departments/sales/onboarding/ae-onboarding-mentor.md",
+    "notes/departments/sales/onboarding/transition-ae-onboarding-mentor.md",
+    "notes/departments/technical-success/support/onboarding/cs-onboard-mentor.md",
+    "notes/departments/technical-success/ce/onboarding/ce-onboarding-mentor.md"
+   ]
+  },
+  {
+   "id": "short-074",
+   "category": "short",
+   "query": "Sourcegraph Champion",
+   "expectedPathPatterns": [
+    "notes/departments/cto/community/becoming_a_sourcegraph_champion.md"
+   ]
+  },
+  {
+   "id": "short-075",
+   "category": "short",
+   "query": "on duty rotation",
+   "expectedPathPatterns": [
+    "notes/departments/technical-success/support/process/support-schedule.md"
+   ]
+  },
+  {
+   "id": "trap-076",
+   "category": "trap",
+   "query": "Which sizes does the hoodie in the new hire welcome kit come in?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-077",
+   "category": "trap",
+   "query": "What is the buyback price in dollars for a 2021 MacBook Pro?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-078",
+   "category": "trap",
+   "query": "What is the passing score for the security awareness training?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-079",
+   "category": "trap",
+   "query": "What is the maximum number of open tickets a support engineer may hold?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-080",
+   "category": "trap",
+   "query": "How much does our Amplitude subscription cost per year?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-081",
+   "category": "trap",
+   "query": "How long is Zendesk ticket data retained under the customer data policy?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-082",
+   "category": "trap",
+   "query": "Who led the working group that defined cloud personas?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-083",
+   "category": "trap",
+   "query": "What is the hourly pay rate for interns?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-084",
+   "category": "trap",
+   "query": "Which VPN provider does Tech Ops recommend when traveling?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-085",
+   "category": "trap",
+   "query": "How many therapy sessions per year does the mental health benefit cover?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-086",
+   "category": "trap",
+   "query": "Which antivirus do we install on Windows laptops?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-087",
+   "category": "trap",
+   "query": "On which day of the week is the GTM Operations review sent?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-088",
+   "category": "trap",
+   "query": "How many Sourcegraph Champions are there right now?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-089",
+   "category": "trap",
+   "query": "What does the Slack Support package cost a customer?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-090",
+   "category": "trap",
+   "query": "After how many minutes must the screen lock on my mobile phone?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-091",
+   "category": "trap",
+   "query": "What is Navan's customer support phone number?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-092",
+   "category": "trap",
+   "query": "How far in advance must an event be nominated for sponsorship?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-093",
+   "category": "trap",
+   "query": "What is the price of the Resident Architect offering?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-094",
+   "category": "trap",
+   "query": "How long are Lookback session recordings retained?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-095",
+   "category": "trap",
+   "query": "Which Slack channel announces the quarterly impact award winners?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-096",
+   "category": "everyday",
+   "query": "weather tomorrow",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-097",
+   "category": "everyday",
+   "query": "pizza dough recipe",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-098",
+   "category": "everyday",
+   "query": "my wifi password",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-099",
+   "category": "everyday",
+   "query": "When is my flight?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-100",
+   "category": "everyday",
+   "query": "dentist appointment",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-101",
+   "category": "everyday",
+   "query": "who won the match",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-102",
+   "category": "everyday",
+   "query": "bitcoin price",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-103",
+   "category": "everyday",
+   "query": "netflix password",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-104",
+   "category": "everyday",
+   "query": "mom's birthday",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-105",
+   "category": "everyday",
+   "query": "gym opening hours",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-106",
+   "category": "everyday",
+   "query": "car insurance renewal",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-107",
+   "category": "offtopic",
+   "query": "How do I configure a Kubernetes ingress for Jellyfin?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-108",
+   "category": "offtopic",
+   "query": "What is the capital of Australia?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-109",
+   "category": "offtopic",
+   "query": "How do I restore a saved i3 window layout?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-110",
+   "category": "offtopic",
+   "query": "What is the boiling point of ethanol?",
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "offtopic-111",
+   "category": "offtopic",
+   "query": "How do I knit a scarf for beginners?",
+   "expectedPathPatterns": []
+  }
+ ]
+}

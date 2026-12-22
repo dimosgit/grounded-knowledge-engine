@@ -1,0 +1,1169 @@
+{
+ "cases": [
+  {
+   "id": "own-001",
+   "category": "own",
+   "query": "What Git version do I need at least for the macOS installation?",
+   "fact": [
+    "2\\.28"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/installation_guides/git/chromeos.md",
+    "notes/foundations/installations/installation_guides/git/linux.md",
+    "notes/foundations/installations/installation_guides/git/macos.md",
+    "notes/git/foundations_git/git_basics.md"
+   ]
+  },
+  {
+   "id": "own-002",
+   "category": "own",
+   "query": "What default size do most programming languages start a hash map with?",
+   "fact": [
+    "default size of .?16"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/computer_science/hash_map_data_structure.md",
+    "notes/ruby/computer_science/hash_map_data_structure.md"
+   ]
+  },
+  {
+   "id": "own-003",
+   "category": "own",
+   "query": "Which file does RSpec read its command line configurations from?",
+   "fact": [
+    "`\\.rspec`"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/automated_testing/rspec_part_one_basics.md",
+    "notes/ruby/testing_ruby_with_rspec/introduction_to_rspec.md"
+   ]
+  },
+  {
+   "id": "own-004",
+   "category": "own",
+   "query": "Which Ubuntu version is recommended when I am unsure what to download for dual boot?",
+   "fact": [
+    "24\\.04"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/installation_guides/linux/dual_boot.md",
+    "notes/foundations/installations/installation_guides/linux/virtual_machine.md"
+   ]
+  },
+  {
+   "id": "own-005",
+   "category": "own",
+   "query": "When is a binary tree considered balanced?",
+   "fact": [
+    "no more than 1\\b"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/computer_science/project_binary_search_trees.md",
+    "notes/ruby/computer_science/project_binary_search_trees.md"
+   ]
+  },
+  {
+   "id": "own-006",
+   "category": "own",
+   "query": "How many properties is the CSS background property a shorthand for?",
+   "fact": [
+    "shorthand for 8"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/intermediate_css_concepts/more_css_properties.md"
+   ]
+  },
+  {
+   "id": "own-007",
+   "category": "own",
+   "query": "What is the default border color of the inputs in the sign-up form project?",
+   "fact": [
+    "#E5E7EB"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/html_css/flexbox/project_landing_page.md",
+    "notes/intermediate_html_css/forms/project_sign_up_form.md"
+   ]
+  },
+  {
+   "id": "own-008",
+   "category": "own",
+   "query": "Around which width should a single mobile-centric breakpoint be?",
+   "fact": [
+    "500.{0,4}600px"
+   ],
+   "expectedPathPatterns": [
+    "notes/advanced_html_css/responsive_design/media_queries.md"
+   ]
+  },
+  {
+   "id": "own-009",
+   "category": "own",
+   "query": "What are the from and to statements in keyframes aliases for?",
+   "fact": [
+    "0%.{0,10}100%"
+   ],
+   "expectedPathPatterns": [
+    "notes/advanced_html_css/animation/keyframes.md"
+   ]
+  },
+  {
+   "id": "own-010",
+   "category": "own",
+   "query": "Since which version has RubyGems been part of the Ruby standard library?",
+   "fact": [
+    "version 1\\.9"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/object_oriented_programming_basics/managing_ruby_projects.md"
+   ]
+  },
+  {
+   "id": "own-011",
+   "category": "own",
+   "query": "In the RuboCop Abc size example, what is the allowed score?",
+   "fact": [
+    "allowed score is 17"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/object_oriented_programming_basics/linting_and_rubocop.md"
+   ]
+  },
+  {
+   "id": "own-012",
+   "category": "own",
+   "query": "Which Ruby version do I need at least to play with the pattern matching examples?",
+   "fact": [
+    "Ruby 2\\.7"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/advanced_ruby/pattern_matching.md"
+   ]
+  },
+  {
+   "id": "own-013",
+   "category": "own",
+   "query": "What is the special file called where the setup information for a database is stored?",
+   "fact": [
+    "called the .Schema"
+   ],
+   "expectedPathPatterns": [
+    "notes/databases/databases/databases_and_sql.md"
+   ]
+  },
+  {
+   "id": "own-014",
+   "category": "own",
+   "query": "How can I set an expiration date on a cookie in Rails?",
+   "fact": [
+    "expires:"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/forms_and_authentication/sessions_cookies_authentication.md"
+   ]
+  },
+  {
+   "id": "own-015",
+   "category": "own",
+   "query": "Which module does the same as bcryptjs but is sometimes a pain to get installed?",
+   "fact": [
+    "written in C\\+\\+"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/authentication/authentication_basics.md"
+   ]
+  },
+  {
+   "id": "own-016",
+   "category": "own",
+   "query": "When is passport.deserializeUser called?",
+   "fact": [
+    "retrieving a session"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/authentication/authentication_basics.md"
+   ]
+  },
+  {
+   "id": "own-017",
+   "category": "own",
+   "query": "How can I keep using the same terminal for other commands after starting Chrome from it?",
+   "fact": [
+    "google-chrome &"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/installation_guides/chrome/linux.md"
+   ]
+  },
+  {
+   "id": "own-018",
+   "category": "own",
+   "query": "What should I check if my odin-recipes project does not publish after 1 hour?",
+   "fact": [
+    "file called `index\\.html` in the root"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/html_css/html_foundations/project_recipes.md"
+   ]
+  },
+  {
+   "id": "own-019",
+   "category": "own",
+   "query": "What does Ruby call on a variable when you use & in front of it?",
+   "fact": [
+    "to_proc"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/advanced_ruby/blocks.md"
+   ]
+  },
+  {
+   "id": "own-020",
+   "category": "own",
+   "query": "How many different types of things do you usually want to do to a resource according to REST?",
+   "fact": [
+    "7 different types"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/introduction/web_refresher.md"
+   ]
+  },
+  {
+   "id": "own-021",
+   "category": "own",
+   "query": "What format does the US zip code pattern validation example check for?",
+   "fact": [
+    "5 numbers followed by"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/forms/form_validations.md"
+   ]
+  },
+  {
+   "id": "own-022",
+   "category": "own",
+   "query": "Which URL do I open to check my JavaScript is running in the restaurant page project?",
+   "fact": [
+    "localhost:8080"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/organizing_your_javascript_code/project_restaurant_page.md",
+    "notes/javascript/organizing_your_javascript_code/webpack.md",
+    "notes/nodeJS/introduction_to_nodeJS/project_basic_informational_site.md"
+   ]
+  },
+  {
+   "id": "own-023",
+   "category": "own",
+   "query": "Which gitignore template should I pick for JavaScript projects?",
+   "fact": [
+    "`node` template"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/organizing_your_javascript_code/project_restaurant_page.md"
+   ]
+  },
+  {
+   "id": "own-024",
+   "category": "own",
+   "query": "How should the second image in a lesson be named when contributing?",
+   "fact": [
+    "will be `01\\.png`"
+   ],
+   "expectedPathPatterns": [
+    "notes/CONTRIBUTING.md"
+   ]
+  },
+  {
+   "id": "own-025",
+   "category": "own",
+   "query": "Which option specifies the class an Active Record association should point to?",
+   "fact": [
+    ":class_name"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/advanced_forms_and_activerecord/active_record_associations.md",
+    "notes/ruby_on_rails/advanced_forms_and_activerecord/project_private_events.md"
+   ]
+  },
+  {
+   "id": "own-026",
+   "category": "own",
+   "query": "When does the Rails session cookie expire?",
+   "fact": [
+    "closes the browser"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/forms_and_authentication/sessions_cookies_authentication.md"
+   ]
+  },
+  {
+   "id": "own-027",
+   "category": "own",
+   "query": "How much disk space should I allocate to Ubuntu when installing it alongside Windows?",
+   "fact": [
+    "30 GB"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/installation_guides/linux/dual_boot.md"
+   ]
+  },
+  {
+   "id": "own-028",
+   "category": "own",
+   "query": "What example range does the interview lesson give for stating salary expectations?",
+   "fact": [
+    "\\$80,000"
+   ],
+   "expectedPathPatterns": [
+    "notes/getting_hired/applying_and_interviewing/preparing_to_interview_and_interviewing.md"
+   ]
+  },
+  {
+   "id": "other-029",
+   "category": "other",
+   "query": "How many guesses is the player allowed in the code-breaking board game project?",
+   "fact": [
+    "12 turns"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/object_oriented_programming_basics/project_mastermind.md"
+   ]
+  },
+  {
+   "id": "other-030",
+   "category": "other",
+   "query": "Why is making websites usable for people with disabilities abbreviated with a number in the middle of the word?",
+   "fact": [
+    "11 letters"
+   ],
+   "expectedPathPatterns": [
+    "notes/advanced_html_css/accessibility/introduction_to_web_accessibility.md"
+   ]
+  },
+  {
+   "id": "other-031",
+   "category": "other",
+   "query": "What is it called when the browser keeps asking the server over and over whether there is anything new?",
+   "fact": [
+    "polling"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/mailers_advanced_topics/websockets_and_actioncable.md"
+   ]
+  },
+  {
+   "id": "other-032",
+   "category": "other",
+   "query": "How do I stop a form from being sent twice when the user reloads the page after submitting it?",
+   "fact": [
+    "Post/Redirect/Get|PRG"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/express/forms_and_data_handling.md"
+   ]
+  },
+  {
+   "id": "other-033",
+   "category": "other",
+   "query": "How do I show a one-time notice to the user after they signed up in a Rails app?",
+   "fact": [
+    "flash\\[|called the .flash|`flash` is a special hash"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/forms_and_authentication/sessions_cookies_authentication.md",
+    "notes/ruby_on_rails/rails_basics/controllers.md"
+   ]
+  },
+  {
+   "id": "other-034",
+   "category": "other",
+   "query": "Is it legally risky in Europe to load typefaces from Google's servers?",
+   "fact": [
+    "GDPR"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/intermediate_css_concepts/more_text_styles.md"
+   ]
+  },
+  {
+   "id": "other-035",
+   "category": "other",
+   "query": "Which hosting company ended its no-cost plan, and in what year?",
+   "fact": [
+    "discontinued it in 2022"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/express/deployment.md"
+   ]
+  },
+  {
+   "id": "other-036",
+   "category": "other",
+   "query": "What happens to my Railway account once the first month is over or the credit is used up?",
+   "fact": [
+    "limited trial"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/express/deployment.md"
+   ]
+  },
+  {
+   "id": "other-037",
+   "category": "other",
+   "query": "What is the danger of force pushing when working with teammates?",
+   "fact": [
+    "overwriting commits"
+   ],
+   "expectedPathPatterns": [
+    "notes/git/intermediate_git/working_with_remotes.md"
+   ]
+  },
+  {
+   "id": "other-038",
+   "category": "other",
+   "query": "What is the primary branch usually named nowadays in Git?",
+   "fact": [
+    "`main` instead of `master`"
+   ],
+   "expectedPathPatterns": [
+    "notes/git/intermediate_git/a_deeper_look_at_git.md"
+   ]
+  },
+  {
+   "id": "other-039",
+   "category": "other",
+   "query": "I got disturbed in the middle of a focus interval of the timer technique. What should I do?",
+   "fact": [
+    "start the 25 minutes of work over"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/introduction/motivation_and_mindset.md"
+   ]
+  },
+  {
+   "id": "other-040",
+   "category": "other",
+   "query": "Who wrote the very first web browser and where was he employed?",
+   "fact": [
+    "Tim Berners-Lee"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/intermediate_css_concepts/browser_compatibility.md"
+   ]
+  },
+  {
+   "id": "other-041",
+   "category": "other",
+   "query": "In which year did Microsoft's first browser come out?",
+   "fact": [
+    "1995"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/intermediate_css_concepts/browser_compatibility.md"
+   ]
+  },
+  {
+   "id": "other-042",
+   "category": "other",
+   "query": "What cut do headhunters take when they place a candidate?",
+   "fact": [
+    "20-30%"
+   ],
+   "expectedPathPatterns": [
+    "notes/getting_hired/applying_and_interviewing/collect_leads.md"
+   ]
+  },
+  {
+   "id": "other-043",
+   "category": "other",
+   "query": "How many candidates never hand in the take-home coding task?",
+   "fact": [
+    "half of people"
+   ],
+   "expectedPathPatterns": [
+    "notes/getting_hired/applying_and_interviewing/preparing_to_interview_and_interviewing.md"
+   ]
+  },
+  {
+   "id": "other-044",
+   "category": "other",
+   "query": "How should I rate optional wishes versus deal-breakers when tracking job openings in a spreadsheet?",
+   "fact": [
+    "3- or 5-point"
+   ],
+   "expectedPathPatterns": [
+    "notes/getting_hired/applying_and_interviewing/collect_leads.md"
+   ]
+  },
+  {
+   "id": "other-045",
+   "category": "other",
+   "query": "Does searching a sorted list that is twice as large take much longer with binary search?",
+   "fact": [
+    "one additional step"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/computer_science/time_complexity.md",
+    "notes/ruby/computer_science/time_complexity.md",
+    "notes/ruby_on_rails/advanced_forms_and_activerecord/active_record_associations.md",
+    "notes/ruby_on_rails/advanced_forms_and_activerecord/forms_advanced.md"
+   ]
+  },
+  {
+   "id": "other-046",
+   "category": "other",
+   "query": "Why is my React component ignored when its name starts with a small letter?",
+   "fact": [
+    "normal HTML element"
+   ],
+   "expectedPathPatterns": [
+    "notes/react/getting_started_with_react/react_components.md"
+   ]
+  },
+  {
+   "id": "other-047",
+   "category": "other",
+   "query": "How do I make a network request run just one time when a React component first appears?",
+   "fact": [
+    "empty dependency array"
+   ],
+   "expectedPathPatterns": [
+    "notes/react/class_components/component_lifecycle_methods.md",
+    "notes/react/more_react_concepts/refs_and_memoization.md",
+    "notes/react/the_react_ecosystem/fetching_data_in_react.md"
+   ]
+  },
+  {
+   "id": "other-048",
+   "category": "other",
+   "query": "Which tool inside the browser developer tools checks a page for accessibility problems?",
+   "fact": [
+    "Lighthouse"
+   ],
+   "expectedPathPatterns": [
+    "notes/advanced_html_css/accessibility/accessibility_auditing.md"
+   ]
+  },
+  {
+   "id": "other-049",
+   "category": "other",
+   "query": "What does the status message about being one commit in front of the remote mean?",
+   "fact": [
+    "newer snapshots"
+   ],
+   "expectedPathPatterns": [
+    "notes/git/foundations_git/git_basics.md"
+   ]
+  },
+  {
+   "id": "other-050",
+   "category": "other",
+   "query": "Does serving lots of separate script files still slow a site down?",
+   "fact": [
+    "HTTP ?/?2"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/assets_and_navigation/asset_pipeline.md",
+    "notes/ruby_on_rails/assets_and_navigation/importmap.md",
+    "notes/ruby_on_rails/assets_and_navigation/turbo_drive.md",
+    "notes/ruby_on_rails/rails_sprinkles/js_bundling.md"
+   ]
+  },
+  {
+   "id": "other-051",
+   "category": "other",
+   "query": "How wide is a box-type element if I do not give it any width?",
+   "fact": [
+    "full width of its parent"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/html_css/css_foundations/block_and_inline.md"
+   ]
+  },
+  {
+   "id": "other-052",
+   "category": "other",
+   "query": "What replaced the old Rails library that sped up moving between pages?",
+   "fact": [
+    "known as Turbo"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/assets_and_navigation/turbo_drive.md"
+   ]
+  },
+  {
+   "id": "other-053",
+   "category": "other",
+   "query": "Why can't I see what I am typing when the terminal asks for my password?",
+   "fact": [
+    "aren't visible"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/command_line_basics.md",
+    "notes/foundations/installations/installation_guides/chrome/linux.md",
+    "notes/foundations/installations/installation_guides/git/chromeos.md",
+    "notes/foundations/installations/installation_guides/git/linux.md",
+    "notes/foundations/installations/installation_guides/text_editors/linux.md"
+   ]
+  },
+  {
+   "id": "other-054",
+   "category": "other",
+   "query": "How much data fits into a Rails session or a browser cookie?",
+   "fact": [
+    "4 ?kb"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/forms_and_authentication/sessions_cookies_authentication.md"
+   ]
+  },
+  {
+   "id": "short-055",
+   "category": "short",
+   "query": "a11y meaning",
+   "fact": [
+    "11 letters"
+   ],
+   "expectedPathPatterns": [
+    "notes/advanced_html_css/accessibility/introduction_to_web_accessibility.md"
+   ]
+  },
+  {
+   "id": "short-056",
+   "category": "short",
+   "query": "hash map load factor",
+   "fact": [
+    "0\\.75"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/computer_science/hash_map_data_structure.md",
+    "notes/javascript/computer_science/project_hash_map.md",
+    "notes/ruby/computer_science/hash_map_data_structure.md",
+    "notes/ruby/computer_science/project_hash_map.md"
+   ]
+  },
+  {
+   "id": "short-057",
+   "category": "short",
+   "query": "WSL2 Windows version",
+   "fact": [
+    "version 2004|19041"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/installation_guides/linux/wsl2.md"
+   ]
+  },
+  {
+   "id": "short-058",
+   "category": "short",
+   "query": "git rebase -i",
+   "fact": [
+    "interactively stop"
+   ],
+   "expectedPathPatterns": [
+    "notes/git/intermediate_git/a_deeper_look_at_git.md"
+   ]
+  },
+  {
+   "id": "short-059",
+   "category": "short",
+   "query": "esbuild",
+   "fact": [
+    "written in \\[?Go\\b"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/rails_sprinkles/js_bundling.md"
+   ]
+  },
+  {
+   "id": "short-060",
+   "category": "short",
+   "query": "INNER JOIN",
+   "fact": [
+    "95%"
+   ],
+   "expectedPathPatterns": [
+    "notes/databases/databases/databases_and_sql.md",
+    "notes/foundations/javascript_basics/javascript_developer_tools.md"
+   ]
+  },
+  {
+   "id": "short-061",
+   "category": "short",
+   "query": "#all? default return",
+   "fact": [
+    "`true` by default"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/basic_ruby/predicate_enumerable_methods.md"
+   ]
+  },
+  {
+   "id": "short-062",
+   "category": "short",
+   "query": "relative links",
+   "fact": [
+    "within our own website"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/html_css/html_foundations/links_and_images.md"
+   ]
+  },
+  {
+   "id": "short-063",
+   "category": "short",
+   "query": "old Twitter character limit",
+   "fact": [
+    "140 character"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/forms/form_validations.md"
+   ]
+  },
+  {
+   "id": "short-064",
+   "category": "short",
+   "query": "Railway free grant",
+   "fact": [
+    "\\$5\\b"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/express/deployment.md",
+    "notes/ruby_on_rails/rails_basics/deployment.md"
+   ]
+  },
+  {
+   "id": "short-065",
+   "category": "short",
+   "query": "CSS ID selector",
+   "fact": [
+    "hashtag"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/html_css/css_foundations/intro_to_css.md",
+    "notes/ruby/basic_ruby/methods.md"
+   ]
+  },
+  {
+   "id": "short-066",
+   "category": "short",
+   "query": "internal CSS",
+   "fact": [
+    "within the HTML file itself"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/html_css/css_foundations/intro_to_css.md"
+   ]
+  },
+  {
+   "id": "short-067",
+   "category": "short",
+   "query": "start irb",
+   "fact": [
+    "type `irb`"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/basic_ruby_projects/project_caesar_cipher.md",
+    "notes/ruby/basic_ruby_projects/project_stock_picker.md",
+    "notes/ruby/basic_ruby_projects/project_sub_strings.md"
+   ]
+  },
+  {
+   "id": "short-068",
+   "category": "short",
+   "query": "hash map collision",
+   "fact": [
+    "two \\*?different\\*? keys"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/computer_science/hash_map_data_structure.md",
+    "notes/javascript/computer_science/project_hash_map.md",
+    "notes/ruby/computer_science/hash_map_data_structure.md",
+    "notes/ruby/computer_science/project_hash_map.md"
+   ]
+  },
+  {
+   "id": "short-069",
+   "category": "short",
+   "query": "Action Cable files",
+   "fact": [
+    "not generated by default"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/mailers_advanced_topics/actioncable_lesson.md",
+    "notes/ruby_on_rails/mailers_advanced_topics/websockets_and_actioncable.md"
+   ]
+  },
+  {
+   "id": "short-070",
+   "category": "short",
+   "query": "Render free hours",
+   "fact": [
+    "750"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/express/deployment.md",
+    "notes/ruby_on_rails/rails_basics/deployment.md"
+   ]
+  },
+  {
+   "id": "two-071",
+   "category": "two",
+   "query": "Which minimum Git version do the macOS and the Linux installation guides ask for?",
+   "fact": [
+    "2\\.28"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/installation_guides/git/chromeos.md",
+    "notes/foundations/installations/installation_guides/git/linux.md",
+    "notes/foundations/installations/installation_guides/git/macos.md",
+    "notes/git/foundations_git/git_basics.md"
+   ]
+  },
+  {
+   "id": "two-072",
+   "category": "two",
+   "query": "What is the Rails flash used for and how long does it persist?",
+   "fact": [
+    "one request to the next"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/forms_and_authentication/sessions_cookies_authentication.md"
+   ]
+  },
+  {
+   "id": "two-073",
+   "category": "two",
+   "query": "When should a hash map grow its buckets, and what load factor is typical?",
+   "fact": [
+    "0\\.75"
+   ],
+   "expectedPathPatterns": [
+    "notes/javascript/computer_science/hash_map_data_structure.md",
+    "notes/javascript/computer_science/project_hash_map.md",
+    "notes/ruby/computer_science/hash_map_data_structure.md",
+    "notes/ruby/computer_science/project_hash_map.md"
+   ]
+  },
+  {
+   "id": "two-074",
+   "category": "two",
+   "query": "Where do RuboCop and RSpec each keep their configuration?",
+   "fact": [
+    "\\.rubocop\\.yml",
+    "`\\.rspec`"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby/automated_testing/rspec_part_one_basics.md",
+    "notes/ruby/object_oriented_programming_basics/linting_and_rubocop.md",
+    "notes/ruby/testing_ruby_with_rspec/introduction_to_rspec.md"
+   ]
+  },
+  {
+   "id": "two-075",
+   "category": "two",
+   "query": "Which of Turbo and Action Cable comes with Rails out of the box, and which needs its files generated?",
+   "fact": [
+    "ships with Rails by default",
+    "not generated by default"
+   ],
+   "expectedPathPatterns": [
+    "notes/ruby_on_rails/assets_and_navigation/turbo_drive.md",
+    "notes/ruby_on_rails/mailers_advanced_topics/actioncable_lesson.md",
+    "notes/ruby_on_rails/mailers_advanced_topics/websockets_and_actioncable.md"
+   ]
+  },
+  {
+   "id": "two-076",
+   "category": "two",
+   "query": "How does token based API security differ from the cookie based Passport authentication?",
+   "fact": [
+    "token in the header"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/apis/api_security.md"
+   ]
+  },
+  {
+   "id": "two-077",
+   "category": "two",
+   "query": "What is the keyboard shortcut to paste into the Linux terminal, and why is my sudo password not shown?",
+   "fact": [
+    "Shift</kbd> \\+ <kbd>V",
+    "aren't visible"
+   ],
+   "expectedPathPatterns": [
+    "notes/foundations/installations/command_line_basics.md",
+    "notes/foundations/installations/installation_guides/chrome/linux.md",
+    "notes/foundations/installations/installation_guides/git/chromeos.md",
+    "notes/foundations/installations/installation_guides/git/linux.md",
+    "notes/foundations/installations/installation_guides/text_editors/linux.md",
+    "notes/ruby/introduction/installation_guides/ruby/linux.md"
+   ]
+  },
+  {
+   "id": "two-078",
+   "category": "two",
+   "query": "Why does a fixed width of 600px hurt a responsive layout, and how many breakpoints do I really need?",
+   "fact": [
+    "never be able to shrink",
+    "one mobile-centric breakpoint|one media query"
+   ],
+   "expectedPathPatterns": [
+    "notes/advanced_html_css/responsive_design/media_queries.md",
+    "notes/advanced_html_css/responsive_design/natural_responsiveness.md"
+   ]
+  },
+  {
+   "id": "two-079",
+   "category": "two",
+   "query": "What does Tailwind do with unused utility classes and what kind of classes does it supply?",
+   "fact": [
+    "only those that you use",
+    "pre-named classes"
+   ],
+   "expectedPathPatterns": [
+    "notes/intermediate_html_css/intermediate_css_concepts/frameworks_and_preprocessors.md",
+    "notes/ruby_on_rails/rails_sprinkles/css_bundling.md"
+   ]
+  },
+  {
+   "id": "two-080",
+   "category": "two",
+   "query": "How long do apps on Render stay awake when idle and what do the cheapest Render databases cost?",
+   "fact": [
+    "15 minutes of inactivity",
+    "\\$7\\b"
+   ],
+   "expectedPathPatterns": [
+    "notes/nodeJS/express/deployment.md",
+    "notes/ruby_on_rails/rails_basics/deployment.md"
+   ]
+  },
+  {
+   "id": "trap-081",
+   "category": "trap",
+   "query": "How many colors can the secret code use in the Mastermind project?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-082",
+   "category": "trap",
+   "query": "What line length limit does RuboCop enforce by default?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-083",
+   "category": "trap",
+   "query": "How long is the long break after four pomodoros?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-084",
+   "category": "trap",
+   "query": "Which data center regions can I choose on Railway?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-085",
+   "category": "trap",
+   "query": "In which year was RSpec first released?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-086",
+   "category": "trap",
+   "query": "How many vacation days should I negotiate for in a job offer?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-087",
+   "category": "trap",
+   "query": "Who invented the Mastermind board game?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-088",
+   "category": "trap",
+   "query": "Which port does Action Cable use in production?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-089",
+   "category": "trap",
+   "query": "What is the keyboard shortcut to open the integrated terminal in VSCode?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-090",
+   "category": "trap",
+   "query": "When was Turbolinks first released?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-091",
+   "category": "trap",
+   "query": "How high is the fine for violating GDPR with Google Fonts?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-092",
+   "category": "trap",
+   "query": "Which Chrome version first included Lighthouse?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-093",
+   "category": "trap",
+   "query": "How many members does the Odin Project Discord server have?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-094",
+   "category": "trap",
+   "query": "How do I recover a lost commit with git reflog?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-095",
+   "category": "trap",
+   "query": "How many hours per week should I study according to The Odin Project?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-096",
+   "category": "trap",
+   "query": "Which JWT expiration time does the API security lesson recommend?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-097",
+   "category": "trap",
+   "query": "What bcrypt cost factor does Rails has_secure_password use?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "trap-098",
+   "category": "trap",
+   "query": "How do I remove Ubuntu again and restore the Windows bootloader after dual booting?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-099",
+   "category": "everyday",
+   "query": "weather tomorrow",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-100",
+   "category": "everyday",
+   "query": "pizza dough recipe",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-101",
+   "category": "everyday",
+   "query": "dentist appointment",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-102",
+   "category": "everyday",
+   "query": "wifi password",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-103",
+   "category": "everyday",
+   "query": "mom's birthday",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-104",
+   "category": "everyday",
+   "query": "car insurance renewal",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-105",
+   "category": "everyday",
+   "query": "gym opening hours",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-106",
+   "category": "everyday",
+   "query": "flight to Madrid",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "everyday-107",
+   "category": "everyday",
+   "query": "electricity bill",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-108",
+   "category": "unrelated",
+   "query": "How do I configure a Kubernetes ingress controller?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-109",
+   "category": "unrelated",
+   "query": "What is the capital gains tax rate in Spain?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-110",
+   "category": "unrelated",
+   "query": "How do I train a neural network with PyTorch?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-111",
+   "category": "unrelated",
+   "query": "What is the best way to memorise Spanish irregular verbs?",
+   "fact": null,
+   "expectedPathPatterns": []
+  },
+  {
+   "id": "unrelated-112",
+   "category": "unrelated",
+   "query": "How do I deploy a Django app to AWS Lambda?",
+   "fact": null,
+   "expectedPathPatterns": []
+  }
+ ]
+}
