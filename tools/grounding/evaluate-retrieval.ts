@@ -1031,10 +1031,11 @@ function unique<T>(items: T[]): T[] {
 async function semanticSearch(
   retriever: KbRetriever,
 ): Promise<(args: SearchArgs) => Promise<SearchResult>> {
-  const { loadLocalEmbedder } = await import("./semantic/models.js");
+  const { loadLocalEmbedder, loadLocalJudge } = await import("./semantic/models.js");
   const { SemanticIndex } = await import("./semantic/semantic-index.js");
   const { hybridSearch } = await import("./semantic/hybrid-search.js");
   const semantic = new SemanticIndex(await loadLocalEmbedder({ allowDownload: true }), {
+    judge: await loadLocalJudge({ allowDownload: true }),
     // An evaluation must measure semantic search, never its fallback.
     log: (message) => {
       throw new Error(message);

@@ -994,6 +994,13 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     };
   }
 
+  function getPassageText(hit: Pick<SearchHit, "path" | "endLine">): string {
+    const row = db
+      .prepare("SELECT text FROM chunks WHERE path = ? AND end_line = ? LIMIT 1")
+      .get(hit.path, Number(hit.endLine) - 1);
+    return String(row?.text ?? "");
+  }
+
   function getChunkHits(expectedBuild: string, ids: readonly number[], args: SearchArgs) {
     if (expectedBuild !== buildId || !ids.length) return [];
     const query = normalizeScalar(args.query);
@@ -1088,6 +1095,7 @@ function createSqliteRetriever(db: DatabaseSync, options: SqliteOptions): KbRetr
     containsTerm: (text) => read(() => containsTerm(text)),
     listChunks: () => read(listChunks),
     getBuildId: () => read(() => String(buildId)),
+    getPassageText: (hit) => read(() => getPassageText(hit)),
     getChunkHits: (build, ids, args) => read(() => getChunkHits(build, ids, args)),
     getStats: () => read(getStats),
     meta: {

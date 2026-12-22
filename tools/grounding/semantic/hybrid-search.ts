@@ -1,26 +1,29 @@
 import type { KbRetriever, SearchArgs, SearchHit, SearchResult } from "../types.js";
-import type { SemanticIndex } from "./semantic-index.js";
+import { fusedRank, judgeCandidates, readsAsEnglish } from "./answer-judge.js";
+import type { SemanticIndex, SemanticRanking } from "./semantic-index.js";
 
 /**
- * The best notes by words keep their places at the top, then come the closest
- * in meaning, then the rest in turn. Measured against rank fusion and a
- * cross-encoder reranker (docs/retrieval-quality.md): those find no more
- * notes, and they move right notes out of first place.
+ * Without the judge, the best notes by words keep their places at the top, then
+ * come the closest in meaning, then the rest in turn. With it, the best notes of
+ * both lists are read and ordered by how well they answer.
  */
 const WORD_LEADS = 2;
 const MEANING_LEADS = 3;
 const WORD_POOL = 30;
 const MEANING_POOL = 50;
 const DEFAULT_LIMIT = 8;
+const MEANING_READ_POOL = 20;
+/** Notes the judge reads, up to two passages each: 0.2 to 0.5 s on a laptop. */
+const NOTES_READ = 10;
 
 /**
  * Search by words, and add notes that say the same in other words.
  *
- * Meaning finds notes; it cannot tell whether a note answers the question:
+ * Closeness in meaning cannot tell whether a note answers the question:
  * questions the notes only touch on score as close as questions they answer.
- * So the word evidence is kept beside the combined hits, and the answer gate
- * decides from it alone. Any failure on the meaning side is reported once and
- * returns the word result unchanged.
+ * The judge reads the passages and can. Where it does not apply, the answer
+ * gate decides from the word evidence, kept beside the combined hits. Any
+ * failure on the meaning side is reported once and falls back to words.
  */
 export async function hybridSearch(
   retriever: KbRetriever,
@@ -67,35 +70,97 @@ async function addByMeaning(
   for (const hit of pool.hits) wordHits.set(hit.path, hit);
   const byMeaning = new Map(ranking.notes.map((note) => [note.path, note]));
   const limit = Math.max(1, Number(args.limit) || DEFAULT_LIMIT);
-  const order = combine([...wordHits.keys()], [...byMeaning.keys()]).slice(0, limit);
-  const meaningHits = new Map(
-    retriever
-      .getChunkHits(
-        ranking.buildId,
-        order.flatMap((path) => byMeaning.get(path)?.chunkId ?? []),
-        args,
-      )
-      .map((hit) => [hit.path, hit]),
-  );
+  const judged = await readBest(retriever, semantic, args, words, wordHits, ranking);
+  if (judged) {
+    const seen = new Set(judged.hits.map((hit) => hit.path));
+    const rest = combine([...wordHits.keys()], [...byMeaning.keys()]).filter((p) => !seen.has(p));
+    return result([...judged.hits, ...hitsFor(rest)].slice(0, limit), judged.answerLikelihood);
+  }
+  return result(hitsFor(combine([...wordHits.keys()], [...byMeaning.keys()]).slice(0, limit)));
 
   // One passage per note: a note found by its words is shown at those words.
-  const hits = order.flatMap((path) => {
-    const hit = wordHits.get(path) ?? meaningHits.get(path);
-    if (!hit) return [];
-    const similarity = byMeaning.get(path)?.similarity;
-    return similarity === undefined
-      ? [hit]
-      : [{ ...hit, similarity: Number(similarity.toFixed(3)) }];
+  function hitsFor(order: string[]): SearchHit[] {
+    const meaningHits = new Map(
+      retriever.getChunkHits!(
+        ranking!.buildId,
+        order.flatMap((path) => (wordHits.has(path) ? [] : (byMeaning.get(path)?.chunkId ?? []))),
+        args,
+      ).map((hit) => [hit.path, hit]),
+    );
+    return order.flatMap((path) => wordHits.get(path) ?? meaningHits.get(path) ?? []);
+  }
+
+  function result(found: SearchHit[], answerLikelihood?: number): SearchResult | null {
+    // The index was rebuilt in between: the word result is complete and current.
+    if (!found.length) return null;
+    const hits = found.map((hit) => {
+      const similarity = byMeaning.get(hit.path)?.similarity;
+      return similarity === undefined ? hit : { ...hit, similarity: Number(similarity.toFixed(3)) };
+    });
+    return {
+      ...words,
+      hits,
+      hitCount: hits.length,
+      metrics: { ...words.metrics, latencyMs: words.metrics.latencyMs + (Date.now() - startedAt) },
+      wordEvidence: { hits: words.hits, signals: words.signals },
+      ...(answerLikelihood === undefined ? {} : { answerLikelihood }),
+    };
+  }
+}
+
+/** Let the judge read the best notes of both lists; null where it does not apply. */
+async function readBest(
+  retriever: KbRetriever,
+  semantic: SemanticIndex,
+  args: SearchArgs,
+  words: SearchResult,
+  wordHits: Map<string, SearchHit>,
+  ranking: SemanticRanking,
+): Promise<{ hits: SearchHit[]; answerLikelihood: number } | null> {
+  const { judge } = semantic;
+  const { rarityCoverage, askedWords } = words.signals;
+  if (!judge || !retriever.getPassageText || !readsAsEnglish(words.query)) return null;
+  if (rarityCoverage === undefined || askedWords === undefined) return null;
+  const wordRank = new Map([...wordHits.keys()].map((path, index) => [path, index]));
+  const near = ranking.notes.slice(0, MEANING_READ_POOL);
+  const meaningRank = new Map(near.map((note, index) => [note.path, index]));
+  const ranks = (path: string) => ({
+    wordRank: wordRank.get(path),
+    meaningRank: meaningRank.get(path),
   });
-  // The index was rebuilt in between: the word result is complete and current.
-  if (!hits.length) return null;
-  return {
-    ...words,
-    hits,
-    hitCount: hits.length,
-    metrics: { ...words.metrics, latencyMs: words.metrics.latencyMs + (Date.now() - startedAt) },
-    wordEvidence: { hits: words.hits, signals: words.signals },
-  };
+  const best = [...new Set([...wordRank.keys(), ...meaningRank.keys()])]
+    .sort((a, b) => fusedRank(ranks(b)) - fusedRank(ranks(a)) || a.localeCompare(b))
+    .slice(0, NOTES_READ);
+  const chunkIds = near.filter((note) => best.includes(note.path)).map((note) => note.chunkId);
+  const meaningHits = new Map(
+    retriever.getChunkHits!(ranking.buildId, chunkIds, args).map((hit) => [hit.path, hit]),
+  );
+  const passages = new Map(
+    best.map((path) => {
+      const own = [wordHits.get(path), meaningHits.get(path)].filter((hit) => hit !== undefined);
+      return [path, own.filter((hit, at) => !at || hit.endLine !== own[0].endLine)];
+    }),
+  );
+  const candidates = best
+    .filter((path) => passages.get(path)!.length > 0)
+    .map((path) => ({
+      path,
+      ...ranks(path),
+      passages: passages
+        .get(path)!
+        .map((hit) => `${hit.title}\n${retriever.getPassageText!(hit) || hit.snippet}`),
+    }));
+  if (!candidates.length) return null;
+  try {
+    const { notes, answerLikelihood } = await judgeCandidates(judge, words.query, candidates, {
+      rarityCoverage,
+      askedWords,
+    });
+    return { hits: notes.map((note) => passages.get(note.path)![note.passage]), answerLikelihood };
+  } catch (error) {
+    semantic.report(error);
+    return null;
+  }
 }
 
 function combine(byWords: string[], byMeaning: string[]): string[] {

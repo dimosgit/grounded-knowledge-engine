@@ -7,9 +7,10 @@ import { answerGrounded } from "../answer-service.js";
 import { createGroundingApplicationService } from "../grounding-application-service.js";
 import { getSqliteKbRetriever } from "../sqlite-index.js";
 import type { SearchArgs } from "../types.js";
+import { judgeCandidates, readsAsEnglish } from "./answer-judge.js";
 import { semanticFromEnv } from "./host.js";
 import { hybridSearch } from "./hybrid-search.js";
-import type { TextEmbedder } from "./models.js";
+import type { PassageJudge, TextEmbedder } from "./models.js";
 import { SemanticIndex } from "./semantic-index.js";
 import { vectorPathFor } from "./vector-store.js";
 
@@ -155,6 +156,125 @@ try {
     wordEvidence: { hits: weak.hits, signals: { ...weak.signals, rarityCoverage: 0.1 } },
   };
   assert.equal((await answer(refused)).abstained, true, "strong combined hits do not overrule");
+
+  // The judge reads the best passages: its favourite moves up, and its verdict
+  // decides whether to answer.
+  const read: string[] = [];
+  const judging = (scoreOf: (text: string) => number): PassageJudge => ({
+    score: async (_question, passages) => {
+      read.push(...passages);
+      return passages.map(scoreOf);
+    },
+  });
+  const judgedBy = (judge: PassageJudge, log?: (message: string) => void) =>
+    new SemanticIndex(embedder, { judge, log });
+  const favours = judging((text) => (text.includes("carries a key") ? 8 : -11));
+  const judged = await hybridSearch(retriever, judgedBy(favours), {
+    query: QUESTION,
+    disableCache: true,
+  });
+  const place = (result: { hits: { path: string }[] }, file: string) =>
+    result.hits.findIndex((item) => item.path === file);
+  const against = await hybridSearch(retriever, judgedBy(judging(() => -11)), {
+    query: QUESTION,
+    disableCache: true,
+  });
+  assert.ok(place(judged, "kb/payments.md") < place(against, "kb/payments.md"));
+  assert.ok((judged.answerLikelihood ?? 0) > (against.answerLikelihood ?? 1));
+  assert.ok(read.some((text) => text.startsWith("Idempotency keys\n") && text.includes("retry")));
+  assert.ok(!read.some((text) => text.includes("Superseded")), "archived notes are not read");
+  const scopedRead: string[] = [];
+  await hybridSearch(
+    retriever,
+    judgedBy({
+      score: async (_question, passages) => {
+        scopedRead.push(...passages);
+        return passages.map(() => 0);
+      },
+    }),
+    { query: QUESTION, allowedPaths: ["kb/bread.md", "kb/refunds.md"], disableCache: true },
+  );
+  assert.ok(scopedRead.length > 0);
+  assert.ok(
+    scopedRead.every((text) => /^(Sourdough loaf|Refund desk)\n/.test(text)),
+    "the judge reads nothing outside the scope",
+  );
+  const withLikelihood = (answerLikelihood: number) => answer({ ...refused, answerLikelihood });
+  const yes = await withLikelihood(0.95);
+  assert.equal(yes.abstained, false, "the judge overrules the word rules");
+  assert.equal(yes.confidence.label, "high");
+  assert.equal((await withLikelihood(0.6)).confidence.label, "medium");
+  const no = await answer({ ...high, answerLikelihood: 0.2 });
+  assert.equal(no.abstained, true);
+  assert.equal(no.confidence.label, "low");
+  assert.match(no.answer, /do not seem to answer/);
+  const unknownName = await answerGrounded(
+    { question: "LumenKey sourdough loaf", strict: true },
+    {
+      search: async () => ({ ...high, answerLikelihood: 0.99 }) as any,
+      listDocuments: async () => retriever.getDocuments(),
+      containsTerm: () => false,
+    },
+  );
+  assert.equal(unknownName.abstained, true, "a name no note contains still refuses");
+  const team = await answerGrounded(
+    { question: "customer opening parade schedule", strict: true, singleSource: true },
+    {
+      search: async () => ({ ...refused, answerLikelihood: 0.99 }) as any,
+      listDocuments: async () => retriever.getDocuments(),
+    },
+  );
+  assert.equal(team.gate.measured.answerLikelihood, undefined, "single-source keeps its own bar");
+
+  // Both lists agreeing, a clear lead and rare words all make an answer likelier.
+  const likelihood = async (scores: number[], evidence: object = {}, meaningRank = 0) =>
+    (
+      await judgeCandidates(
+        { score: async () => scores },
+        "q",
+        [
+          { path: "a", wordRank: 0, meaningRank, passages: ["a"] },
+          { path: "b", wordRank: 1, meaningRank: 5, passages: ["b"] },
+        ],
+        { rarityCoverage: 0.8, askedWords: 4, ...evidence },
+      )
+    ).answerLikelihood;
+  const usual = await likelihood([4, -2]);
+  assert.ok((await likelihood([-9, -10])) < usual);
+  assert.ok((await likelihood([4, 3.9])) < usual);
+  assert.ok((await likelihood([4, -2], { rarityCoverage: 0.2 })) < usual);
+  assert.ok((await likelihood([4, -2], {}, 9)) < usual);
+
+  // The model knows English; other languages keep the word rules.
+  for (const text of ["When is my flight?", "sourdough loaf", "What does el Niño do to the crop?"])
+    assert.ok(readsAsEnglish(text), text);
+  for (const text of ["¿Cuándo es la reunión?", "Wie viele Räder sind im Lager?", "Кога е срещата"])
+    assert.ok(!readsAsEnglish(text), text);
+  const spanish = await hybridSearch(retriever, judgedBy(favours), {
+    query: "por que el cliente charged twice",
+    disableCache: true,
+  });
+  assert.equal(spanish.answerLikelihood, undefined);
+
+  // A judge that fails is reported once; search by meaning still works.
+  const problems: string[] = [];
+  const failing = judgedBy(
+    {
+      score: async () => {
+        throw new Error("judge failed");
+      },
+    },
+    (message) => problems.push(message),
+  );
+  for (let turn = 0; turn < 2; turn += 1) {
+    const unjudged = await hybridSearch(retriever, failing, {
+      query: QUESTION,
+      disableCache: true,
+    });
+    assert.deepEqual(unjudged.hits, found.hits);
+    assert.equal(unjudged.answerLikelihood, undefined);
+  }
+  assert.deepEqual(problems, ["judge failed"]);
 
   // A failing model leaves the word result untouched, and says so once.
   const logged: string[] = [];

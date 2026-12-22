@@ -73,7 +73,7 @@ type ScoredConfidence = Exclude<GroundingConfidence, { score: null }>;
 export interface GroundingGate {
   pass: boolean;
   reasons: string[];
-  thresholds: ReturnType<typeof buildGateThresholds>;
+  thresholds: ReturnType<typeof buildGateThresholds> & { minAnswerLikelihood?: number };
   measured: {
     hitCount: number;
     uniqueSources: number;
@@ -84,6 +84,8 @@ export interface GroundingGate {
     topNoteCoverage?: number;
     /** The same share with rare words counting more; decides whether to answer. */
     rarityCoverage?: number;
+    /** Present when a local model read the best passages. */
+    answerLikelihood?: number;
   };
 }
 
@@ -237,13 +239,17 @@ export async function answerGrounded(
   // With semantic search the notes found by meaning come on top of those found
   // by words, so the evidence has room for both.
   const bestEvidence = searchResult.hits.slice(0, searchResult.wordEvidence ? 8 : 6);
-  // Meaning finds notes but cannot tell whether they answer the question, so
-  // the gate reads the word evidence, exactly as without semantic search.
+  // A local model may have read the passages and judged them. Where it has not,
+  // the gate reads the word evidence, exactly as without semantic search:
+  // closeness in meaning does not tell whether a note answers the question.
   const { wordEvidence } = searchResult;
   const assessed = assessGrounding(
     wordEvidence ? { ...searchResult, ...wordEvidence } : searchResult,
     input.singleSource === true,
   );
+  // The single-source rule has its own measured bar.
+  if (searchResult.answerLikelihood !== undefined && input.singleSource !== true)
+    applyJudgement(assessed, searchResult.answerLikelihood);
   const { gate } = assessed;
   let { confidence } = assessed;
   const missingTerms =
@@ -997,6 +1003,7 @@ function assessGrounding(
     : focusedCanonicalHit
       ? buildFocusedCanonicalGateThresholds()
       : buildGateThresholds();
+  if (searchResult.backend === "sqlite") thresholds.minRarityCoverage = SQLITE_MIN_RARITY_COVERAGE;
   const minTopScore = thresholds.minTopScore;
   const reasons: string[] = [];
   if (hitCount < thresholds.minHits)
@@ -1110,9 +1117,46 @@ function assessGrounding(
   };
 }
 
+/** Below this, the notes more likely miss the question than answer it. */
+const MIN_ANSWER_LIKELIHOOD = 0.5;
+/** From here on, about 19 of 20 answers were right (docs/retrieval-quality.md). */
+const HIGH_ANSWER_LIKELIHOOD = 0.87;
+
+/** What a model read in the passages replaces what the word rules guess about them. */
+function applyJudgement(
+  assessed: { confidence: ScoredConfidence; gate: GroundingGate },
+  likelihood: number,
+): void {
+  const { gate } = assessed;
+  gate.reasons = [];
+  gate.pass = likelihood >= MIN_ANSWER_LIKELIHOOD;
+  gate.thresholds = { ...gate.thresholds, minAnswerLikelihood: MIN_ANSWER_LIKELIHOOD };
+  gate.measured = { ...gate.measured, answerLikelihood: likelihood };
+  if (!gate.pass) {
+    gate.reasons.push(
+      `the closest notes do not seem to answer the question (likelihood ${likelihood} < ${MIN_ANSWER_LIKELIHOOD})`,
+    );
+  }
+  const high = likelihood >= HIGH_ANSWER_LIKELIHOOD;
+  assessed.confidence = {
+    label: high ? "high" : gate.pass ? "medium" : "low",
+    score: Number(likelihood.toFixed(2)),
+    rationale: high
+      ? "A local model read the best passage and found that it answers the question"
+      : gate.pass
+        ? "The best passage probably answers the question. Verify it against the cited source."
+        : "The closest notes do not seem to answer the question.",
+  };
+}
+
 /** Any match worth showing scores at least this, in a vault of any size. */
 const MIN_ANY_SCORE = 4;
 const SHORT_QUESTION_WORDS = 2;
+/**
+ * The sqlite ranking puts notes first whose title has the asked words, and words
+ * in a title count as covered, so it covers more of every question.
+ */
+const SQLITE_MIN_RARITY_COVERAGE = 0.49;
 
 function buildGateThresholds() {
   return {

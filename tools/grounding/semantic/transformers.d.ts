@@ -4,10 +4,31 @@
  */
 declare module "@huggingface/transformers" {
   export const env: { cacheDir: string; allowRemoteModels: boolean };
+  interface LoadOptions {
+    dtype: string;
+    session_options?: { intraOpNumThreads?: number };
+  }
+  type Tokens = Record<string, unknown>;
+  export const AutoTokenizer: {
+    from_pretrained(
+      model: string,
+    ): Promise<
+      (
+        texts: string[],
+        options: { text_pair: string[]; padding: boolean; truncation: boolean; max_length: number },
+      ) => Tokens
+    >;
+  };
+  export const AutoModelForSequenceClassification: {
+    from_pretrained(
+      model: string,
+      options: LoadOptions,
+    ): Promise<(tokens: Tokens) => Promise<{ logits: { data: Float32Array } }>>;
+  };
   export function pipeline(
     task: "feature-extraction",
     model: string,
-    options: { dtype: string; session_options?: { intraOpNumThreads?: number } },
+    options: LoadOptions,
   ): Promise<
     (
       texts: string[],

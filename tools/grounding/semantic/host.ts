@@ -1,4 +1,4 @@
-import { loadLocalEmbedder, SemanticUnavailableError } from "./models.js";
+import { loadLocalEmbedder, loadLocalJudge, SemanticUnavailableError } from "./models.js";
 import { SemanticIndex } from "./semantic-index.js";
 
 export type SemanticProvider = () => Promise<SemanticIndex | null>;
@@ -24,11 +24,15 @@ export function semanticFromEnv(options: {
   let loading: Promise<SemanticIndex | null> | null = null;
   return () => {
     loading ??= loadLocalEmbedder({ allowDownload: false }).then(
-      (embedder) =>
-        new SemanticIndex(embedder, {
-          writable: options.writable,
-          log: (message) => options.log(`Semantic search: ${message}`),
-        }),
+      async (embedder) => {
+        const log = (message: string) => options.log(`Semantic search: ${message}`);
+        // Installed before this model existed: search by meaning still works.
+        const judge = await loadLocalJudge({ allowDownload: false }).catch(() => {
+          log('The model that judges answers is missing. Run "gke semantic build" once.');
+          return undefined;
+        });
+        return new SemanticIndex(embedder, { writable: options.writable, log, judge });
+      },
       (error: unknown) => {
         const reason =
           error instanceof SemanticUnavailableError ? error.message : "The model did not load.";

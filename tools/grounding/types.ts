@@ -216,6 +216,11 @@ export interface SearchResult {
    * notes found by meaning. Whether to answer is decided from this.
    */
   wordEvidence?: { hits: SearchHit[]; signals: EvidenceSignals };
+  /**
+   * How likely the first hit answers the question, from 0 to 1, when a local
+   * model read the best passages. It then decides instead of the word rules.
+   */
+  answerLikelihood?: number;
   debug?: SearchDebug;
 }
 
@@ -259,6 +264,8 @@ export interface KbRetriever {
    * must already have applied the search filters to the ids. Optional.
    */
   getChunkHits?(buildId: string, ids: readonly number[], args: SearchArgs): SearchHit[];
+  /** The whole passage a hit was cut from; empty when it is gone. Optional. */
+  getPassageText?(hit: Pick<SearchHit, "path" | "endLine">): string;
   getStats(): RetrieverStats;
   meta: Record<string, unknown>;
 }

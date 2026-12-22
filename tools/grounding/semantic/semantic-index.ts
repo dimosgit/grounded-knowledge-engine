@@ -1,5 +1,5 @@
 import type { ChunkRecord, KbRetriever } from "../types.js";
-import type { TextEmbedder } from "./models.js";
+import type { PassageJudge, TextEmbedder } from "./models.js";
 import { VectorStore, vectorKey, vectorPathFor } from "./vector-store.js";
 
 /** Which passages a search may see; applied before any passage is ranked. */
@@ -52,8 +52,14 @@ export class SemanticIndex {
       vectorPath?: string;
       /** Told once about each problem that makes search fall back to words. */
       log?: (message: string) => void;
+      /** Reads the best passages; without it, word rules decide what is answered. */
+      judge?: PassageJudge;
     } = {},
   ) {}
+
+  get judge(): PassageJudge | undefined {
+    return this.options.judge;
+  }
 
   private readonly reported = new Set<string>();
 
